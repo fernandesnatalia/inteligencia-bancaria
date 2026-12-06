@@ -1,0 +1,122 @@
+name: Pull Request Validation
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - ready_for_review
+      - converted_to_draft
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate-pr:
+    name: PR - Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate Pull Request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const errors = [];
+
+            const source = pr.head.ref;
+            const target = pr.base.ref;
+
+            const validWorkBranch =
+              /^(feature|fix|refactor|docs|chore|test)\/.+$/.test(source);
+
+            const sameRepository =
+              pr.head.repo?.full_name === pr.base.repo.full_name;
+
+            if (!sameRepository) {
+              errors.push('O PR deve utilizar uma branch do próprio repositório.');
+            }
+
+            if (target === 'develop' && !validWorkBranch) {
+              errors.push(
+                'A develop recebe apenas PRs de branches de trabalho.'
+              );
+            }
+
+            if (target === 'main' && source !== 'develop') {
+              errors.push(
+                'A main recebe exclusivamente PRs da develop.'
+              );
+            }
+
+            if (pr.draft) {
+              errors.push('O Pull Request ainda está em modo Draft.');
+            }
+
+            const body = (pr.body || '')
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .trim();
+
+            function getSection(title) {
+              const sections = body.split(/^##\s+/m);
+
+              const section = sections.find(
+                item => item.split('\n')[0].trim() === title
+              );
+
+              return section
+                ? section.split('\n').slice(1).join('\n').trim()
+                : '';
+            }
+
+            const requiredSections = [
+              '📝 Descrição',
+              '🔧 Alterações realizadas',
+              '🧪 Validação'
+            ];
+
+            for (const section of requiredSections) {
+              if (!getSection(section)) {
+                errors.push(`Preencha a seção: ${section}.`);
+              }
+            }
+
+            const changeType = getSection('🏷️ Tipo de alteração');
+
+            if (!/^- \[[xX]\]\s+\S/m.test(changeType)) {
+              errors.push('Selecione pelo menos um tipo de alteração.');
+            }
+
+            const checklist = getSection('✅ Checklist antes do merge');
+
+            const requiredItems = [
+              'O código segue os padrões do projeto.',
+              'A branch está atualizada com a branch de destino.',
+              'Validei o funcionamento das alterações.'
+            ];
+
+            for (const item of requiredItems) {
+              const checked = checklist
+                .split('\n')
+                .some(line =>
+                  /^- \[[xX]\]\s+/.test(line.trim()) &&
+                  line.trim()
+                    .replace(/^- \[[xX]\]\s+/, '') === item
+                );
+
+              if (!checked) {
+                errors.push(`Confirme o checklist: ${item}`);
+              }
+            }
+
+            if (errors.length > 0) {
+              core.setFailed(errors.join('\n'));
+            } else {
+              core.info('Pull Request validado com sucesso.');
+            }
