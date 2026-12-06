@@ -47,8 +47,6 @@ jobs:
             exit 0
           fi
 
-          git fetch origin develop
-
           if [ "$(git rev-list --count origin/develop..HEAD)" -eq 0 ]; then
             echo "No new commits to integrate into develop."
             exit 0
