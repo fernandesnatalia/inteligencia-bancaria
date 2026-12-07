@@ -14,12 +14,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(
-        name = "contas_bancarias",
-        uniqueConstraints = @UniqueConstraint(
-                columnNames = {"instituicao_financeira", "numero_conta"}
-        )
-)
+@Table(name = "contas_bancarias",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"instituicao_financeira", "numero_conta"}))
 public class ContaBancaria {
 
     @Id

@@ -16,12 +16,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(
-        name = "transacoes",
+@Table(name = "transacoes",
         uniqueConstraints = @UniqueConstraint(
-                columnNames = {"id_transacao", "instituicao_origem"}
-        )
-)
+                columnNames = {"id_transacao", "instituicao_origem"}))
 public class Transacao {
 
     @Id
