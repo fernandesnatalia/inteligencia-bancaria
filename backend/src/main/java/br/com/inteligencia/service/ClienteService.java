@@ -2,6 +2,8 @@ package br.com.inteligencia.service;
 
 import br.com.inteligencia.exception.ConflitoException;
 import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.dto.ClienteResponse;
+import br.com.inteligencia.dto.ConsentimentoRequest;
 import br.com.inteligencia.model.Cliente;
 import br.com.inteligencia.repository.ClienteRepository;
 import org.springframework.stereotype.Service;
@@ -33,13 +35,29 @@ public class ClienteService {
                 .orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado."));
     }
 
+    public ClienteResponse consultarPorId(Long id) {
+        return ClienteResponse.from(buscarPorId(id));
+    }
+
     public Cliente buscarPorIdCliente(Long idCliente) {
         return clienteRepository.findByIdCliente(idCliente)
                 .orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado."));
     }
 
-    public List<Cliente> listar() {
-        return clienteRepository.findAll();
+    public List<ClienteResponse> listar() {
+        return clienteRepository.findAll()
+                .stream()
+                .map(ClienteResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public ClienteResponse atualizarConsentimento(
+            Long id, ConsentimentoRequest request
+    ) {
+        Cliente cliente = buscarPorId(id);
+        cliente.setOpenFinance(request.openFinance());
+        return ClienteResponse.from(clienteRepository.save(cliente));
     }
 
     @Transactional

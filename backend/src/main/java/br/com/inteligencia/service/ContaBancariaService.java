@@ -2,6 +2,7 @@ package br.com.inteligencia.service;
 
 import br.com.inteligencia.exception.ConflitoException;
 import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.dto.ContaBancariaResponse;
 import br.com.inteligencia.model.Cliente;
 import br.com.inteligencia.model.ContaBancaria;
 import br.com.inteligencia.model.InstituicaoFinanceira;
@@ -59,6 +60,13 @@ public class ContaBancariaService {
 
         return contaBancariaRepository.findByCliente_IdAndInstituicaoFinanceira(
                 clienteId, InstituicaoFinanceira.PAGBANK);
+    }
+
+    public List<ContaBancariaResponse> consultarPorCliente(Long clienteId) {
+        return listarPorCliente(clienteId)
+                .stream()
+                .map(ContaBancariaResponse::from)
+                .toList();
     }
 
     public void validarConsentimento(ContaBancaria conta) {

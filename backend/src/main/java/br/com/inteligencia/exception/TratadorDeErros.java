@@ -42,6 +42,12 @@ public class TratadorDeErros {
         return new ErroResposta(mensagem);
     }
 
+    @ExceptionHandler(RequisicaoInvalidaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErroResposta requisicaoInvalida(RequisicaoInvalidaException e) {
+        return new ErroResposta(e.getMessage());
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErroResposta corpoInvalido(HttpMessageNotReadableException e) {

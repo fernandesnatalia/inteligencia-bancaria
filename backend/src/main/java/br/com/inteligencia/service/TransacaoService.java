@@ -2,6 +2,8 @@ package br.com.inteligencia.service;
 
 import br.com.inteligencia.exception.ConflitoException;
 import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.dto.TransacaoResponse;
+import br.com.inteligencia.exception.RequisicaoInvalidaException;
 import br.com.inteligencia.model.Cliente;
 import br.com.inteligencia.model.ContaBancaria;
 import br.com.inteligencia.model.InstituicaoFinanceira;
@@ -10,6 +12,7 @@ import br.com.inteligencia.repository.TransacaoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.time.LocalDate;
 
 @Service
 @Transactional(readOnly = true)
@@ -75,6 +78,24 @@ public class TransacaoService {
 
         return transacaoRepository.findByContaBancaria_Cliente_IdAndInstituicaoOrigem(
                 clienteId, InstituicaoFinanceira.PAGBANK);
+    }
+
+    public List<TransacaoResponse> consultarPorCliente(
+            Long clienteId, LocalDate inicio, LocalDate fim) {
+
+        if (inicio != null && fim != null && inicio.isAfter(fim)) {
+            throw new RequisicaoInvalidaException(
+                    "A data inicial não pode ser posterior à data final.");
+        }
+
+        return listarPorCliente(clienteId)
+                .stream()
+                .filter(transacao -> inicio == null
+                        || !transacao.getDataHora().toLocalDate().isBefore(inicio))
+                .filter(transacao -> fim == null
+                        || !transacao.getDataHora().toLocalDate().isAfter(fim))
+                .map(TransacaoResponse::from)
+                .toList();
     }
 
     @Transactional
