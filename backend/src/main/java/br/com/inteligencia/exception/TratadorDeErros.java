@@ -2,6 +2,7 @@ package br.com.inteligencia.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -56,10 +57,9 @@ public class TratadorDeErros {
         return new ErroResposta("Parâmetros da requisição inválidos ou ausentes.");
     }
 
-    @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ErroResposta erroInterno(Exception e) {
-        log.error("Falha interna inesperada.", e);
-        return new ErroResposta("Ocorreu um erro interno na aplicação.");
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErroResposta integridade(DataIntegrityViolationException e) {
+        return new ErroResposta("A operação viola uma restrição de integridade dos dados.");
     }
 }
