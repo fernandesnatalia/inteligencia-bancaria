@@ -59,7 +59,7 @@ public class TratadorDeErros {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ErroResposta erroInterno(Exception e) {
-        log.error("Falha interna inesperada. Tipo: {}", e.getClass().getSimpleName());
+        log.error("Falha interna inesperada.", e);
         return new ErroResposta("Ocorreu um erro interno na aplicação.");
     }
 }
