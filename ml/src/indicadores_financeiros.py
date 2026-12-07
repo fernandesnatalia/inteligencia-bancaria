@@ -199,3 +199,162 @@ def calcular_variacoes(
         current["saidas"] - previous["saidas"], previous["saidas"]
     )
     return current.reset_index()
+
+
+def _merge_distributions(values: pd.Series, weights: pd.Series) -> dict | float:
+    merged: dict[str, float] = {}
+    total_weight = 0.0
+    for value, weight in zip(values, weights):
+        if not isinstance(value, dict) or pd.isna(weight) or weight <= 0:
+            continue
+        for category, percentage in value.items():
+            if not pd.isna(percentage):
+                merged[category] = merged.get(category, 0.0) + float(percentage) * float(weight)
+        total_weight += float(weight)
+    if not merged or total_weight == 0:
+        return np.nan
+    return {category: round(value / total_weight, 2) for category, value in merged.items()}
+
+
+def consolidar_indicadores(indicadores: pd.DataFrame) -> pd.DataFrame:
+    """Consolida os indicadores individuais em uma linha da carteira."""
+    if indicadores.empty:
+        return pd.DataFrame()
+
+    result = {
+        "entradas": indicadores["entradas"].sum(min_count=1),
+        "saidas": indicadores["saidas"].sum(min_count=1),
+        "resultado_financeiro": indicadores["resultado_financeiro"].sum(min_count=1),
+        "saldo_consolidado": indicadores["saldo_consolidado"].sum(min_count=1),
+        "saldo_medio": indicadores["saldo_medio"].sum(min_count=1),
+        "frequencia_transacional": indicadores["frequencia_transacional"].sum(min_count=1),
+        "total_pagamentos_parcelas": indicadores["total_pagamentos_parcelas"].sum(min_count=1),
+    }
+    result["comprometimento_entradas"] = (
+        result["saidas"] / result["entradas"] * 100
+        if pd.notna(result["entradas"]) and result["entradas"] != 0
+        else np.nan
+    )
+    result["capacidade_poupanca"] = (
+        result["resultado_financeiro"] / result["entradas"] * 100
+        if pd.notna(result["entradas"]) and result["entradas"] != 0
+        else np.nan
+    )
+    result["comprometimento_parcelas"] = (
+        result["total_pagamentos_parcelas"] / result["entradas"] * 100
+        if pd.notna(result["entradas"]) and result["entradas"] != 0
+        else np.nan
+    )
+
+    transaction_count = indicadores["frequencia_transacional"].sum(min_count=1)
+    weighted_ticket = (indicadores["ticket_medio"] * indicadores["frequencia_transacional"]).sum(
+        min_count=1
+    )
+    result["ticket_medio"] = (
+        weighted_ticket / transaction_count
+        if pd.notna(transaction_count) and transaction_count != 0
+        else np.nan
+    )
+    result["frequencia_recebimentos_recorrentes"] = indicadores[
+        "frequencia_recebimentos_recorrentes"
+    ].mean()
+    result["coeficiente_variacao_recebimentos"] = indicadores[
+        "coeficiente_variacao_recebimentos"
+    ].mean()
+    result["variacao_entradas"] = (
+        indicadores["variacao_entradas"].mean()
+        if "variacao_entradas" in indicadores
+        else np.nan
+    )
+    result["variacao_saidas"] = (
+        indicadores["variacao_saidas"].mean()
+        if "variacao_saidas" in indicadores
+        else np.nan
+    )
+    result["distribuicao_despesas"] = _merge_distributions(
+        indicadores["distribuicao_despesas"], indicadores["saidas"]
+    )
+    result["distribuicao_recursos_instituicao"] = _merge_distributions(
+        indicadores["distribuicao_recursos_instituicao"], indicadores["saldo_consolidado"]
+    )
+    result["quantidade_clientes"] = len(indicadores)
+    result["data_referencia"] = indicadores["data_referencia"].iloc[0]
+    result["periodo_dias"] = indicadores["periodo_dias"].iloc[0]
+    return pd.DataFrame([result])
+
+
+def calcular_visoes_carteira(
+    frame: pd.DataFrame,
+    data_referencia: str | pd.Timestamp,
+    periodo_dias: int,
+    instituicao_interna: str = "PAGBANK",
+) -> dict[str, pd.DataFrame]:
+    """Calcula a visao interna e a visao consolidada da carteira."""
+    autorizado = frame.loc[
+        frame["instituicao"].eq(instituicao_interna) | frame["open_finance"].eq(1)
+    ].copy()
+    interno = autorizado.loc[autorizado["instituicao"].eq(instituicao_interna)].copy()
+    individual_interno = calcular_indicadores(interno, data_referencia, periodo_dias)
+    individual_consolidado = calcular_indicadores(autorizado, data_referencia, periodo_dias)
+    return {
+        "individual_interno": individual_interno,
+        "carteira_interna": consolidar_indicadores(individual_interno),
+        "individual_consolidado": individual_consolidado,
+        "carteira_consolidada": consolidar_indicadores(individual_consolidado),
+    }
+
+
+def consolidar_historico_carteira(
+    frame: pd.DataFrame,
+    data_referencia: str | pd.Timestamp,
+    periodos: Iterable[int] = (30, 90, 180),
+    instituicao_interna: str = "PAGBANK",
+) -> pd.DataFrame:
+    """Gera a serie consolidada por periodo e perspectiva da carteira."""
+    registros = []
+    for periodo in periodos:
+        visoes = calcular_visoes_carteira(
+            frame, data_referencia, periodo, instituicao_interna
+        )
+        for visao in ("interna", "consolidada"):
+            carteira = visoes[f"carteira_{visao}"]
+            if carteira.empty:
+                continue
+            registro = carteira.copy()
+            registro.insert(0, "visao", visao)
+            registros.append(registro)
+    return pd.concat(registros, ignore_index=True) if registros else pd.DataFrame()
+
+
+def comparar_periodos_carteira(
+    frame: pd.DataFrame,
+    data_referencia: str | pd.Timestamp,
+    periodo_dias: int,
+    instituicao_interna: str = "PAGBANK",
+) -> pd.DataFrame:
+    """Compara os totais da carteira com o periodo equivalente anterior."""
+    reference = pd.Timestamp(data_referencia)
+    atual = consolidar_historico_carteira(
+        frame, reference, (periodo_dias,), instituicao_interna
+    )
+    anterior = consolidar_historico_carteira(
+        frame,
+        reference - pd.Timedelta(days=periodo_dias),
+        (periodo_dias,),
+        instituicao_interna,
+    )
+    if atual.empty or anterior.empty:
+        return pd.DataFrame()
+
+    chaves = ["visao", "periodo_dias"]
+    colunas = ["entradas", "saidas", "resultado_financeiro", "saldo_consolidado"]
+    comparacao = atual[chaves + colunas].merge(
+        anterior[chaves + colunas], on=chaves, suffixes=("_atual", "_anterior")
+    )
+    for coluna in colunas:
+        comparacao[f"variacao_{coluna}"] = _percentage(
+            comparacao[f"{coluna}_atual"] - comparacao[f"{coluna}_anterior"],
+            comparacao[f"{coluna}_anterior"],
+        )
+    comparacao["data_referencia"] = reference.date()
+    return comparacao
