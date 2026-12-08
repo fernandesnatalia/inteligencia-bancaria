@@ -25,4 +25,12 @@ public interface IndicadorFinanceiroRepository
             Integer periodoDias,
             LocalDate dataReferencia
     );
+
+    Optional<IndicadorFinanceiro>
+    findFirstByCliente_IdAndOrigemDadosAndPeriodoDiasAndDataReferenciaLessThanEqualOrderByDataReferenciaDesc(
+            Long clienteId,
+            OrigemDados origemDados,
+            Integer periodoDias,
+            LocalDate dataReferencia
+    );
 }

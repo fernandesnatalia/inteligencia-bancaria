@@ -3,6 +3,7 @@ package br.com.inteligencia.service;
 import br.com.inteligencia.exception.ConflitoException;
 import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.dto.TransacaoResponse;
+import br.com.inteligencia.dto.integration.TransacaoIndicadoresRequest;
 import br.com.inteligencia.exception.RequisicaoInvalidaException;
 import br.com.inteligencia.model.Cliente;
 import br.com.inteligencia.model.ContaBancaria;
@@ -78,6 +79,13 @@ public class TransacaoService {
 
         return transacaoRepository.findByContaBancaria_Cliente_IdAndInstituicaoOrigem(
                 clienteId, InstituicaoFinanceira.PAGBANK);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransacaoIndicadoresRequest> listarParaIndicadores(Long clienteId) {
+        return listarPorCliente(clienteId).stream()
+                .map(TransacaoIndicadoresRequest::from)
+                .toList();
     }
 
     public List<TransacaoResponse> consultarPorCliente(

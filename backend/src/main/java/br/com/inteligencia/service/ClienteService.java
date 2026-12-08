@@ -51,6 +51,10 @@ public class ClienteService {
                 .toList();
     }
 
+    public List<Cliente> listarEntidades() {
+        return clienteRepository.findAll();
+    }
+
     @Transactional
     public ClienteResponse atualizarConsentimento(
             Long id, ConsentimentoRequest request

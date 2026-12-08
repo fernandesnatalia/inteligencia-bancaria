@@ -36,6 +36,25 @@ Content-Type: application/json
   "openFinance": false
 }
 
+### ETAPA 3 - PROCESSAMENTO DOS INDICADORES (Noelumen)
+
+### Processar os clientes; a cobertura histórica deve refletir a base carregada
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-12-08",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-12-08"
+}
+
+### Consultar indicadores PagBank persistidos
+GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=PAGBANK
+
+### Consultar indicadores consolidados (exige consentimento ativo)
+GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=CONSOLIDADA
+
 ### Consultar contas sem consentimento
 GET http://localhost:8080/api/clientes/1/contas
 
