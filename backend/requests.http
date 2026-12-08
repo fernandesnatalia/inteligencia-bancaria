@@ -1,107 +1,17 @@
-### FLUXO 1 - CONSULTAS BANCÁRIAS
+### Consultar indicadores PagBank de 30 dias
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=PAGBANK
 
-### Listar clientes
-GET http://localhost:8080/api/clientes
+### Consultar indicadores PagBank de 90 dias
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=90&origemDados=PAGBANK
 
-### Consultar cliente
-GET http://localhost:8080/api/clientes/1
+### Consultar indicadores PagBank de 180 dias
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=180&origemDados=PAGBANK
 
-### Consultar contas do cliente
-GET http://localhost:8080/api/clientes/1/contas
+### Consultar indicadores consolidados com consentimento
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=CONSOLIDADA
 
-### Consultar transações do cliente
-GET http://localhost:8080/api/clientes/1/transacoes
+### Consultar indicadores consolidados sem consentimento
+GET http://localhost:8080/api/clientes/544/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=CONSOLIDADA
 
-### FLUXO 2 - CONSENTIMENTO OPEN FINANCE
-
-### Conceder consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
-Content-Type: application/json
-
-{
-  "openFinance": true
-}
-
-### Consultar contas com consentimento
-GET http://localhost:8080/api/clientes/1/contas
-
-### Consultar transações com consentimento
-GET http://localhost:8080/api/clientes/1/transacoes
-
-### Revogar consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
-Content-Type: application/json
-
-{
-  "openFinance": false
-}
-
-### Consultar contas sem consentimento
-GET http://localhost:8080/api/clientes/1/contas
-
-### Consultar transações sem consentimento
-GET http://localhost:8080/api/clientes/1/transacoes
-
-### Restabelecer consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
-Content-Type: application/json
-
-{
-  "openFinance": true
-}
-
-### FLUXO 3 - FILTROS TEMPORAIS
-
-### Consultar transações de maio
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-05-01&fim=2026-05-31
-
-### Consultar transações de junho
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01&fim=2026-06-30
-
-### Consultar transações a partir de junho
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01
-
-### Consultar transações até maio
-GET http://localhost:8080/api/clientes/1/transacoes?fim=2026-05-31
-
-### FLUXO 4 - VALIDAÇÕES E ERROS
-
-### Consultar cliente inexistente
-GET http://localhost:8080/api/clientes/999999
-
-### Consultar contas de cliente inexistente
-GET http://localhost:8080/api/clientes/999999/contas
-
-### Consultar transações de cliente inexistente
-GET http://localhost:8080/api/clientes/999999/transacoes
-
-### Atualizar consentimento sem informar valor
-PATCH http://localhost:8080/api/clientes/1/consentimento
-Content-Type: application/json
-
-{}
-
-### Atualizar consentimento com valor nulo
-PATCH http://localhost:8080/api/clientes/1/consentimento
-Content-Type: application/json
-
-{
-  "openFinance": null
-}
-
-### Consultar cliente com identificador inválido
-GET http://localhost:8080/api/clientes/abc
-
-### Consultar transações com período inválido
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01&fim=2026-05-01
-
-### Consultar transações com formato de data inválido
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=abc
-
-### Atualizar consentimento de cliente inexistente
-PATCH http://localhost:8080/api/clientes/999999/consentimento
-Content-Type: application/json
-
-{
-  "openFinance": true
-}
+### Consultar indicadores com período inválido
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=60&origemDados=PAGBANK
