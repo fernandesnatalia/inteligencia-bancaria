@@ -1,78 +1,136 @@
 package br.com.inteligencia.service;
 
-import br.com.inteligencia.dto.ClienteResponse;
+import br.com.inteligencia.dto.IndicadorFinanceiroResponse;
 import br.com.inteligencia.dto.ProcessamentoRequest;
 import br.com.inteligencia.dto.ProcessamentoResponse;
+import br.com.inteligencia.dto.integration.IndicadoresRequest;
+import br.com.inteligencia.dto.integration.IndicadoresResponse;
+import br.com.inteligencia.dto.integration.TransacaoIndicadoresRequest;
+import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.exception.RequisicaoInvalidaException;
+import br.com.inteligencia.integration.CalculadoraIndicadoresAdapter;
+import br.com.inteligencia.model.Cliente;
+import br.com.inteligencia.model.IndicadorFinanceiro;
 import br.com.inteligencia.model.OrigemDados;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import br.com.inteligencia.repository.IndicadorFinanceiroRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
 public class ProcessamentoService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(ProcessamentoService.class);
+    private static final List<Integer> PERIODOS_PERMITIDOS = List.of(30, 90, 180);
 
     private final ClienteService clienteService;
+    private final TransacaoService transacaoService;
+    private final CalculadoraIndicadoresAdapter calculadoraIndicadoresAdapter;
     private final IndicadorFinanceiroService indicadorFinanceiroService;
+    private final IndicadorFinanceiroRepository indicadorFinanceiroRepository;
 
     public ProcessamentoService(
             ClienteService clienteService,
-            IndicadorFinanceiroService indicadorFinanceiroService
+            TransacaoService transacaoService,
+            CalculadoraIndicadoresAdapter calculadoraIndicadoresAdapter,
+            IndicadorFinanceiroService indicadorFinanceiroService,
+            IndicadorFinanceiroRepository indicadorFinanceiroRepository
     ) {
         this.clienteService = clienteService;
+        this.transacaoService = transacaoService;
+        this.calculadoraIndicadoresAdapter = calculadoraIndicadoresAdapter;
         this.indicadorFinanceiroService = indicadorFinanceiroService;
+        this.indicadorFinanceiroRepository = indicadorFinanceiroRepository;
     }
 
-    public ProcessamentoResponse processar(
-            Long clienteId,
-            ProcessamentoRequest request
-    ) {
-        List<ClienteResponse> clientes = clienteId == null
-                ? clienteService.listar()
-                : List.of(clienteService.consultarPorId(clienteId));
+    public ProcessamentoResponse processar(ProcessamentoRequest request) {
+        validar(request);
+        int totalAtualizados = 0;
+        List<Cliente> clientes = clienteService.listarEntidades();
 
-        int clientesProcessados = 0;
-        int resultadosPersistidos = 0;
+        for (Cliente cliente : clientes) {
+            List<TransacaoIndicadoresRequest> transacoesAutorizadas =
+                    transacaoService.listarParaIndicadores(cliente.getId());
 
-        log.info("Iniciando processamento de {} cliente(s). Data de referência: {}",
-                clientes.size(), request.dataReferencia());
+            List<TransacaoIndicadoresRequest> transacoesPagBank = transacoesAutorizadas
+                    .stream()
+                    .filter(transacao -> "PAGBANK".equals(transacao.instituicao()))
+                    .toList();
 
-        for (ClienteResponse cliente : clientes) {
+            calcularEPersistir(cliente, request, OrigemDados.PAGBANK, transacoesPagBank);
+            totalAtualizados++;
 
-            List<OrigemDados> origens = cliente.openFinance()
-                    ? List.of(OrigemDados.PAGBANK, OrigemDados.CONSOLIDADA)
-                    : List.of(OrigemDados.PAGBANK);
-
-            for (Integer periodo : IndicadorFinanceiroService.PERIODOS_VALIDOS) {
-                for (OrigemDados origem : origens) {
-
-                    indicadorFinanceiroService.processar(
-                            cliente.id(),
-                            request.dataReferencia(),
-                            periodo,
-                            origem
-                    );
-
-                    resultadosPersistidos++;
-                }
+            if (cliente.isOpenFinance()) {
+                calcularEPersistir(
+                        cliente, request, OrigemDados.CONSOLIDADA, transacoesAutorizadas);
+                totalAtualizados++;
             }
-
-            clientesProcessados++;
-
-            log.info("Progresso: {}/{} clientes. Resultados persistidos: {}",
-                    clientesProcessados, clientes.size(), resultadosPersistidos);
         }
 
-        log.info("Processamento concluído. Clientes: {}. Resultados persistidos: {}",
-                clientesProcessados, resultadosPersistidos);
-
         return new ProcessamentoResponse(
+                clientes.size(),
+                totalAtualizados,
                 request.dataReferencia(),
-                clientesProcessados,
-                resultadosPersistidos
+                request.periodoDias()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public IndicadorFinanceiroResponse consultar(
+            Long clienteId,
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados
+    ) {
+        validarPeriodo(periodoDias);
+        Cliente cliente = clienteService.buscarPorId(clienteId);
+        if (origemDados == OrigemDados.CONSOLIDADA && !cliente.isOpenFinance()) {
+            throw new RequisicaoInvalidaException(
+                    "A consulta consolidada exige consentimento Open Finance válido.");
+        }
+
+        IndicadorFinanceiro indicador = indicadorFinanceiroRepository
+                .findFirstByCliente_IdAndOrigemDadosAndPeriodoDiasAndDataReferenciaLessThanEqualOrderByDataReferenciaDesc(
+                        clienteId, origemDados, periodoDias, dataReferencia)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        "Não há indicadores calculados para os parâmetros informados."));
+        return IndicadorFinanceiroResponse.from(indicador);
+    }
+
+    private void calcularEPersistir(
+            Cliente cliente,
+            ProcessamentoRequest request,
+            OrigemDados origemDados,
+            List<TransacaoIndicadoresRequest> transacoes
+    ) {
+        IndicadoresRequest requisicao = new IndicadoresRequest(
+                cliente.getId(),
+                request.dataReferencia(),
+                request.periodoDias(),
+                request.inicioHistoricoDisponivel(),
+                request.fimHistoricoDisponivel(),
+                transacoes
+        );
+        IndicadoresResponse resultado = calculadoraIndicadoresAdapter.calcular(requisicao);
+        indicadorFinanceiroService.persistir(
+                cliente.getId(), request.dataReferencia(), request.periodoDias(),
+                origemDados, resultado);
+    }
+
+    private void validar(ProcessamentoRequest request) {
+        validarPeriodo(request.periodoDias());
+        if (request.inicioHistoricoDisponivel() != null
+                && request.fimHistoricoDisponivel() != null
+                && request.inicioHistoricoDisponivel().isAfter(request.fimHistoricoDisponivel())) {
+            throw new RequisicaoInvalidaException(
+                    "O início do histórico não pode ser posterior ao fim do histórico.");
+        }
+    }
+
+    private void validarPeriodo(Integer periodoDias) {
+        if (!PERIODOS_PERMITIDOS.contains(periodoDias)) {
+            throw new RequisicaoInvalidaException(
+                    "O período deve ser 30, 90 ou 180 dias.");
+        }
     }
 }

@@ -4,7 +4,9 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 public record ProcessamentoRequest(
-        @NotNull(message = "A data de referência é obrigatória.")
-        LocalDate dataReferencia
+        @NotNull LocalDate dataReferencia,
+        @NotNull Integer periodoDias,
+        LocalDate inicioHistoricoDisponivel,
+        LocalDate fimHistoricoDisponivel
 ) {
 }
