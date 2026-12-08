@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Iterable
 
 import numpy as np
@@ -23,7 +22,12 @@ def _sum_by_client(
     clients: pd.Index,
 ) -> pd.Series:
     values = frame.loc[mask].groupby("id_cliente")["valor"].sum(min_count=1)
-    return _reindex(values, clients).rename(name)
+    result = _reindex(values, clients)
+
+    clientes_com_dados = clients.isin(frame["id_cliente"].unique())
+    result.loc[clientes_com_dados] = result.loc[clientes_com_dados].fillna(0.0)
+
+    return result.rename(name)
 
 
 def _percentage(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
@@ -60,51 +64,114 @@ def _period_totals(
     return period, clients, entries, expenses, entries - expenses
 
 
-def _balances(period: pd.DataFrame, clients: pd.Index) -> tuple[pd.Series, pd.Series]:
-    if period.empty:
-        empty = pd.Series(np.nan, index=clients)
-        return empty.rename("saldo_consolidado"), empty.rename("saldo_medio")
+def _balances(
+    frame: pd.DataFrame,
+    clients: pd.Index,
+    reference_date: pd.Timestamp,
+    period_days: int,
+) -> tuple[pd.Series, pd.Series]:
+    reference = reference_date.normalize()
+    start = reference - pd.Timedelta(days=period_days - 1)
+    history = frame.loc[
+        frame["data_hora"].dt.normalize().le(reference)
+    ].copy()
 
-    account_keys = ["id_cliente", "instituicao", "numero_conta"]
-    latest = period.sort_values("data_hora").groupby(account_keys, as_index=False).last()
-    consolidated = latest.groupby("id_cliente")["saldo_depois"].sum(min_count=1)
-    consolidated = _reindex(consolidated, clients).rename("saldo_consolidado")
-
-    days = pd.date_range(
-        period["data_hora"].dt.normalize().min(),
-        period["data_hora"].dt.normalize().max(),
-        freq="D",
+    empty_consolidated = pd.Series(
+        np.nan, index=clients, dtype=float, name="saldo_consolidado"
     )
-    daily_balances = []
-    for day in days:
-        through_day = period.loc[period["data_hora"].dt.normalize().le(day)]
-        if through_day.empty:
-            continue
-        latest_by_account = (
-            through_day.sort_values("data_hora").groupby(account_keys, as_index=False).last()
-        )
-        daily = latest_by_account.groupby("id_cliente")["saldo_depois"].sum(min_count=1)
-        daily_balances.append(_reindex(daily, clients))
+    empty_average = pd.Series(
+        np.nan, index=clients, dtype=float, name="saldo_medio"
+    )
 
-    mean_balance = pd.concat(daily_balances, axis=1).mean(axis=1, skipna=True)
-    return consolidated, mean_balance.rename("saldo_medio")
+    if history.empty:
+        return empty_consolidated, empty_average
+
+    history["_dia"] = history["data_hora"].dt.normalize()
+    days = pd.date_range(start, reference, freq="D")
+    account_keys = ["id_cliente", "instituicao", "numero_conta"]
+    daily_accounts = []
+
+    for (client, _, _), account in history.groupby(account_keys, sort=False):
+        account = account.sort_values("data_hora")
+
+        before_period = account.loc[account["_dia"].lt(start)]
+        if before_period.empty:
+            initial_balance = account.iloc[0]["saldo_antes"]
+        else:
+            initial_balance = before_period.iloc[-1]["saldo_depois"]
+
+        daily_balance = pd.Series(initial_balance, index=days, dtype=float)
+
+        movements = (
+            account.loc[account["_dia"].between(start, reference)]
+            .groupby("_dia")["saldo_depois"]
+            .last()
+        )
+
+        for day, balance in movements.items():
+            daily_balance.loc[day:] = balance
+
+        daily_balance.name = client
+        daily_accounts.append(daily_balance)
+
+    daily = pd.concat(daily_accounts, axis=1)
+    consolidated_by_day = daily.T.groupby(level=0).sum(min_count=1).T
+
+    consolidated = consolidated_by_day.iloc[-1].reindex(clients)
+    average = consolidated_by_day.mean(axis=0, skipna=False).reindex(clients)
+
+    return (
+        consolidated.rename("saldo_consolidado"),
+        average.rename("saldo_medio"),
+    )
 
 
 def _receipt_stability(
-    period: pd.DataFrame, clients: pd.Index, period_days: int
+    period: pd.DataFrame,
+    clients: pd.Index,
+    reference_date: pd.Timestamp,
+    period_days: int,
 ) -> tuple[pd.Series, pd.Series]:
+    reference = reference_date.normalize()
+    start = reference - pd.Timedelta(days=period_days - 1)
+    months = pd.period_range(
+        start.to_period("M"),
+        reference.to_period("M"),
+        freq="M",
+    )
+
     receipts = period.loc[period["eh_receita_efetiva"]].copy()
     receipts["mes"] = receipts["data_hora"].dt.to_period("M")
-    monthly = receipts.groupby(["id_cliente", "mes"])["valor"].sum()
-    months = max(1, math.ceil(period_days / 30))
-    frequency = monthly.groupby(level=0).size().reindex(clients).div(months).mul(100)
-    mean = monthly.groupby(level=0).mean().reindex(clients)
-    std = monthly.groupby(level=0).std(ddof=1).reindex(clients)
-    coefficient = std.div(mean.where(mean.ne(0))).mul(100)
-    return (
-        frequency.rename("frequencia_recebimentos_recorrentes"),
-        coefficient.rename("coeficiente_variacao_recebimentos"),
+
+    monthly = (
+        receipts.groupby(["id_cliente", "mes"])["valor"]
+        .sum()
+        .unstack("mes")
+        .reindex(index=clients, columns=months)
     )
+
+    clientes_com_dados = clients.isin(period["id_cliente"].unique())
+    monthly.loc[clientes_com_dados] = monthly.loc[clientes_com_dados].fillna(0.0)
+
+    frequency = (
+        monthly.gt(0)
+        .sum(axis=1)
+        .div(len(months))
+        .mul(100)
+        .where(clientes_com_dados)
+        .rename("frequencia_recebimentos_recorrentes")
+    )
+
+    mean = monthly.mean(axis=1, skipna=True)
+    std = monthly.std(axis=1, ddof=1, skipna=True)
+
+    coefficient = (
+        std.div(mean.where(mean.ne(0)))
+        .mul(100)
+        .rename("coeficiente_variacao_recebimentos")
+    )
+
+    return frequency, coefficient
 
 
 def calcular_indicadores(
@@ -131,7 +198,7 @@ def calcular_indicadores(
         indicators["resultado_financeiro"], indicators["entradas"]
     )
 
-    consolidated, average = _balances(period, clients)
+    consolidated, average = _balances(frame, clients, reference, periodo_dias)
     indicators = pd.concat([indicators, consolidated, average], axis=1)
     transaction_count = period.groupby("id_cliente")["valor"].count().reindex(clients)
     transaction_total = period.groupby("id_cliente")["valor"].sum(min_count=1).reindex(clients)
@@ -148,7 +215,7 @@ def calcular_indicadores(
         for client in clients
     ]
     latest_accounts = (
-        period.sort_values("data_hora")
+        frame.sort_values("data_hora")
         .groupby(["id_cliente", "instituicao", "numero_conta"], as_index=False)
         .last()
     )
@@ -162,12 +229,13 @@ def calcular_indicadores(
         for client in clients
     ]
 
-    frequency, coefficient = _receipt_stability(period, clients, periodo_dias)
+    frequency, coefficient = _receipt_stability(
+        period, clients, reference, periodo_dias
+    )
     indicators = pd.concat([indicators, frequency, coefficient], axis=1)
     installments = (
-        period["categoria"].eq("parcelas")
-        & period["direcao"].eq("SAIDA")
-        & period["transferencia_propria"].eq(0)
+        period["eh_despesa_efetiva"]
+        & period["categoria"].eq("parcelas")
     )
     indicators["total_pagamentos_parcelas"] = _sum_by_client(
         period, installments, "total_pagamentos_parcelas", clients

@@ -51,6 +51,15 @@ def preparar_natureza_economica(frame: pd.DataFrame) -> pd.DataFrame:
     preparado["data_hora"] = pd.to_datetime(preparado["data_hora"], errors="coerce")
     for coluna in ("tipo_transacao", "categoria"):
         preparado[coluna] = preparado[coluna].astype("string").str.strip().str.lower()
+    preparado["tipo_transacao"] = preparado["tipo_transacao"].replace({
+        "transferência": "transferencia",
+        "depósito": "deposito",
+    })
+    preparado["categoria"] = preparado["categoria"].replace({
+        "família": "familia",
+        "saúde": "saude",
+        "educação": "educacao",
+    })
     preparado["instituicao"] = (
         preparado["instituicao"].astype("string").str.strip().str.upper()
     )

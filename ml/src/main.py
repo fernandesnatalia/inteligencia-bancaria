@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 import pandas as pd
@@ -137,6 +137,18 @@ def calcular_indicadores_endpoint(
 ) -> IndicadoresResponse:
     """Calcula um cliente; o Java envia somente transacoes autorizadas."""
     if not requisicao.transacoes:
+        return _resposta_indisponivel(requisicao)
+
+    inicio_necessario = (
+        requisicao.data_referencia
+        - timedelta(days=2 * requisicao.periodo_dias - 1)
+    )
+    if (
+        requisicao.inicio_historico_disponivel is None
+        or requisicao.fim_historico_disponivel is None
+        or requisicao.inicio_historico_disponivel > inicio_necessario
+        or requisicao.fim_historico_disponivel < requisicao.data_referencia
+    ):
         return _resposta_indisponivel(requisicao)
 
     preparado = _preparar_transacoes(requisicao)
