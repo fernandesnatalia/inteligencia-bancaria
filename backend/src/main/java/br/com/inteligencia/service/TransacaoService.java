@@ -26,8 +26,8 @@ public class TransacaoService {
     public TransacaoService(
             TransacaoRepository transacaoRepository,
             ClienteService clienteService,
-            ContaBancariaService contaBancariaService) {
-
+            ContaBancariaService contaBancariaService
+    ) {
         this.transacaoRepository = transacaoRepository;
         this.clienteService = clienteService;
         this.contaBancariaService = contaBancariaService;
@@ -43,9 +43,8 @@ public class TransacaoService {
     private Transacao persistir(ContaBancaria conta, Transacao transacao) {
         InstituicaoFinanceira origem = conta.getInstituicaoFinanceira();
 
-        if (transacaoRepository.existsByIdTransacaoAndInstituicaoOrigem(
-                transacao.getIdTransacao(), origem)) {
-
+        if (transacaoRepository.existsByIdTransacaoAndInstituicaoOrigem(transacao.getIdTransacao(), origem)
+        ) {
             throw new ConflitoException("Já existe uma transação com esse identificador e origem.");
         }
 
@@ -77,8 +76,7 @@ public class TransacaoService {
             return transacaoRepository.findByContaBancaria_Cliente_Id(clienteId);
         }
 
-        return transacaoRepository.findByContaBancaria_Cliente_IdAndInstituicaoOrigem(
-                clienteId, InstituicaoFinanceira.PAGBANK);
+        return transacaoRepository.findByContaBancaria_Cliente_IdAndInstituicaoOrigem(clienteId, InstituicaoFinanceira.PAGBANK);
     }
 
     @Transactional(readOnly = true)
@@ -92,8 +90,7 @@ public class TransacaoService {
             Long clienteId, LocalDate inicio, LocalDate fim) {
 
         if (inicio != null && fim != null && inicio.isAfter(fim)) {
-            throw new RequisicaoInvalidaException(
-                    "A data inicial não pode ser posterior à data final.");
+            throw new RequisicaoInvalidaException("A data inicial não pode ser posterior à data final.");
         }
 
         return listarPorCliente(clienteId)
@@ -110,6 +107,13 @@ public class TransacaoService {
     public Transacao obterOuCadastrar(ContaBancaria conta, Transacao transacao) {
         return transacaoRepository.findByIdTransacaoAndInstituicaoOrigem(
                         transacao.getIdTransacao(), conta.getInstituicaoFinanceira())
+                .map(existente -> {
+                    if (!existente.getContaBancaria().getId().equals(conta.getId())) {
+                        throw new ConflitoException("A transação pertence a outra conta bancária.");
+                    }
+
+                    return existente;
+                })
                 .orElseGet(() -> persistir(conta, transacao));
     }
 }

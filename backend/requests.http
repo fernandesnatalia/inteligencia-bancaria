@@ -1,35 +1,36 @@
 ### FLUXO 1 - CONSULTAS BANCÁRIAS
 
-### Listar clientes
+### Listar clientes - 200 OK
 GET http://localhost:8080/api/clientes
 
-### Consultar cliente
-GET http://localhost:8080/api/clientes/1
+### Consultar cliente - 200 OK
+GET http://localhost:8080/api/clientes/543
 
-### Consultar contas do cliente
-GET http://localhost:8080/api/clientes/1/contas
+### Consultar contas do cliente - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
 
-### Consultar transações do cliente
-GET http://localhost:8080/api/clientes/1/transacoes
+### Consultar transações do cliente - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
+
 
 ### FLUXO 2 - CONSENTIMENTO OPEN FINANCE
 
-### Conceder consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
+### Conceder consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
 Content-Type: application/json
 
 {
   "openFinance": true
 }
 
-### Consultar contas com consentimento
-GET http://localhost:8080/api/clientes/1/contas
+### Consultar contas com consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
 
-### Consultar transações com consentimento
-GET http://localhost:8080/api/clientes/1/transacoes
+### Consultar transações com consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
 
-### Revogar consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
+### Revogar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
 Content-Type: application/json
 
 {
@@ -58,66 +59,68 @@ GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&p
 ### Consultar contas sem consentimento
 GET http://localhost:8080/api/clientes/1/contas
 
-### Consultar transações sem consentimento
-GET http://localhost:8080/api/clientes/1/transacoes
+### Consultar transações sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
 
-### Restabelecer consentimento Open Finance
-PATCH http://localhost:8080/api/clientes/1/consentimento
+### Restabelecer consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
 Content-Type: application/json
 
 {
   "openFinance": true
 }
 
+
 ### FLUXO 3 - FILTROS TEMPORAIS
 
-### Consultar transações de maio
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-05-01&fim=2026-05-31
+### Consultar transações de maio - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-05-01&fim=2026-05-31
 
-### Consultar transações de junho
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01&fim=2026-06-30
+### Consultar transações de junho - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-06-30
 
-### Consultar transações a partir de junho
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01
+### Consultar transações a partir de junho - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01
 
-### Consultar transações até maio
-GET http://localhost:8080/api/clientes/1/transacoes?fim=2026-05-31
+### Consultar transações até maio - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?fim=2026-05-31
+
 
 ### FLUXO 4 - VALIDAÇÕES E ERROS
 
-### Consultar cliente inexistente
+### Consultar cliente inexistente - 404 Not Found
 GET http://localhost:8080/api/clientes/999999
 
-### Consultar contas de cliente inexistente
+### Consultar contas de cliente inexistente - 404 Not Found
 GET http://localhost:8080/api/clientes/999999/contas
 
-### Consultar transações de cliente inexistente
+### Consultar transações de cliente inexistente - 404 Not Found
 GET http://localhost:8080/api/clientes/999999/transacoes
 
-### Atualizar consentimento sem informar valor
-PATCH http://localhost:8080/api/clientes/1/consentimento
+### Atualizar consentimento sem informar valor - 400 Bad Request
+PATCH http://localhost:8080/api/clientes/543/consentimento
 Content-Type: application/json
 
 {}
 
-### Atualizar consentimento com valor nulo
-PATCH http://localhost:8080/api/clientes/1/consentimento
+### Atualizar consentimento com valor nulo - 400 Bad Request
+PATCH http://localhost:8080/api/clientes/543/consentimento
 Content-Type: application/json
 
 {
   "openFinance": null
 }
 
-### Consultar cliente com identificador inválido
+### Consultar cliente com identificador inválido - 400 Bad Request
 GET http://localhost:8080/api/clientes/abc
 
-### Consultar transações com período inválido
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=2026-06-01&fim=2026-05-01
+### Consultar transações com período inválido - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-05-01
 
-### Consultar transações com formato de data inválido
-GET http://localhost:8080/api/clientes/1/transacoes?inicio=abc
+### Consultar transações com formato de data inválido - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=abc
 
-### Atualizar consentimento de cliente inexistente
+### Atualizar consentimento de cliente inexistente - 404 Not Found
 PATCH http://localhost:8080/api/clientes/999999/consentimento
 Content-Type: application/json
 

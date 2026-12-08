@@ -77,7 +77,6 @@ public class ClienteService {
     private void validarConsistencia(Cliente existente, Cliente recebido) {
         if (!Objects.equals(existente.getNome(), recebido.getNome())
                 || !Objects.equals(existente.getIdade(), recebido.getIdade())
-                || existente.isOpenFinance() != recebido.isOpenFinance()
                 || existente.isPossuiInvestimentos() != recebido.isPossuiInvestimentos()) {
 
             throw new ConflitoException("Dados inconsistentes para o cliente informado.");

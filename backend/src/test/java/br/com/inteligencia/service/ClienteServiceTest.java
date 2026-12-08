@@ -111,4 +111,25 @@ class ClienteServiceTest {
 
         verify(clienteRepository, never()).save(any());
     }
+
+    @Test
+    void devePreservarConsentimentoNaReimportacao() {
+        cliente.setOpenFinance(false);
+
+        Cliente recebido = new Cliente();
+        recebido.setIdCliente(1001L);
+        recebido.setNome("Ana Martins");
+        recebido.setIdade(33);
+        recebido.setOpenFinance(true);
+        recebido.setPossuiInvestimentos(true);
+
+        when(clienteRepository.findByIdCliente(1001L)).thenReturn(Optional.of(cliente));
+
+        Cliente resultado = clienteService.obterOuCadastrar(recebido);
+
+        assertSame(cliente, resultado);
+        assertFalse(resultado.isOpenFinance());
+
+        verify(clienteRepository, never()).save(any());
+    }
 }
