@@ -1,17 +1,219 @@
-### Consultar indicadores PagBank de 30 dias
+### FLUXO 1 - CONSULTAS BANCÁRIAS
+
+### Listar clientes - 200 OK
+GET http://localhost:8080/api/clientes
+
+### Consultar cliente - 200 OK
+GET http://localhost:8080/api/clientes/543
+
+### Consultar contas do cliente - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
+
+### Consultar transações do cliente - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
+
+
+### FLUXO 2 - CONSENTIMENTO OPEN FINANCE
+
+### Conceder consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Consultar contas com consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
+
+### Consultar transações com consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
+
+### Revogar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Consultar contas sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
+
+### Consultar transações sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes
+
+### Restabelecer consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+
+### FLUXO 3 - FILTROS TEMPORAIS
+
+### Consultar transações de maio - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-05-01&fim=2026-05-31
+
+### Consultar transações de junho - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-06-30
+
+### Consultar transações a partir de junho - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01
+
+### Consultar transações até maio - 200 OK
+GET http://localhost:8080/api/clientes/543/transacoes?fim=2026-05-31
+
+
+### FLUXO 4 - VALIDAÇÕES E ERROS
+
+### Consultar cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999
+
+### Consultar contas de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/contas
+
+### Consultar transações de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/transacoes
+
+### Atualizar consentimento sem informar valor - 400 Bad Request
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{}
+
+### Atualizar consentimento com valor nulo - 400 Bad Request
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": null
+}
+
+### Consultar cliente com identificador inválido - 400 Bad Request
+GET http://localhost:8080/api/clientes/abc
+
+### Consultar transações com período inválido - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-05-01
+
+### Consultar transações com formato de data inválido - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=abc
+
+### Atualizar consentimento de cliente inexistente - 404 Not Found
+PATCH http://localhost:8080/api/clientes/999999/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+
+### FLUXO 5 - IMPORTAÇÃO DA BASE FINANCEIRA
+
+### Importar base financeira - 200 OK
+POST http://localhost:8080/api/importacoes
+
+### Listar clientes após importação - 200 OK
+GET http://localhost:8080/api/clientes
+
+
+### FLUXO 6 - PROCESSAMENTO ANALÍTICO
+
+### Verificar disponibilidade do Python - 200 OK
+GET http://localhost:8000/health
+
+### Processar indicadores financeiros de um cliente - 200 OK
+POST http://localhost:8080/api/processamento?clienteId=543
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-06-30"
+}
+
+### Processar indicadores financeiros de um cliente sem consentimento - 200 OK
+POST http://localhost:8080/api/processamento?clienteId=544
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-06-30"
+}
+
+### Processar indicadores de cliente inexistente - 404 Not Found
+POST http://localhost:8080/api/processamento?clienteId=999999
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-06-30"
+}
+
+### Processar indicadores financeiros de toda a carteira - 200 OK
+# Processamento integral sujeito a timeout.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-06-30"
+}
+
+### Processar indicadores sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{}
+
+
+### FLUXO 7 - CONSULTA DOS RESULTADOS ANALÍTICOS
+
+### Consultar indicadores PagBank de 30 dias - 200 OK
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=PAGBANK
 
-### Consultar indicadores PagBank de 90 dias
+### Consultar indicadores PagBank de 90 dias - 200 OK
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=90&origemDados=PAGBANK
 
-### Consultar indicadores PagBank de 180 dias
+### Consultar indicadores PagBank de 180 dias - 200 OK
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=180&origemDados=PAGBANK
 
-### Consultar indicadores consolidados com consentimento
+### Consultar indicadores consolidados com consentimento - 200 OK
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=CONSOLIDADA
 
-### Consultar indicadores consolidados sem consentimento
+### Consultar indicadores consolidados de 90 dias - 200 OK
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=90&origemDados=CONSOLIDADA
+
+### Consultar indicadores consolidados de 180 dias - 200 OK
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=180&origemDados=CONSOLIDADA
+
+### Consultar indicadores PagBank sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/544/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar indicadores consolidados sem consentimento - 400 Bad Request
 GET http://localhost:8080/api/clientes/544/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=CONSOLIDADA
 
-### Consultar indicadores com período inválido
+### Revogar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Consultar indicadores consolidados após revogação - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=CONSOLIDADA
+
+### Consultar indicadores PagBank após revogação - 200 OK
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=PAGBANK
+
+### Restabelecer consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Consultar indicadores com período inválido - 400 Bad Request
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-06-30&periodoDias=60&origemDados=PAGBANK
+
+### Consultar indicadores de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/indicadores?dataReferencia=2026-06-30&periodoDias=30&origemDados=PAGBANK
