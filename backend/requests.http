@@ -37,26 +37,8 @@ Content-Type: application/json
   "openFinance": false
 }
 
-### ETAPA 3 - PROCESSAMENTO DOS INDICADORES (Noelumen)
-
-### Processar os clientes; a cobertura histórica deve refletir a base carregada
-POST http://localhost:8080/api/processamento
-Content-Type: application/json
-
-{
-  "dataReferencia": "2026-12-08",
-  "periodoDias": 30,
-  "inicioHistoricoDisponivel": "2026-01-01",
-  "fimHistoricoDisponivel": "2026-12-08"
-}
-### Consultar indicadores PagBank persistidos
-GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=PAGBANK
-
-### Consultar indicadores consolidados (exige consentimento ativo)
-GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=CONSOLIDADA
-
-### Consultar contas sem consentimento
-GET http://localhost:8080/api/clientes/1/contas
+### Consultar contas sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/contas
 
 ### Consultar transações sem consentimento - 200 OK
 GET http://localhost:8080/api/clientes/543/transacoes
@@ -70,7 +52,31 @@ Content-Type: application/json
 }
 
 
-### FLUXO 3 - FILTROS TEMPORAIS
+### FLUXO 3 - PROCESSAMENTO DOS INDICADORES FINANCEIROS (LOGISMOS)
+
+### Processar indicadores financeiros dos clientes - 200 OK
+# A cobertura histórica deve corresponder à base de dados carregada.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-12-08",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-12-08"
+}
+
+### Consultar indicadores PagBank persistidos - 200 OK
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=PAGBANK
+
+### Consultar indicadores consolidados com consentimento ativo - 200 OK
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=CONSOLIDADA
+
+### Consultar indicadores em data de referência não processada - 404 Not Found
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-12-09&periodoDias=30&origemDados=PAGBANK
+
+
+### FLUXO 4 - FILTROS TEMPORAIS
 
 ### Consultar transações de maio - 200 OK
 GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-05-01&fim=2026-05-31
@@ -85,7 +91,7 @@ GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01
 GET http://localhost:8080/api/clientes/543/transacoes?fim=2026-05-31
 
 
-### FLUXO 4 - VALIDAÇÕES E ERROS
+### FLUXO 5 - VALIDAÇÕES E ERROS
 
 ### Consultar cliente inexistente - 404 Not Found
 GET http://localhost:8080/api/clientes/999999
@@ -126,9 +132,13 @@ Content-Type: application/json
 {
   "openFinance": true
 }
-### ETAPA 10 - FLUXO 1: AUTENTICAÇÃO
 
-### Fazer login (configure ADMIN_USERNAME=administrador e ADMIN_PASSWORD no .env antes)
+
+### FLUXO 6 - AUTENTICAÇÃO E AUTORIZAÇÃO (SEGURANÇA ATIVA)
+# Executar somente com app.security.enabled=true.
+# Configurar JWT_SECRET, ADMIN_USERNAME e ADMIN_PASSWORD no .env.
+
+### Autenticar administrador - 200 OK
 POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
@@ -137,14 +147,14 @@ Content-Type: application/json
   "senha": "substitua-pela-senha-configurada"
 }
 
-### Para as chamadas protegidas, copie o token da resposta do login:
-### Authorization: Bearer <token>
-
-### Consultar clientes autenticado (qualquer perfil do cookbook)
+### Consultar clientes com autenticação - 200 OK
+# Permitido para todos os perfis de acesso.
+# Substituir <token> pelo token retornado na autenticação.
 GET http://localhost:8080/api/clientes
 Authorization: Bearer <token>
 
-### Acionar processamento (somente ADMINISTRADOR)
+### Acionar processamento com autenticação - 200 OK
+# Permitido somente para o perfil ADMINISTRADOR.
 POST http://localhost:8080/api/processamento
 Authorization: Bearer <token>
 Content-Type: application/json
@@ -154,4 +164,27 @@ Content-Type: application/json
   "periodoDias": 30,
   "inicioHistoricoDisponivel": "2026-01-01",
   "fimHistoricoDisponivel": "2026-12-08"
+}
+
+
+### FLUXO 7 - VALIDAÇÃO DO AMBIENTE DE DESENVOLVIMENTO (SEGURANÇA DESATIVADA)
+# Executar somente no perfil dev com app.security.enabled=false.
+
+### Consultar clientes sem autenticação - 200 OK
+GET http://localhost:8080/api/clientes
+
+### Consultar clientes com token inválido - 200 OK
+GET http://localhost:8080/api/clientes
+Authorization: Bearer token-invalido
+
+### Consultar rota inexistente - 404 Not Found
+GET http://localhost:8080/api/rota-inexistente
+
+### Tentar autenticação com segurança desativada - 404 Not Found
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "administrador",
+  "senha": "teste"
 }

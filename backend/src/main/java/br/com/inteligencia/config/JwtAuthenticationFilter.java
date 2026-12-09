@@ -1,5 +1,5 @@
 package br.com.inteligencia.config;
-
+/*
 import br.com.inteligencia.service.JwtService;
 import br.com.inteligencia.service.UsuarioDetailsService;
 import io.jsonwebtoken.Claims;
@@ -55,3 +55,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
+*/
