@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -58,9 +60,77 @@ public class PrevisaoFinanceiraService {
         IndicadorFinanceiroResponse indicadores = indicadorFinanceiroService.consultar(
                 clienteId, dataReferencia, periodoDias, origemDados);
 
+        PrevisaoResponse resultado = null;
+
+        if (possuiIndicadoresDisponiveis(indicadores)) {
+            PrevisaoRequest requisicao = new PrevisaoRequest(
+                    clienteId, dataReferencia, periodoDias,
+                    IndicadoresResponse.from(indicadores));
+
+            resultado = previsorFinanceiroAdapter.calcular(requisicao);
+
+            validarResultado(clienteId, dataReferencia, resultado);
+        }
+
+        return persistir(cliente, dataReferencia, periodoDias, origemDados, resultado);
+    }
+
+    @Transactional
+    public int processarLote(
+            List<Cliente> clientes,
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados
+    ) {
+        validarParametros(dataReferencia, periodoDias, origemDados);
+
+        List<Cliente> clientesElegiveis = new ArrayList<>();
+        List<PrevisaoRequest> requisicoes = new ArrayList<>();
+
+        for (Cliente cliente : clientes) {
+            IndicadorFinanceiroResponse indicadores = indicadorFinanceiroService.consultar(
+                    cliente.getId(), dataReferencia, periodoDias, origemDados);
+
+            if (!possuiIndicadoresDisponiveis(indicadores)) {
+                persistir(cliente, dataReferencia, periodoDias, origemDados, null);
+                continue;
+            }
+
+            clientesElegiveis.add(cliente);
+
+            requisicoes.add(new PrevisaoRequest(
+                    cliente.getId(), dataReferencia, periodoDias,
+                    IndicadoresResponse.from(indicadores)));
+        }
+
+        if (!requisicoes.isEmpty()) {
+            List<PrevisaoResponse> resultados =
+                    previsorFinanceiroAdapter.calcularLote(requisicoes);
+
+            for (int i = 0; i < resultados.size(); i++) {
+                Cliente cliente = clientesElegiveis.get(i);
+                PrevisaoResponse resultado = resultados.get(i);
+
+                validarResultado(cliente.getId(), dataReferencia, resultado);
+
+                persistir(cliente, dataReferencia, periodoDias, origemDados, resultado);
+            }
+        }
+
+        return clientes.size();
+    }
+
+    private PrevisaoFinanceiraResponse persistir(
+            Cliente cliente,
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados,
+            PrevisaoResponse resultado
+    ) {
         PrevisaoFinanceira previsao = previsaoFinanceiraRepository
                 .findByCliente_IdAndDataReferenciaAndPeriodoDiasAndOrigemDadosAndHorizonteDias(
-                        clienteId, dataReferencia, periodoDias, origemDados, HORIZONTE_MODELO)
+                        cliente.getId(), dataReferencia, periodoDias,
+                        origemDados, HORIZONTE_MODELO)
                 .orElseGet(PrevisaoFinanceira::new);
 
         previsao.setCliente(cliente);
@@ -70,29 +140,15 @@ public class PrevisaoFinanceiraService {
         previsao.setHorizonteDias(HORIZONTE_MODELO);
         previsao.setDataProcessamento(LocalDateTime.now());
 
-        if (!possuiIndicadoresDisponiveis(indicadores)) {
+        if (resultado == null) {
             previsao.setStatus(StatusResultado.DADOS_INSUFICIENTES);
             previsao.setResultadoFinanceiroPrevisto(null);
             previsao.setVersaoModelo(null);
-
-            return PrevisaoFinanceiraResponse.from(
-                    previsaoFinanceiraRepository.save(previsao));
+        } else {
+            previsao.setStatus(StatusResultado.PROCESSADO);
+            previsao.setResultadoFinanceiroPrevisto(resultado.resultadoFinanceiroPrevisto());
+            previsao.setVersaoModelo(resultado.versaoModelo());
         }
-
-        PrevisaoRequest requisicao = new PrevisaoRequest(
-                clienteId,
-                dataReferencia,
-                periodoDias,
-                IndicadoresResponse.from(indicadores)
-        );
-
-        PrevisaoResponse resultado = previsorFinanceiroAdapter.calcular(requisicao);
-
-        validarResultado(clienteId, dataReferencia, resultado);
-
-        previsao.setStatus(StatusResultado.PROCESSADO);
-        previsao.setResultadoFinanceiroPrevisto(resultado.resultadoFinanceiroPrevisto());
-        previsao.setVersaoModelo(resultado.versaoModelo());
 
         return PrevisaoFinanceiraResponse.from(
                 previsaoFinanceiraRepository.save(previsao));

@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -57,9 +59,77 @@ public class SegmentacaoClienteService {
         IndicadorFinanceiroResponse indicadores = indicadorFinanceiroService.consultar(
                 clienteId, dataReferencia, periodoDias, origemDados);
 
+        SegmentoResponse resultado = null;
+
+        if (possuiIndicadoresDisponiveis(indicadores)) {
+            SegmentoRequest requisicao = new SegmentoRequest(
+                    clienteId, dataReferencia, periodoDias,
+                    IndicadoresResponse.from(indicadores));
+
+            resultado = segmentadorClientesAdapter.classificar(requisicao);
+
+            validarResultado(clienteId, dataReferencia, periodoDias, resultado);
+        }
+
+        return persistir(cliente, dataReferencia, periodoDias, origemDados, resultado);
+    }
+
+    @Transactional
+    public int processarLote(
+            List<Cliente> clientes,
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados
+    ) {
+        validarParametros(dataReferencia, periodoDias, origemDados);
+
+        List<Cliente> clientesElegiveis = new ArrayList<>();
+        List<SegmentoRequest> requisicoes = new ArrayList<>();
+
+        for (Cliente cliente : clientes) {
+            IndicadorFinanceiroResponse indicadores = indicadorFinanceiroService.consultar(
+                    cliente.getId(), dataReferencia, periodoDias, origemDados);
+
+            if (!possuiIndicadoresDisponiveis(indicadores)) {
+                persistir(cliente, dataReferencia, periodoDias, origemDados, null);
+                continue;
+            }
+
+            clientesElegiveis.add(cliente);
+
+            requisicoes.add(new SegmentoRequest(
+                    cliente.getId(), dataReferencia, periodoDias,
+                    IndicadoresResponse.from(indicadores)));
+        }
+
+        if (!requisicoes.isEmpty()) {
+            List<SegmentoResponse> resultados =
+                    segmentadorClientesAdapter.classificarLote(requisicoes);
+
+            for (int i = 0; i < resultados.size(); i++) {
+                Cliente cliente = clientesElegiveis.get(i);
+                SegmentoResponse resultado = resultados.get(i);
+
+                validarResultado(
+                        cliente.getId(), dataReferencia, periodoDias, resultado);
+
+                persistir(cliente, dataReferencia, periodoDias, origemDados, resultado);
+            }
+        }
+
+        return clientes.size();
+    }
+
+    private SegmentacaoClienteResponse persistir(
+            Cliente cliente,
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados,
+            SegmentoResponse resultado
+    ) {
         SegmentacaoCliente segmentacao = segmentacaoClienteRepository
                 .findByCliente_IdAndDataReferenciaAndPeriodoDiasAndOrigemDados(
-                        clienteId, dataReferencia, periodoDias, origemDados)
+                        cliente.getId(), dataReferencia, periodoDias, origemDados)
                 .orElseGet(SegmentacaoCliente::new);
 
         segmentacao.setCliente(cliente);
@@ -68,31 +138,17 @@ public class SegmentacaoClienteService {
         segmentacao.setOrigemDados(origemDados);
         segmentacao.setDataProcessamento(LocalDateTime.now());
 
-        if (!possuiIndicadoresDisponiveis(indicadores)) {
+        if (resultado == null) {
             segmentacao.setStatus(StatusResultado.DADOS_INSUFICIENTES);
             segmentacao.setCluster(null);
             segmentacao.setSegmento(null);
             segmentacao.setVersaoModelo(null);
-
-            return SegmentacaoClienteResponse.from(
-                    segmentacaoClienteRepository.save(segmentacao));
+        } else {
+            segmentacao.setStatus(StatusResultado.PROCESSADO);
+            segmentacao.setCluster(resultado.cluster());
+            segmentacao.setSegmento(resultado.segmento());
+            segmentacao.setVersaoModelo(resultado.versaoModelo());
         }
-
-        SegmentoRequest requisicao = new SegmentoRequest(
-                clienteId,
-                dataReferencia,
-                periodoDias,
-                IndicadoresResponse.from(indicadores)
-        );
-
-        SegmentoResponse resultado = segmentadorClientesAdapter.classificar(requisicao);
-
-        validarResultado(clienteId, dataReferencia, periodoDias, resultado);
-
-        segmentacao.setStatus(StatusResultado.PROCESSADO);
-        segmentacao.setCluster(resultado.cluster());
-        segmentacao.setSegmento(resultado.segmento());
-        segmentacao.setVersaoModelo(resultado.versaoModelo());
 
         return SegmentacaoClienteResponse.from(
                 segmentacaoClienteRepository.save(segmentacao));

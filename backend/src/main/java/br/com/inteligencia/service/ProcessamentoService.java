@@ -6,26 +6,26 @@ import br.com.inteligencia.dto.integration.IndicadoresRequest;
 import br.com.inteligencia.dto.integration.IndicadoresResponse;
 import br.com.inteligencia.dto.integration.TransacaoIndicadoresRequest;
 import br.com.inteligencia.exception.RequisicaoInvalidaException;
+import br.com.inteligencia.exception.ServicoIndisponivelException;
 import br.com.inteligencia.integration.CalculadoraIndicadoresAdapter;
 import br.com.inteligencia.model.Cliente;
-import br.com.inteligencia.model.IndicadorFinanceiro;
 import br.com.inteligencia.model.OrigemDados;
 import br.com.inteligencia.repository.IndicadorFinanceiroRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ProcessamentoService {
 
     private static final List<Integer> PERIODOS_PERMITIDOS = List.of(30, 90, 180);
+    private static final int TAMANHO_LOTE = 10;
 
     private final ClienteService clienteService;
     private final TransacaoService transacaoService;
     private final CalculadoraIndicadoresAdapter calculadoraIndicadoresAdapter;
     private final IndicadorFinanceiroService indicadorFinanceiroService;
-    private final IndicadorFinanceiroRepository indicadorFinanceiroRepository;
 
     public ProcessamentoService(
             ClienteService clienteService,
@@ -38,13 +38,15 @@ public class ProcessamentoService {
         this.transacaoService = transacaoService;
         this.calculadoraIndicadoresAdapter = calculadoraIndicadoresAdapter;
         this.indicadorFinanceiroService = indicadorFinanceiroService;
-        this.indicadorFinanceiroRepository = indicadorFinanceiroRepository;
     }
 
     public ProcessamentoResponse processar(ProcessamentoRequest request) {
         validar(request);
-        int totalAtualizados = 0;
+
         List<Cliente> clientes = clienteService.listarEntidades();
+
+        List<IndicadoresRequest> requisicoes = new ArrayList<>();
+        List<OrigemDados> origens = new ArrayList<>();
 
         for (Cliente cliente : clientes) {
             List<TransacaoIndicadoresRequest> transacoesAutorizadas =
@@ -55,31 +57,53 @@ public class ProcessamentoService {
                     .filter(transacao -> "PAGBANK".equals(transacao.instituicao()))
                     .toList();
 
-            calcularEPersistir(cliente, request, OrigemDados.PAGBANK, transacoesPagBank);
-            totalAtualizados++;
+            requisicoes.add(criarRequisicao(cliente, request, transacoesPagBank));
+            origens.add(OrigemDados.PAGBANK);
 
             if (cliente.isOpenFinance()) {
-                calcularEPersistir(
-                        cliente, request, OrigemDados.CONSOLIDADA, transacoesAutorizadas);
-                totalAtualizados++;
+                requisicoes.add(criarRequisicao(cliente, request, transacoesAutorizadas));
+                origens.add(OrigemDados.CONSOLIDADA);
+            }
+        }
+
+        for (int i = 0; i < requisicoes.size(); i += TAMANHO_LOTE) {
+            int fim = Math.min(i + TAMANHO_LOTE, requisicoes.size());
+
+            List<IndicadoresRequest> lote = requisicoes.subList(i, fim);
+
+            List<IndicadoresResponse> resultados =
+                    calculadoraIndicadoresAdapter.calcularLote(lote);
+
+            for (int j = 0; j < resultados.size(); j++) {
+                IndicadoresRequest requisicao = lote.get(j);
+                IndicadoresResponse resultado = resultados.get(j);
+
+                validarResultado(requisicao, resultado);
+
+                indicadorFinanceiroService.persistir(
+                        requisicao.clienteId(),
+                        requisicao.dataReferencia(),
+                        requisicao.periodoDias(),
+                        origens.get(i + j),
+                        resultado
+                );
             }
         }
 
         return new ProcessamentoResponse(
                 clientes.size(),
-                totalAtualizados,
+                requisicoes.size(),
                 request.dataReferencia(),
                 request.periodoDias()
         );
     }
 
-    private void calcularEPersistir(
+    private IndicadoresRequest criarRequisicao(
             Cliente cliente,
             ProcessamentoRequest request,
-            OrigemDados origemDados,
             List<TransacaoIndicadoresRequest> transacoes
     ) {
-        IndicadoresRequest requisicao = new IndicadoresRequest(
+        return new IndicadoresRequest(
                 cliente.getId(),
                 request.dataReferencia(),
                 request.periodoDias(),
@@ -87,14 +111,23 @@ public class ProcessamentoService {
                 request.fimHistoricoDisponivel(),
                 transacoes
         );
-        IndicadoresResponse resultado = calculadoraIndicadoresAdapter.calcular(requisicao);
-        indicadorFinanceiroService.persistir(
-                cliente.getId(), request.dataReferencia(), request.periodoDias(),
-                origemDados, resultado);
+    }
+
+    private void validarResultado(
+            IndicadoresRequest requisicao,
+            IndicadoresResponse resultado
+    ) {
+        if (resultado == null
+                || !Objects.equals(requisicao.clienteId(), resultado.clienteId())
+                || !Objects.equals(requisicao.dataReferencia(), resultado.dataReferencia())
+                || !Objects.equals(requisicao.periodoDias(), resultado.periodoDias())) {
+            throw new ServicoIndisponivelException("O serviço de indicadores retornou um resultado inválido.");
+        }
     }
 
     private void validar(ProcessamentoRequest request) {
         validarPeriodo(request.periodoDias());
+
         if (request.inicioHistoricoDisponivel() != null
                 && request.fimHistoricoDisponivel() != null
                 && request.inicioHistoricoDisponivel().isAfter(request.fimHistoricoDisponivel())) {
@@ -105,8 +138,7 @@ public class ProcessamentoService {
 
     private void validarPeriodo(Integer periodoDias) {
         if (!PERIODOS_PERMITIDOS.contains(periodoDias)) {
-            throw new RequisicaoInvalidaException(
-                    "O período deve ser 30, 90 ou 180 dias.");
+            throw new RequisicaoInvalidaException("O período deve ser 30, 90 ou 180 dias.");
         }
     }
 }

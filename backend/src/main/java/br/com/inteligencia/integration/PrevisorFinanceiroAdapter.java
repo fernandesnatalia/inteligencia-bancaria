@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import java.util.List;
 
 @Component
 public class PrevisorFinanceiroAdapter {
@@ -35,6 +36,27 @@ public class PrevisorFinanceiroAdapter {
 
         } catch (RestClientException e) {
             throw new ServicoIndisponivelException("Não foi possível realizar a previsão financeira.");
+        }
+    }
+
+    public List<PrevisaoResponse> calcularLote(List<PrevisaoRequest> requests) {
+        try {
+            PrevisaoResponse[] response = pythonRestClient
+                    .post()
+                    .uri("/previsoes/calcular/lote")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requests)
+                    .retrieve()
+                    .body(PrevisaoResponse[].class);
+
+            if (response == null || response.length != requests.size()) {
+                throw new ServicoIndisponivelException("O serviço de previsão retornou um lote inválido.");
+            }
+
+            return List.of(response);
+
+        } catch (RestClientException e) {
+            throw new ServicoIndisponivelException("Não foi possível realizar a previsão financeira em lote.");
         }
     }
 }

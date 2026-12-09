@@ -2,6 +2,8 @@ package br.com.inteligencia.model;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -19,6 +21,9 @@ public class Oportunidade extends ResultadoAnalitico {
     @Column(nullable = false)
     private String categoria;
 
+    @Enumerated(EnumType.STRING)
+    private StatusCriterio statusCriterio;
+
     private String prioridadeComercial;
 
     @Column(length = 1000)
@@ -35,6 +40,14 @@ public class Oportunidade extends ResultadoAnalitico {
 
     public void setCategoria(String categoria) {
         this.categoria = categoria;
+    }
+
+    public StatusCriterio getStatusCriterio() {
+        return statusCriterio;
+    }
+
+    public void setStatusCriterio(StatusCriterio statusCriterio) {
+        this.statusCriterio = statusCriterio;
     }
 
     public String getPrioridadeComercial() {

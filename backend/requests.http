@@ -881,9 +881,8 @@ POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-3
 # Deve recuperar o resultado atualizado.
 GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
 
-# ============================================================
-# FLUXO 13 - PREVISÃO FINANCEIRA
-# ============================================================
+### FLUXO 13 - PREVISÃO FINANCEIRA
+
 
 ### Verificar disponibilidade do serviço Python - 200 OK
 GET http://localhost:8000/health
@@ -988,3 +987,292 @@ POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&p
 ### Consultar previsão após restabelecimento - 200 OK
 # Deve recuperar o resultado atualizado.
 GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+
+### FLUXO 14 - AVALIAÇÃO DE RISCOS TRANSACIONAIS E FINANCEIROS
+
+
+### Consultar alertas de transações suspeitas - 200 OK
+# Deve retornar transações suspeitas do PagBank no período informado.
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+
+### Processar avaliação de risco financeiro - 200 OK
+# Deve aplicar os critérios do Kriterion e persistir a classificação e as evidências.
+POST http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar avaliação de risco financeiro - 200 OK
+# Deve retornar a classificação financeira e as evidências persistidas.
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Reprocessar avaliação de risco financeiro - 200 OK
+# Deve preservar o identificador e atualizar as evidências e a data de processamento.
+POST http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar avaliação financeira reprocessada - 200 OK
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Processar avaliação financeira com dados insuficientes - 200 OK
+# Esperado: classificação INDETERMINADO e status DADOS_INSUFICIENTES.
+POST http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-29
+
+### Consultar avaliação financeira indeterminada - 200 OK
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-29
+
+### Processar avaliação financeira de cliente inexistente - 404 Not Found
+POST http://localhost:8080/api/clientes/999999/risco?dataReferencia=2026-11-30
+
+### Consultar avaliação financeira de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/risco?dataReferencia=2026-11-30
+
+### Consultar avaliação financeira inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-12-09
+
+### Processar avaliação financeira sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/risco
+
+### Consultar avaliação financeira com data inválida - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=abc
+
+### Consultar alertas com período inválido - 400 Bad Request
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-30&fim=2026-11-01
+
+### Consultar alertas sem data inicial - 400 Bad Request
+GET http://localhost:8080/api/riscos/transacionais?fim=2026-11-30
+
+
+### FLUXO 15 - CUSTOMER INTELLIGENCE
+
+
+### Consultar características dos segmentos comportamentais - 200 OK
+# Deve disponibilizar as características dos três segmentos identificados pelo modelo.
+GET http://localhost:8080/api/customer-intelligence/segmentos
+
+### Consultar caracterização financeira individual - 200 OK
+# Deve relacionar a segmentação comportamental aos indicadores financeiros de 90 dias.
+GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-30
+
+### Consultar distribuição dos segmentos na carteira - 200 OK
+# Deve apresentar clientes segmentados, clientes sem segmentação e distribuição dos segmentos.
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-30
+
+### Consultar caracterização financeira com dados insuficientes - 200 OK
+# Deve preservar o status DADOS_INSUFICIENTES dos resultados analíticos.
+GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-29
+
+### Consultar carteira com dados insuficientes - 200 OK
+# Clientes sem segmentação não devem integrar a distribuição dos segmentos.
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-29
+
+### Consultar caracterização de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/customer-intelligence/clientes/999999?dataReferencia=2026-11-30
+
+### Consultar caracterização financeira inexistente - 404 Not Found
+GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-12-09
+
+### Consultar carteira sem segmentações disponíveis - 404 Not Found
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-12-09
+
+### Consultar caracterização sem data de referência - 400 Bad Request
+GET http://localhost:8080/api/customer-intelligence/clientes/543
+
+### Consultar carteira com data inválida - 400 Bad Request
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=abc
+
+
+### FLUXO 16 - IDENTIFICAÇÃO DE OPORTUNIDADES
+
+
+### Processar oportunidades financeiras - 200 OK
+# Deve aplicar os cinco critérios de oportunidades definidos pelo Kriterion.
+# Cada avaliação deve possuir categoria, status, justificativa e evidências.
+POST http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar oportunidades persistidas - 200 OK
+# Deve recuperar as avaliações de oportunidades sem executar novo processamento.
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Reprocessar oportunidades financeiras - 200 OK
+# Deve atualizar os registros existentes, sem criar duplicidades.
+POST http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar oportunidades reprocessadas - 200 OK
+# Deve preservar os identificadores das avaliações existentes.
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Processar oportunidades com dados insuficientes - 200 OK
+# Deve classificar como INDETERMINADO os critérios sem evidências suficientes.
+POST http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-29
+
+### Consultar oportunidades com dados insuficientes - 200 OK
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-29
+
+### Processar oportunidades de cliente inexistente - 404 Not Found
+POST http://localhost:8080/api/clientes/999999/oportunidades?dataReferencia=2026-11-30
+
+### Consultar oportunidades de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/oportunidades?dataReferencia=2026-11-30
+
+### Consultar oportunidades inexistentes - 404 Not Found
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-12-09
+
+### Processar oportunidades sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/oportunidades
+
+### Consultar oportunidades com data inválida - 400 Bad Request
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=abc
+
+
+### FLUXO 17 - PRIORIZAÇÃO ESTRATÉGICA
+
+
+### Consultar prioridades preventivas - 200 OK
+# Deve ordenar os clientes conforme o risco financeiro e os critérios de desempate.
+# Deve apresentar as justificativas das prioridades.
+GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-11-30
+
+### Consultar prioridades comerciais - 200 OK
+# Deve considerar exclusivamente os critérios de oportunidades comerciais.
+# A classificação deve ser independente da prioridade preventiva.
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-30
+
+### Consultar prioridades preventivas com dados insuficientes - 200 OK
+# Clientes com prioridade INDETERMINADA devem integrar uma lista independente.
+GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-11-29
+
+### Consultar prioridades comerciais com dados insuficientes - 200 OK
+# Critérios indeterminados não devem ser tratados como oportunidades não confirmadas.
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-29
+
+### Consultar prioridades preventivas inexistentes - 404 Not Found
+GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-12-09
+
+### Consultar prioridades comerciais inexistentes - 404 Not Found
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-12-09
+
+### Consultar prioridades preventivas sem data de referência - 400 Bad Request
+GET http://localhost:8080/api/prioridades/preventiva
+
+### Consultar prioridades comerciais com data inválida - 400 Bad Request
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=abc
+
+
+### FLUXO 18 - PROCESSAMENTO ESTRATÉGICO INTEGRADO
+
+
+### Verificar disponibilidade do FastAPI - 200 OK
+GET http://localhost:8000/health
+
+### Verificar disponibilidade do backend - 200 OK
+GET http://localhost:8080/actuator/health
+
+### Executar processamento estratégico da carteira - 200 OK
+# Deve executar os serviços analíticos e as avaliações estratégicas em lote.
+# Validação integrada definitiva prevista para a Etapa 11.
+# @timeout 600
+POST http://localhost:8080/api/processamento/estrategico
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Consultar avaliação financeira após processamento estratégico - 200 OK
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar alertas após processamento estratégico - 200 OK
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+
+### Consultar caracterização financeira após processamento estratégico - 200 OK
+GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-30
+
+### Consultar distribuição dos segmentos após processamento estratégico - 200 OK
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-30
+
+### Consultar oportunidades após processamento estratégico - 200 OK
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar prioridades preventivas após processamento estratégico - 200 OK
+# Deve ordenar a carteira por prioridade, quantidade de evidências confirmadas e ID.
+GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-11-30
+
+### Consultar prioridades comerciais após processamento estratégico - 200 OK
+# Deve apresentar a ordenação comercial independentemente da preventiva.
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-30
+
+### Consultar carteira sem filtros - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+
+### Filtrar clientes por risco - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO
+
+### Filtrar clientes por segmento - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&segmento=Press%C3%A3o%20financeira%20elevada
+
+### Filtrar clientes por oportunidade - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+
+### Combinar os três filtros - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO&segmento=Press%C3%A3o%20financeira%20elevada&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+
+### Filtrar clientes com risco indeterminado - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-29&risco=INDETERMINADO
+
+### Consultar segmento inexistente - 200 OK
+# Esperado: []
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&segmento=INEXISTENTE
+
+### Informar risco inválido - 400 Bad Request
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=INVALIDO
+
+### Informar oportunidade inválida - 400 Bad Request
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&oportunidade=INVALIDA
+
+### Consultar sem data de referência - 400 Bad Request
+GET http://localhost:8080/api/avaliacoes/clientes
+
+### Reprocessar estrategicamente toda a carteira - 200 OK
+# Deve atualizar os resultados analíticos e as avaliações persistidas.
+# Deve preservar os identificadores existentes e impedir duplicidades.
+# Validação integrada definitiva prevista para a Etapa 11.
+# @timeout 600
+POST http://localhost:8080/api/processamento/estrategico
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Consultar avaliação financeira após reprocessamento estratégico - 200 OK
+# Deve preservar o identificador e atualizar a data de processamento.
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar oportunidades após reprocessamento estratégico - 200 OK
+# Deve preservar os identificadores das avaliações existentes.
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar carteira após reprocessamento estratégico - 200 OK
+# Deve recuperar as avaliações atualizadas.
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+
+### Executar processamento estratégico com período inválido - 400 Bad Request
+POST http://localhost:8080/api/processamento/estrategico
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "inicioHistoricoDisponivel": "2026-12-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Executar processamento estratégico sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/processamento/estrategico
+Content-Type: application/json
+
+{
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
