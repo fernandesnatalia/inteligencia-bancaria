@@ -6,15 +6,18 @@ import logging
 
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
-from typing import Any, Literal
+from typing import Literal
 
 import pandas as pd
-from fastapi import Body, FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, alias_generators
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, alias_generators, model_validator
 
-from deteccao_fraudes import avaliar_transacao, carregar_modelo
+from deteccao_fraudes import avaliar_transacao
+from deteccao_fraudes import carregar_modelo as carregar_modelo_fraude
 from indicadores_financeiros import calcular_variacoes
 from processamento_dados import preparar_natureza_economica
+from segmentacao_clientes import classificar_cliente
+from segmentacao_clientes import carregar_modelo as carregar_modelo_segmentacao
 
 
 class ModeloCamelCase(BaseModel):
@@ -24,6 +27,7 @@ class ModeloCamelCase(BaseModel):
         alias_generator=alias_generators.to_camel,
         populate_by_name=True,
     )
+
 
 class FraudeRequest(ModeloCamelCase):
     transacao_id: int = Field(gt=0)
@@ -38,7 +42,8 @@ class FraudeRequest(ModeloCamelCase):
     saldo_depois: float = Field(allow_inf_nan=False)
     destino_novo: str = Field(min_length=1)
     idade_conta_destino_dias: int | None
-    transacoes_24h: int
+    transacoes_24h: int = Field(alias="transacoes24h")
+
 
 class FraudeResponse(ModeloCamelCase):
     transacao_id: int
@@ -47,6 +52,7 @@ class FraudeResponse(ModeloCamelCase):
     score: float | None = Field(ge=0, le=1)
     motivo: str | None
     versao_modelo: str
+
 
 class TransacaoIndicadoresRequest(ModeloCamelCase):
     id_transacao: int | None = None
@@ -94,20 +100,73 @@ class IndicadoresResponse(ModeloCamelCase):
     comprometimento_parcelas: float | None = None
 
 
+class IndicadoresSegmentacaoRequest(ModeloCamelCase):
+    entradas: float | None = Field(ge=0, allow_inf_nan=False)
+    saidas: float | None = Field(ge=0, allow_inf_nan=False)
+    saldo_consolidado: float | None = Field(allow_inf_nan=False)
+    ticket_medio: float | None = Field(ge=0, allow_inf_nan=False)
+    frequencia_transacional: int | None = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validar_indicadores(self):
+        if all(
+                valor is None
+                for valor in self.model_dump().values()
+        ):
+            raise ValueError(
+                "Indicadores insuficientes para segmentação."
+            )
+
+        return self
+
+
+class SegmentoRequest(ModeloCamelCase):
+    cliente_id: int = Field(gt=0)
+    data_referencia: date
+    periodo_dias: Literal[90]
+    indicadores: IndicadoresSegmentacaoRequest
+
+
+class SegmentoResponse(ModeloCamelCase):
+    cliente_id: int
+    data_referencia: date
+    periodo_dias: int
+    cluster: int = Field(ge=0)
+    segmento: str
+    versao_modelo: str
+
+
 logger = logging.getLogger(__name__)
 
 VERSAO_MODELO_FRAUDE = "fraude-retreinado-v1"
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    modelo, parametros = carregar_modelo()
+    modelo_fraude, parametros_fraude = carregar_modelo_fraude()
 
-    app.state.modelo_fraude = modelo
-    app.state.parametros_fraude = parametros
+    app.state.modelo_fraude = modelo_fraude
+    app.state.parametros_fraude = parametros_fraude
 
-    logger.info("Modelo de fraude carregado: %s", VERSAO_MODELO_FRAUDE)
+    logger.info(
+        "Modelo de fraude carregado: %s",
+        VERSAO_MODELO_FRAUDE
+    )
+
+    modelo_segmentacao, parametros_segmentacao = (
+        carregar_modelo_segmentacao()
+    )
+
+    app.state.modelo_segmentacao = modelo_segmentacao
+    app.state.parametros_segmentacao = parametros_segmentacao
+
+    logger.info(
+        "Modelo de segmentação carregado: %s",
+        parametros_segmentacao["versao_modelo"]
+    )
 
     yield
+
 
 app = FastAPI(
     title="Sôreon - Processamento Analítico",
@@ -128,6 +187,7 @@ def _inteiro(valor) -> int | None:
 def _distribuicao(valor) -> dict[str, float] | None:
     if not isinstance(valor, dict):
         return None
+
     return {
         str(chave): float(numero)
         for chave, numero in valor.items()
@@ -160,6 +220,7 @@ def _preparar_transacoes(requisicao: IndicadoresRequest) -> pd.DataFrame:
         }
         for transacao in requisicao.transacoes
     ]
+
     return preparar_natureza_economica(pd.DataFrame(registros))
 
 
@@ -180,41 +241,26 @@ def _prever_fraude(requisicao: FraudeRequest) -> FraudeResponse:
     )
 
 
+def _classificar_segmento(requisicao: SegmentoRequest) -> SegmentoResponse:
+    resultado = classificar_cliente(
+        requisicao.indicadores.model_dump(),
+        app.state.modelo_segmentacao,
+        app.state.parametros_segmentacao
+    )
+
+    return SegmentoResponse(
+        cliente_id=requisicao.cliente_id,
+        data_referencia=requisicao.data_referencia,
+        periodo_dias=requisicao.periodo_dias,
+        cluster=resultado["cluster"],
+        segmento=resultado["segmento"],
+        versao_modelo=resultado["versao_modelo"]
+    )
+
+
 @app.get("/health", tags=["operacao"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-@app.post(
-    "/fraudes/prever",
-    response_model=FraudeResponse,
-    response_model_by_alias=True,
-    tags=["fraudes"],
-)
-def prever_fraude_endpoint(requisicao: dict[str, Any] = Body(...)) -> FraudeResponse:
-    """Avalia transações compatíveis; entradas incompatíveis ficam sem score."""
-    nomes_java = {
-        "transacaoId": "transacao_id",
-        "dataHora": "data_hora",
-        "idadeCliente": "idade_cliente",
-        "tipoConta": "tipo_conta",
-        "tipoTransacao": "tipo_transacao",
-        "destinoNovo": "destino_novo",
-        "idadeContaDestinoDias": "idade_conta_destino_dias",
-        "transacoes24h": "transacoes_24h",
-        "saldoAntes": "saldo_antes",
-        "saldoDepois": "saldo_depois",
-    }
-    transacao = {nomes_java.get(chave, chave): valor for chave, valor in requisicao.items()}
-    resultado = avaliar_transacao(transacao)
-    return FraudeResponse(
-        transacao_id=resultado["transacao_id"],
-        suspeita=resultado["suspeita"],
-        score=resultado["score"],
-        versao_modelo=resultado["versao_modelo"],
-        status=resultado["status"],
-        motivo=resultado["motivo"],
-    )
 
 
 @app.post(
@@ -224,34 +270,38 @@ def prever_fraude_endpoint(requisicao: dict[str, Any] = Body(...)) -> FraudeResp
     tags=["indicadores"],
 )
 def calcular_indicadores_endpoint(
-    requisicao: IndicadoresRequest,
+        requisicao: IndicadoresRequest,
 ) -> IndicadoresResponse:
     """Calcula um cliente; o Java envia somente transacoes autorizadas."""
     if not requisicao.transacoes:
         return _resposta_indisponivel(requisicao)
 
     inicio_necessario = (
-        requisicao.data_referencia
-        - timedelta(days=2 * requisicao.periodo_dias - 1)
+            requisicao.data_referencia
+            - timedelta(days=2 * requisicao.periodo_dias - 1)
     )
+
     if (
-        requisicao.inicio_historico_disponivel is None
-        or requisicao.fim_historico_disponivel is None
-        or requisicao.inicio_historico_disponivel > inicio_necessario
-        or requisicao.fim_historico_disponivel < requisicao.data_referencia
+            requisicao.inicio_historico_disponivel is None
+            or requisicao.fim_historico_disponivel is None
+            or requisicao.inicio_historico_disponivel > inicio_necessario
+            or requisicao.fim_historico_disponivel < requisicao.data_referencia
     ):
         return _resposta_indisponivel(requisicao)
 
     preparado = _preparar_transacoes(requisicao)
+
     resultado = calcular_variacoes(
         preparado,
         pd.Timestamp(requisicao.data_referencia),
         requisicao.periodo_dias,
     )
+
     if resultado.empty:
         return _resposta_indisponivel(requisicao)
 
     registro = resultado.iloc[0]
+
     return IndicadoresResponse(
         cliente_id=requisicao.cliente_id,
         data_referencia=requisicao.data_referencia,
@@ -281,6 +331,7 @@ def calcular_indicadores_endpoint(
         comprometimento_parcelas=_numero(registro["comprometimento_parcelas"]),
     )
 
+
 @app.post(
     "/fraudes/prever",
     response_model=FraudeResponse,
@@ -299,6 +350,7 @@ def prever_fraude_endpoint(
             status_code=500,
             detail="Não foi possível realizar a classificação de fraude."
         ) from erro
+
 
 @app.post(
     "/fraudes/prever/lote",
@@ -320,4 +372,47 @@ def prever_fraudes_lote_endpoint(
         raise HTTPException(
             status_code=500,
             detail="Não foi possível realizar a classificação em lote."
+        ) from erro
+
+
+@app.post(
+    "/segmentos/classificar",
+    response_model=SegmentoResponse,
+    tags=["segmentacao"],
+)
+def classificar_segmento_endpoint(
+        requisicao: SegmentoRequest,
+) -> SegmentoResponse:
+    try:
+        return _classificar_segmento(requisicao)
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de segmentação.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a segmentação do cliente."
+        ) from erro
+
+
+@app.post(
+    "/segmentos/classificar/lote",
+    response_model=list[SegmentoResponse],
+    tags=["segmentacao"],
+)
+def classificar_segmentos_lote_endpoint(
+        requisicoes: list[SegmentoRequest],
+) -> list[SegmentoResponse]:
+    try:
+        return [
+            _classificar_segmento(requisicao)
+            for requisicao in requisicoes
+        ]
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de segmentação em lote.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a segmentação em lote."
         ) from erro
