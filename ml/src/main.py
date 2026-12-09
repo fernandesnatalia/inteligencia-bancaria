@@ -1,4 +1,4 @@
-"""Servico FastAPI do processamento analitico do Noelumen."""
+"""Servico FastAPI do processamento analitico do Logismos."""
 
 from __future__ import annotations
 
