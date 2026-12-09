@@ -1,0 +1,9 @@
+package br.com.inteligencia.kriterion;
+
+public enum TipoOportunidade {
+    ORGANIZACAO_FINANCEIRA,
+    CENTRALIZACAO_BANCARIA,
+    CRESCIMENTO_CAPACIDADE_FINANCEIRA,
+    FORMACAO_RESERVAS,
+    ACOMPANHAMENTO_PREVENTIVO
+}
