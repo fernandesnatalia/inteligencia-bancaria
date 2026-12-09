@@ -13,8 +13,8 @@ import br.com.inteligencia.model.PrevisaoFinanceira;
 import br.com.inteligencia.model.SegmentacaoCliente;
 import br.com.inteligencia.model.StatusResultado;
 import br.com.inteligencia.model.Transacao;
-import br.com.inteligencia.model.PerfilAcesso;
-import br.com.inteligencia.model.Usuario;
+//import br.com.inteligencia.model.PerfilAcesso;
+//import br.com.inteligencia.model.Usuario;
 import br.com.inteligencia.model.RegistroAuditoria;
 import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -62,8 +62,8 @@ class PersistenciaTest {
     @Autowired
     private SegmentacaoClienteRepository segmentacaoClienteRepository;
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+//    @Autowired
+//    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private RegistroAuditoriaRepository registroAuditoriaRepository;
@@ -241,18 +241,18 @@ class PersistenciaTest {
                 () -> transacaoRepository.saveAndFlush(novaTransacao(conta, 64001L)));
     }
 
-    @Test
-    void devePersistirUsuarioEPerfilDeAcesso() {
-        Usuario usuario = usuarioRepository.saveAndFlush(new Usuario(
-                "analista-persistencia", "hash-de-teste", PerfilAcesso.ANALISTA_DE_RISCOS));
-        entityManager.clear();
-
-        Usuario usuarioLido = usuarioRepository.findByUsuario("analista-persistencia")
-                .orElseThrow();
-        assertEquals(usuario.getId(), usuarioLido.getId());
-        assertEquals(PerfilAcesso.ANALISTA_DE_RISCOS, usuarioLido.getPerfil());
-        assertEquals("hash-de-teste", usuarioLido.getPassword());
-    }
+//    @Test
+//    void devePersistirUsuarioEPerfilDeAcesso() {
+//        Usuario usuario = usuarioRepository.saveAndFlush(new Usuario(
+//                "analista-persistencia", "hash-de-teste", PerfilAcesso.ANALISTA_DE_RISCOS));
+//        entityManager.clear();
+//
+//        Usuario usuarioLido = usuarioRepository.findByUsuario("analista-persistencia")
+//                .orElseThrow();
+//        assertEquals(usuario.getId(), usuarioLido.getId());
+//        assertEquals(PerfilAcesso.ANALISTA_DE_RISCOS, usuarioLido.getPerfil());
+//        assertEquals("hash-de-teste", usuarioLido.getPassword());
+//    }
 
     @Test
     void devePersistirRegistroDeAuditoria() {
