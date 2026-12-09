@@ -1,5 +1,6 @@
 package br.com.inteligencia.service;
 
+import br.com.inteligencia.dto.CarteiraIndicadoresResponse;
 import br.com.inteligencia.dto.integration.IndicadoresResponse;
 import br.com.inteligencia.dto.integration.IndicadoresRequest;
 import br.com.inteligencia.dto.integration.TransacaoIndicadoresRequest;
@@ -17,12 +18,15 @@ import br.com.inteligencia.model.StatusResultado;
 import br.com.inteligencia.repository.IndicadorFinanceiroRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.Objects;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 
 @Service
 public class IndicadorFinanceiroService {
@@ -101,6 +105,147 @@ public class IndicadorFinanceiroService {
                 .findByCliente_IdAndDataReferenciaAndPeriodoDiasAndOrigemDados(clienteId, dataReferencia, periodoDias, origemDados)
                 .map(IndicadorFinanceiroResponse::from)
                 .orElseThrow(() -> new NaoEncontradoException("Indicadores financeiros não encontrados."));
+    }
+
+    @Transactional(readOnly = true)
+    public CarteiraIndicadoresResponse consultarCarteira(
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados
+    ) {
+        if (periodoDias == null || !PERIODOS_VALIDOS.contains(periodoDias)) {
+            throw new RequisicaoInvalidaException("O período deve ser de 30, 90 ou 180 dias.");
+        }
+
+        List<IndicadorFinanceiro> indicadores = indicadorFinanceiroRepository
+                .findAllByDataReferenciaAndPeriodoDiasAndOrigemDados(
+                        dataReferencia, periodoDias, origemDados)
+                .stream()
+                .filter(indicador -> origemDados != OrigemDados.CONSOLIDADA
+                        || indicador.getCliente().isOpenFinance())
+                .toList();
+
+        if (indicadores.isEmpty()) {
+            throw new NaoEncontradoException("Indicadores da carteira não encontrados.");
+        }
+
+        BigDecimal entradas = somar(indicadores, IndicadorFinanceiro::getEntradas);
+        BigDecimal saidas = somar(indicadores, IndicadorFinanceiro::getSaidas);
+        BigDecimal resultado = somar(indicadores, IndicadorFinanceiro::getResultadoFinanceiro);
+        BigDecimal saldo = somar(indicadores, IndicadorFinanceiro::getSaldoConsolidado);
+        BigDecimal saldoMedio = somar(indicadores, IndicadorFinanceiro::getSaldoMedio);
+        BigDecimal parcelas = somar(indicadores, IndicadorFinanceiro::getTotalPagamentosParcelas);
+        Integer frequenciaTransacional = somarInteiros(
+                indicadores, IndicadorFinanceiro::getFrequenciaTransacional);
+
+        return new CarteiraIndicadoresResponse(
+                dataReferencia,
+                periodoDias,
+                origemDados,
+                indicadores.stream().map(IndicadorFinanceiro::getDataProcessamento)
+                        .max(LocalDateTime::compareTo).orElse(null),
+                indicadores.size(),
+                entradas,
+                saidas,
+                resultado,
+                saldo,
+                saldoMedio,
+                percentual(saidas, entradas),
+                media(indicadores, IndicadorFinanceiro::getVariacaoEntradas),
+                media(indicadores, IndicadorFinanceiro::getVariacaoSaidas),
+                percentual(resultado, entradas),
+                ticketMedio(indicadores, frequenciaTransacional),
+                frequenciaTransacional,
+                mesclarDistribuicoes(indicadores,
+                        IndicadorFinanceiro::getDistribuicaoDespesas,
+                        IndicadorFinanceiro::getSaidas),
+                mesclarDistribuicoes(indicadores,
+                        IndicadorFinanceiro::getDistribuicaoRecursosInstituicao,
+                        IndicadorFinanceiro::getSaldoConsolidado),
+                media(indicadores, IndicadorFinanceiro::getFrequenciaRecebimentosRecorrentes),
+                media(indicadores, IndicadorFinanceiro::getCoeficienteVariacaoRecebimentos),
+                parcelas,
+                percentual(parcelas, entradas)
+        );
+    }
+
+    private BigDecimal somar(
+            List<IndicadorFinanceiro> indicadores,
+            Function<IndicadorFinanceiro, BigDecimal> obter
+    ) {
+        return indicadores.stream().map(obter).filter(Objects::nonNull)
+                .reduce(BigDecimal::add).orElse(null);
+    }
+
+    private Integer somarInteiros(
+            List<IndicadorFinanceiro> indicadores,
+            Function<IndicadorFinanceiro, Integer> obter
+    ) {
+        return indicadores.stream().map(obter).filter(Objects::nonNull)
+                .reduce(Integer::sum).orElse(null);
+    }
+
+    private BigDecimal media(
+            List<IndicadorFinanceiro> indicadores,
+            Function<IndicadorFinanceiro, BigDecimal> obter
+    ) {
+        List<BigDecimal> valores = indicadores.stream().map(obter)
+                .filter(Objects::nonNull).toList();
+        if (valores.isEmpty()) {
+            return null;
+        }
+        return valores.stream().reduce(BigDecimal::add).orElseThrow()
+                .divide(BigDecimal.valueOf(valores.size()), 8, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal percentual(BigDecimal numerador, BigDecimal denominador) {
+        if (numerador == null || denominador == null || denominador.signum() == 0) {
+            return null;
+        }
+        return numerador.multiply(BigDecimal.valueOf(100))
+                .divide(denominador, 8, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal ticketMedio(List<IndicadorFinanceiro> indicadores, Integer totalTransacoes) {
+        if (totalTransacoes == null || totalTransacoes == 0) {
+            return null;
+        }
+        BigDecimal totalPonderado = indicadores.stream()
+                .filter(i -> i.getTicketMedio() != null && i.getFrequenciaTransacional() != null)
+                .map(i -> i.getTicketMedio().multiply(BigDecimal.valueOf(i.getFrequenciaTransacional())))
+                .reduce(BigDecimal::add).orElse(null);
+        return totalPonderado == null ? null
+                : totalPonderado.divide(BigDecimal.valueOf(totalTransacoes), 8, RoundingMode.HALF_UP);
+    }
+
+    private Map<String, BigDecimal> mesclarDistribuicoes(
+            List<IndicadorFinanceiro> indicadores,
+            Function<IndicadorFinanceiro, Map<String, BigDecimal>> obterDistribuicao,
+            Function<IndicadorFinanceiro, BigDecimal> obterPeso
+    ) {
+        Map<String, BigDecimal> valoresPonderados = new HashMap<>();
+        BigDecimal pesoTotal = BigDecimal.ZERO;
+        for (IndicadorFinanceiro indicador : indicadores) {
+            Map<String, BigDecimal> distribuicao = obterDistribuicao.apply(indicador);
+            BigDecimal peso = obterPeso.apply(indicador);
+            if (distribuicao == null || peso == null || peso.signum() <= 0) {
+                continue;
+            }
+            distribuicao.forEach((chave, percentual) -> {
+                if (percentual != null) {
+                    valoresPonderados.merge(chave, percentual.multiply(peso), BigDecimal::add);
+                }
+            });
+            pesoTotal = pesoTotal.add(peso);
+        }
+        if (pesoTotal.signum() == 0) {
+            return Map.of();
+        }
+        Map<String, BigDecimal> resultado = new HashMap<>();
+        BigDecimal divisor = pesoTotal;
+        valoresPonderados.forEach((chave, valor) -> resultado.put(
+                chave, valor.divide(divisor, 8, RoundingMode.HALF_UP)));
+        return resultado;
     }
 
     @Transactional

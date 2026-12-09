@@ -6,6 +6,7 @@ import br.com.inteligencia.model.StatusResultado;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 
 public record IndicadorFinanceiroResponse(
@@ -52,8 +53,8 @@ public record IndicadorFinanceiroResponse(
                 indicador.getCapacidadePoupanca(),
                 indicador.getTicketMedio(),
                 indicador.getFrequenciaTransacional(),
-                indicador.getDistribuicaoDespesas(),
-                indicador.getDistribuicaoRecursosInstituicao(),
+                new HashMap<>(indicador.getDistribuicaoDespesas()),
+                new HashMap<>(indicador.getDistribuicaoRecursosInstituicao()),
                 indicador.getFrequenciaRecebimentosRecorrentes(),
                 indicador.getCoeficienteVariacaoRecebimentos(),
                 indicador.getTotalPagamentosParcelas(),
