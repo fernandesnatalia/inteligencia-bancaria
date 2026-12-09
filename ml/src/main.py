@@ -1,15 +1,15 @@
-"""Servico FastAPI do processamento analitico do Logismos."""
+"""Serviço FastAPI do processamento analítico do Sôreon."""
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import logging
 
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, alias_generators
 
 from deteccao_fraudes import avaliar_transacao, carregar_modelo
@@ -183,6 +183,38 @@ def _prever_fraude(requisicao: FraudeRequest) -> FraudeResponse:
 @app.get("/health", tags=["operacao"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post(
+    "/fraudes/prever",
+    response_model=FraudeResponse,
+    response_model_by_alias=True,
+    tags=["fraudes"],
+)
+def prever_fraude_endpoint(requisicao: dict[str, Any] = Body(...)) -> FraudeResponse:
+    """Avalia transações compatíveis; entradas incompatíveis ficam sem score."""
+    nomes_java = {
+        "transacaoId": "transacao_id",
+        "dataHora": "data_hora",
+        "idadeCliente": "idade_cliente",
+        "tipoConta": "tipo_conta",
+        "tipoTransacao": "tipo_transacao",
+        "destinoNovo": "destino_novo",
+        "idadeContaDestinoDias": "idade_conta_destino_dias",
+        "transacoes24h": "transacoes_24h",
+        "saldoAntes": "saldo_antes",
+        "saldoDepois": "saldo_depois",
+    }
+    transacao = {nomes_java.get(chave, chave): valor for chave, valor in requisicao.items()}
+    resultado = avaliar_transacao(transacao)
+    return FraudeResponse(
+        transacao_id=resultado["transacao_id"],
+        suspeita=resultado["suspeita"],
+        score=resultado["score"],
+        versao_modelo=resultado["versao_modelo"],
+        status=resultado["status"],
+        motivo=resultado["motivo"],
+    )
 
 
 @app.post(

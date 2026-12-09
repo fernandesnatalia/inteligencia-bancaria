@@ -18,6 +18,12 @@ public interface IndicadorFinanceiroRepository
             OrigemDados origemDados
     );
 
+    List<IndicadorFinanceiro> findAllByDataReferenciaAndPeriodoDiasAndOrigemDados(
+            LocalDate dataReferencia,
+            Integer periodoDias,
+            OrigemDados origemDados
+    );
+
     List<IndicadorFinanceiro>
     findByCliente_IdAndOrigemDadosAndPeriodoDiasAndDataReferenciaLessThanEqualOrderByDataReferenciaAsc(
             Long clienteId,
