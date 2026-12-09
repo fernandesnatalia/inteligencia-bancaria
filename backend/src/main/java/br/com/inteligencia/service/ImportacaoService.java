@@ -11,6 +11,7 @@ import br.com.inteligencia.model.Transacao;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -31,17 +32,22 @@ public class ImportacaoService {
     private final ClienteService clienteService;
     private final ContaBancariaService contaBancariaService;
     private final TransacaoService transacaoService;
+    private final EntityManager entityManager;
     private final String datasetPath;
+
+    private static final int TAMANHO_LOTE = 500;
 
     public ImportacaoService(
             ClienteService clienteService,
             ContaBancariaService contaBancariaService,
             TransacaoService transacaoService,
+            EntityManager entityManager,
             @Value("${dataset.path}") String datasetPath
     ) {
         this.clienteService = clienteService;
         this.contaBancariaService = contaBancariaService;
         this.transacaoService = transacaoService;
+        this.entityManager = entityManager;
         this.datasetPath = datasetPath;
     }
 
@@ -71,6 +77,11 @@ public class ImportacaoService {
                 importarTransacao(dados, conta);
 
                 registros++;
+
+                if (registros % TAMANHO_LOTE == 0) {
+                    entityManager.flush();
+                    entityManager.clear();
+                }
             }
 
         } catch (IOException e) {

@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -91,6 +92,21 @@ class TransacaoServiceTest {
                 () -> transacaoService.cadastrar(1L, transacao));
 
         verify(transacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveReutilizarBuscaDaImportacaoAoCadastrarTransacaoNova() {
+        when(transacaoRepository.findByIdTransacaoAndInstituicaoOrigem(
+                60001L, InstituicaoFinanceira.PAGBANK)).thenReturn(Optional.empty());
+        when(transacaoRepository.save(transacao)).thenReturn(transacao);
+
+        Transacao resultado = transacaoService.obterOuCadastrar(conta, transacao);
+
+        assertSame(transacao, resultado);
+        assertSame(conta, resultado.getContaBancaria());
+        assertEquals(InstituicaoFinanceira.PAGBANK, resultado.getInstituicaoOrigem());
+        verify(transacaoRepository, never()).existsByIdTransacaoAndInstituicaoOrigem(
+                60001L, InstituicaoFinanceira.PAGBANK);
     }
 
     @Test

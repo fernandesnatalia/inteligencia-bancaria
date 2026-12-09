@@ -48,9 +48,12 @@ public class TransacaoService {
             throw new ConflitoException("Já existe uma transação com esse identificador e origem.");
         }
 
-        transacao.setContaBancaria(conta);
-        transacao.setInstituicaoOrigem(origem);
+        return salvar(conta, transacao);
+    }
 
+    private Transacao salvar(ContaBancaria conta, Transacao transacao) {
+        transacao.setContaBancaria(conta);
+        transacao.setInstituicaoOrigem(conta.getInstituicaoFinanceira());
         return transacaoRepository.save(transacao);
     }
 
@@ -114,6 +117,6 @@ public class TransacaoService {
 
                     return existente;
                 })
-                .orElseGet(() -> persistir(conta, transacao));
+                .orElseGet(() -> salvar(conta, transacao));
     }
 }
