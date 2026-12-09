@@ -1,4 +1,4 @@
-package br.com.inteligencia.kriterion;
+package br.com.inteligencia.config;
 
 import java.math.BigDecimal;
 
@@ -6,8 +6,6 @@ public final class ParametrosKriterion {
 
     private ParametrosKriterion() {
     }
-
-    public static final BigDecimal LIMIAR_FRAUDE = new BigDecimal("0.5");
 
     public static final BigDecimal REDUCAO_ENTRADAS = new BigDecimal("-20");
     public static final BigDecimal CRESCIMENTO_DESPESAS = new BigDecimal("20");

@@ -1,4 +1,4 @@
-package br.com.inteligencia.kriterion;
+package br.com.inteligencia.model;
 
 public enum Prioridade {
     ALTA,
