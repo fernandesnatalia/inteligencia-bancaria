@@ -1,4 +1,4 @@
-"""Transformacoes reutilizaveis do processamento analitico do Noelumen."""
+"""Transformacoes reutilizaveis do processamento analitico do Logismos."""
 
 from __future__ import annotations
 

@@ -33,6 +33,8 @@ public class AvaliacaoFraude {
 
     private String versaoModelo;
 
+    private String motivo;
+
     @Column(nullable = false)
     private LocalDateTime dataProcessamento;
 
@@ -90,5 +92,13 @@ public class AvaliacaoFraude {
 
     public void setStatus(StatusResultado status) {
         this.status = status;
+    }
+
+    public String getMotivo() {
+        return motivo;
+    }
+
+    public void setMotivo(String motivo) {
+        this.motivo = motivo;
     }
 }

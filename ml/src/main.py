@@ -1,17 +1,20 @@
-"""Servico FastAPI do processamento analitico do Noelumen."""
+"""Serviço FastAPI do processamento analítico do Sôreon."""
 
 from __future__ import annotations
 
+import logging
+
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
 import pandas as pd
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, alias_generators
 
+from deteccao_fraudes import avaliar_transacao, carregar_modelo
 from indicadores_financeiros import calcular_variacoes
 from processamento_dados import preparar_natureza_economica
-from detector_fraudes import avaliar_transacao
 
 
 class ModeloCamelCase(BaseModel):
@@ -22,6 +25,28 @@ class ModeloCamelCase(BaseModel):
         populate_by_name=True,
     )
 
+class FraudeRequest(ModeloCamelCase):
+    transacao_id: int = Field(gt=0)
+    data_hora: datetime
+    idade_cliente: int | None
+    tipo_conta: str = Field(min_length=1)
+    tipo_transacao: str = Field(min_length=1)
+    modalidade: str = Field(min_length=1)
+    categoria: str | None
+    valor: float = Field(gt=0, allow_inf_nan=False)
+    saldo_antes: float = Field(allow_inf_nan=False)
+    saldo_depois: float = Field(allow_inf_nan=False)
+    destino_novo: str = Field(min_length=1)
+    idade_conta_destino_dias: int | None
+    transacoes_24h: int
+
+class FraudeResponse(ModeloCamelCase):
+    transacao_id: int
+    status: Literal["AVALIADA", "NAO_AVALIADA"]
+    suspeita: bool | None
+    score: float | None = Field(ge=0, le=1)
+    motivo: str | None
+    versao_modelo: str
 
 class TransacaoIndicadoresRequest(ModeloCamelCase):
     id_transacao: int | None = None
@@ -69,19 +94,26 @@ class IndicadoresResponse(ModeloCamelCase):
     comprometimento_parcelas: float | None = None
 
 
-class FraudeResponse(ModeloCamelCase):
-    transacao_id: int | None = None
-    suspeita: bool | None = None
-    score: float | None = None
-    versao_modelo: str
-    status: Literal["PROCESSADO", "NAO_AVALIADO"]
-    motivo: str | None = None
+logger = logging.getLogger(__name__)
 
+VERSAO_MODELO_FRAUDE = "fraude-retreinado-v1"
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    modelo, parametros = carregar_modelo()
+
+    app.state.modelo_fraude = modelo
+    app.state.parametros_fraude = parametros
+
+    logger.info("Modelo de fraude carregado: %s", VERSAO_MODELO_FRAUDE)
+
+    yield
 
 app = FastAPI(
-    title="Phronesis - Noelumen",
-    description="Serviço analítico e inferência de fraude do Sagacitas.",
+    title="Sôreon - Processamento Analítico",
+    description="Serviço de indicadores financeiros e Machine Learning.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 
@@ -129,6 +161,23 @@ def _preparar_transacoes(requisicao: IndicadoresRequest) -> pd.DataFrame:
         for transacao in requisicao.transacoes
     ]
     return preparar_natureza_economica(pd.DataFrame(registros))
+
+
+def _prever_fraude(requisicao: FraudeRequest) -> FraudeResponse:
+    resultado = avaliar_transacao(
+        requisicao.model_dump(),
+        app.state.modelo_fraude,
+        app.state.parametros_fraude
+    )
+
+    return FraudeResponse(
+        transacao_id=requisicao.transacao_id,
+        status=resultado["status"],
+        suspeita=resultado["suspeita"],
+        score=resultado["probabilidade"],
+        motivo=resultado["motivo"],
+        versao_modelo=VERSAO_MODELO_FRAUDE
+    )
 
 
 @app.get("/health", tags=["operacao"])
@@ -231,3 +280,44 @@ def calcular_indicadores_endpoint(
         total_pagamentos_parcelas=_numero(registro["total_pagamentos_parcelas"]),
         comprometimento_parcelas=_numero(registro["comprometimento_parcelas"]),
     )
+
+@app.post(
+    "/fraudes/prever",
+    response_model=FraudeResponse,
+    tags=["fraudes"],
+)
+def prever_fraude_endpoint(
+        requisicao: FraudeRequest,
+) -> FraudeResponse:
+    try:
+        return _prever_fraude(requisicao)
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de fraude.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a classificação de fraude."
+        ) from erro
+
+@app.post(
+    "/fraudes/prever/lote",
+    response_model=list[FraudeResponse],
+    tags=["fraudes"],
+)
+def prever_fraudes_lote_endpoint(
+        requisicoes: list[FraudeRequest],
+) -> list[FraudeResponse]:
+    try:
+        return [
+            _prever_fraude(requisicao)
+            for requisicao in requisicoes
+        ]
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de fraudes em lote.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a classificação em lote."
+        ) from erro

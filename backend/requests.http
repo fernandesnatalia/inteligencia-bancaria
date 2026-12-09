@@ -188,3 +188,228 @@ Content-Type: application/json
   "usuario": "administrador",
   "senha": "teste"
 }
+
+### FLUXO 8 - VALIDAÇÃO DO SERVIÇO PYTHON (SAGACITAS)
+
+### Verificar restabelecimento do serviço Python - 200 OK
+# Reiniciar o FastAPI antes de executar esta requisição.
+GET http://localhost:8000/health
+
+### Avaliar transação válida - 200 OK
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 1,
+  "dataHora": "2026-06-15T14:30:00",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": 250.00,
+  "saldoAntes": 5000.00,
+  "saldoDepois": 4750.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+### Avaliar transação incompatível com o modelo - 200 OK
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 2,
+  "dataHora": "2026-06-15T14:30:00",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "pagamento",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": 250.00,
+  "saldoAntes": 5000.00,
+  "saldoDepois": 4750.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+### Avaliar transação com saldo anterior zero - 200 OK
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 3,
+  "dataHora": "2026-06-15T14:30:00",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": 250.00,
+  "saldoAntes": 0.00,
+  "saldoDepois": -250.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+### Avaliar transações em lote - 200 OK
+POST http://localhost:8000/fraudes/prever/lote
+Content-Type: application/json
+
+[
+  {
+    "transacaoId": 1,
+    "dataHora": "2026-06-15T14:30:00",
+    "idadeCliente": 35,
+    "tipoConta": "corrente",
+    "tipoTransacao": "transferencia",
+    "modalidade": "pix",
+    "categoria": "familia",
+    "valor": 250.00,
+    "saldoAntes": 5000.00,
+    "saldoDepois": 4750.00,
+    "destinoNovo": "nao",
+    "idadeContaDestinoDias": 365,
+    "transacoes24h": 3
+  },
+  {
+    "transacaoId": 2,
+    "dataHora": "2026-06-15T14:30:00",
+    "idadeCliente": 35,
+    "tipoConta": "corrente",
+    "tipoTransacao": "pagamento",
+    "modalidade": "pix",
+    "categoria": "familia",
+    "valor": 250.00,
+    "saldoAntes": 5000.00,
+    "saldoDepois": 4750.00,
+    "destinoNovo": "nao",
+    "idadeContaDestinoDias": 365,
+    "transacoes24h": 3
+  }
+]
+
+### Avaliar requisição com valor inválido - 422 Unprocessable Entity
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 4,
+  "dataHora": "2026-06-15T14:30:00",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": -250.00,
+  "saldoAntes": 5000.00,
+  "saldoDepois": 5250.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+### Avaliar requisição com campos obrigatórios ausentes - 422 Unprocessable Entity
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 5
+}
+
+### Avaliar requisição com data inválida - 422 Unprocessable Entity
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 6,
+  "dataHora": "data-invalida",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": 250.00,
+  "saldoAntes": 5000.00,
+  "saldoDepois": 4750.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+
+### FLUXO 9 - DETECÇÃO DE FRAUDES (SAGACITAS)
+# Executar com o FastAPI ativo e app.security.enabled=false.
+
+### Processar avaliação de fraude - 200 OK
+POST http://localhost:8080/api/transacoes/78621/fraude
+
+### Consultar avaliação persistida - 200 OK
+GET http://localhost:8080/api/transacoes/78621/fraude
+
+### Reprocessar avaliação existente - 200 OK
+# Deve preservar o identificador da avaliação anteriormente persistida.
+POST http://localhost:8080/api/transacoes/78621/fraude
+
+### Processar transação incompatível - 200 OK
+# Deve retornar status NAO_AVALIADO, suspeita e score nulos e motivo preenchido.
+POST http://localhost:8080/api/transacoes/77998/fraude
+
+### Consultar transação não avaliada - 200 OK
+# Deve recuperar a avaliação persistida com status NAO_AVALIADO.
+GET http://localhost:8080/api/transacoes/77998/fraude
+
+### Processar transação inexistente - 404 Not Found
+POST http://localhost:8080/api/transacoes/999999999/fraude
+
+### Consultar avaliação de transação inexistente - 404 Not Found
+GET http://localhost:8080/api/transacoes/999999999/fraude
+
+### Conceder consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Processar transação externa autorizada - 200 OK
+POST http://localhost:8080/api/transacoes/76873/fraude
+
+### Consultar avaliação externa autorizada - 200 OK
+GET http://localhost:8080/api/transacoes/76873/fraude
+
+### Revogar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Processar transação externa sem consentimento - 404 Not Found
+POST http://localhost:8080/api/transacoes/76873/fraude
+
+### Consultar avaliação externa sem consentimento - 404 Not Found
+GET http://localhost:8080/api/transacoes/76873/fraude
+
+### Consultar avaliação PagBank sem consentimento - 200 OK
+GET http://localhost:8080/api/transacoes/78621/fraude
+
+### Restaurar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Processar avaliação com Python indisponível - 503 Service Unavailable
+# Interromper o FastAPI antes de executar esta requisição.
+POST http://localhost:8080/api/transacoes/78621/fraude
+
+### Consultar avaliação persistida com Python indisponível - 200 OK
+GET http://localhost:8080/api/transacoes/78621/fraude

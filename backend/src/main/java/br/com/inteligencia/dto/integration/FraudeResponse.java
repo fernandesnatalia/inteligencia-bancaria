@@ -4,10 +4,10 @@ import java.math.BigDecimal;
 
 public record FraudeResponse(
         Long transacaoId,
+        String status,
         Boolean suspeita,
         BigDecimal score,
-        String versaoModelo,
-        String status,
-        String motivo
+        String motivo,
+        String versaoModelo
 ) {
 }
