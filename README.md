@@ -282,3 +282,22 @@ O modelo de linguagem não substitui os algoritmos de Machine Learning, os cálc
 | `ml/models/` | Modelos treinados e componentes de pré-processamento serializados. |
 | `ml/notebooks/` | Análise exploratória, experimentação, treinamento e avaliação dos modelos. |
 | `ml/src/` | Código Python responsável pelo processamento analítico, inferência e exposição dos serviços. |
+| `frontend/` | Interface React com dados estáticos de demonstração e contratos preparados para futura integração HTTP. |
+
+## Frontend Sôreon
+
+O frontend utiliza React, TypeScript e Vite. Todas as telas usam um repositório tipado de dados estáticos em `frontend/src/api.ts`; nenhum endpoint HTTP é chamado. Os tipos representam os contratos planejados para que a implementação do adaptador possa ser substituída quando as rotas estiverem disponíveis.
+
+Com o backend e o PostgreSQL em execução, em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+A interface fica disponível em `http://127.0.0.1:5173`. O acesso inicial abre o ambiente de demonstração; a tela informa que esse fluxo ainda não autentica usuários. Clientes, contas, transações, indicadores de carteira e de cliente, riscos, previsões, oportunidades e Euboulia são apresentados com dados estáticos identificados como demonstração.
+
+As ações de carregar demonstração e recalcular indicadores simulam importação e processamento apenas no frontend. Elas não gravam dados no banco. Consultas e filtros usam os mesmos registros em memória.
+
+Ao integrar HTTP, implemente o adaptador em `frontend/src/api.ts`, configure o proxy de desenvolvimento em `frontend/vite.config.ts` (ou `VITE_API_BASE_URL`) e valide CORS/HTTPS no ambiente publicado.
