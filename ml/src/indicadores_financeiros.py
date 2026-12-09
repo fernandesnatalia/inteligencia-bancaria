@@ -1,4 +1,4 @@
-"""Calculo dos indicadores financeiros individuais do Noelumen."""
+"""Calculo dos indicadores financeiros individuais do Logismos."""
 
 from __future__ import annotations
 
