@@ -1,6 +1,7 @@
 package br.com.inteligencia.config;
 
 import br.com.inteligencia.model.PerfilAcesso;
+import br.com.inteligencia.repository.RegistroAuditoriaRepository;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,8 +31,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuditoriaFilter auditoriaFilter() {
-        return new AuditoriaFilter();
+    AuditoriaFilter auditoriaFilter(RegistroAuditoriaRepository repository) {
+        return new AuditoriaFilter(repository);
     }
 
     @Bean

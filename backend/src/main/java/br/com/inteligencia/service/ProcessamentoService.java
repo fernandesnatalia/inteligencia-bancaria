@@ -1,12 +1,10 @@
 package br.com.inteligencia.service;
 
-import br.com.inteligencia.dto.IndicadorFinanceiroResponse;
 import br.com.inteligencia.dto.ProcessamentoRequest;
 import br.com.inteligencia.dto.ProcessamentoResponse;
 import br.com.inteligencia.dto.integration.IndicadoresRequest;
 import br.com.inteligencia.dto.integration.IndicadoresResponse;
 import br.com.inteligencia.dto.integration.TransacaoIndicadoresRequest;
-import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.exception.RequisicaoInvalidaException;
 import br.com.inteligencia.integration.CalculadoraIndicadoresAdapter;
 import br.com.inteligencia.model.Cliente;
@@ -73,28 +71,6 @@ public class ProcessamentoService {
                 request.dataReferencia(),
                 request.periodoDias()
         );
-    }
-
-    @Transactional(readOnly = true)
-    public IndicadorFinanceiroResponse consultar(
-            Long clienteId,
-            LocalDate dataReferencia,
-            Integer periodoDias,
-            OrigemDados origemDados
-    ) {
-        validarPeriodo(periodoDias);
-        Cliente cliente = clienteService.buscarPorId(clienteId);
-        if (origemDados == OrigemDados.CONSOLIDADA && !cliente.isOpenFinance()) {
-            throw new RequisicaoInvalidaException(
-                    "A consulta consolidada exige consentimento Open Finance válido.");
-        }
-
-        IndicadorFinanceiro indicador = indicadorFinanceiroRepository
-                .findFirstByCliente_IdAndOrigemDadosAndPeriodoDiasAndDataReferenciaLessThanEqualOrderByDataReferenciaDesc(
-                        clienteId, origemDados, periodoDias, dataReferencia)
-                .orElseThrow(() -> new NaoEncontradoException(
-                        "Não há indicadores calculados para os parâmetros informados."));
-        return IndicadorFinanceiroResponse.from(indicador);
     }
 
     private void calcularEPersistir(
