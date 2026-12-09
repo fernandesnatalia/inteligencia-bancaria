@@ -753,3 +753,130 @@ Content-Type: application/json
 {
   "clienteId": 543
 }
+
+### FLUXO 12 - SEGMENTAÇÃO COMPORTAMENTAL INTEGRADA (SAGACITAS)
+# Executar com o FastAPI ativo e app.security.enabled=false.
+# O modelo utiliza indicadores PagBank referentes a uma janela de 90 dias.
+
+### Processar indicadores financeiros de 90 dias - 200 OK
+# Necessário para disponibilizar os indicadores utilizados pelo modelo.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 90,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-12-08"
+}
+
+### Consultar indicadores utilizados na segmentação - 200 OK
+# Esperado: status PROCESSADO e indicadores financeiros disponíveis.
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação comportamental - 200 OK
+# Esperado: status PROCESSADO, cluster, segmento e versão segmentacao-v1.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação persistida - 200 OK
+# Deve recuperar o resultado anteriormente processado.
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Reprocessar segmentação existente - 200 OK
+# Deve preservar o identificador do registro anteriormente persistido.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação reprocessada - 200 OK
+# Deve recuperar o mesmo identificador e a nova data de processamento.
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação de cliente inexistente - 404 Not Found
+POST http://localhost:8080/api/clientes/999999/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação sem indicadores persistidos - 404 Not Found
+# Utilizar uma referência temporal ainda não processada.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-12-09&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-12-09&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação com período incompatível - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Processar segmentação com origem incompatível - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=CONSOLIDADA
+
+### Processar segmentação sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/segmentacao?periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação com data inválida - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=abc&periodoDias=90&origemDados=PAGBANK
+
+### Revogar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Processar segmentação PagBank sem consentimento - 200 OK
+# A segmentação utiliza exclusivamente dados internos.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação PagBank sem consentimento - 200 OK
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Restaurar consentimento Open Finance - 200 OK
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Processar indicadores com cobertura histórica insuficiente - 200 OK
+# Deve persistir indicadores com status DADOS_INSUFICIENTES.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-29",
+  "periodoDias": 90,
+  "inicioHistoricoDisponivel": "2026-11-01",
+  "fimHistoricoDisponivel": "2026-11-29"
+}
+
+### Consultar indicadores insuficientes - 200 OK
+# Esperado: status DADOS_INSUFICIENTES.
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-29&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação com indicadores insuficientes - 200 OK
+# Esperado: status DADOS_INSUFICIENTES, cluster, segmento e versão nulos.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-29&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação com indicadores insuficientes - 200 OK
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-29&periodoDias=90&origemDados=PAGBANK
+
+### Processar segmentação com Python indisponível - 503 Service Unavailable
+# Interromper o FastAPI antes de executar esta requisição.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação persistida com Python indisponível - 200 OK
+# Deve preservar o último resultado processado com sucesso.
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Verificar restabelecimento do serviço Python - 200 OK
+# Reiniciar o FastAPI antes de executar esta requisição.
+GET http://localhost:8000/health
+
+### Reprocessar segmentação após restabelecimento - 200 OK
+# Esperado: status PROCESSADO e preservação do identificador.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação após restabelecimento - 200 OK
+# Deve recuperar o resultado atualizado.
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
