@@ -14,6 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,12 +35,15 @@ class ProcessamentoServiceTest {
         when(cliente.isOpenFinance()).thenReturn(true);
         when(clienteService.listarEntidades()).thenReturn(List.of(cliente));
         when(transacaoService.listarParaIndicadores(10L)).thenReturn(List.of());
-        when(adapter.calcular(any(IndicadoresRequest.class))).thenAnswer(invocation -> {
-            IndicadoresRequest request = invocation.getArgument(0);
-            return new IndicadoresResponse(
-                    request.clienteId(), request.dataReferencia(), request.periodoDias(),
-                    null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, null, null);
+        when(adapter.calcularLote(anyList())).thenAnswer(invocation -> {
+            List<IndicadoresRequest> requests = invocation.getArgument(0);
+
+            return requests.stream()
+                    .map(request -> new IndicadoresResponse(
+                            request.clienteId(), request.dataReferencia(), request.periodoDias(),
+                            null, null, null, null, null, null, null, null, null, null, null,
+                            null, null, null, null, null, null))
+                    .toList();
         });
 
         ProcessamentoService service = new ProcessamentoService(
@@ -57,7 +61,7 @@ class ProcessamentoServiceTest {
                 new IndicadoresResponse(10L, referencia, 30,
                         null, null, null, null, null, null, null, null, null, null, null,
                         null, null, null, null, null, null));
-        verify(adapter, times(2)).calcular(any(IndicadoresRequest.class));
+        verify(adapter, times(1)).calcularLote(anyList());
     }
 
     @Test

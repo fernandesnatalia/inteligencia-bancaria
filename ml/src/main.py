@@ -409,6 +409,21 @@ def calcular_indicadores_endpoint(
 
 
 @app.post(
+    "/indicadores/calcular/lote",
+    response_model=list[IndicadoresResponse],
+    response_model_by_alias=True,
+    tags=["indicadores"],
+)
+def calcular_indicadores_lote_endpoint(
+        requisicoes: list[IndicadoresRequest],
+) -> list[IndicadoresResponse]:
+    return [
+        calcular_indicadores_endpoint(requisicao)
+        for requisicao in requisicoes
+    ]
+
+
+@app.post(
     "/fraudes/prever",
     response_model=FraudeResponse,
     tags=["fraudes"],

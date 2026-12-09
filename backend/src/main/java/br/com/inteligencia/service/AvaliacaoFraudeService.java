@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -42,10 +43,41 @@ public class AvaliacaoFraudeService {
 
         FraudeResponse resultado = classificadorFraudeAdapter.prever(requisicao);
 
-        validarResultado(transacaoId, resultado);
+        return persistir(transacao, resultado);
+    }
+
+    @Transactional
+    public int processarLote(List<Long> transacaoIds) {
+        if (transacaoIds.isEmpty()) {
+            return 0;
+        }
+
+        List<Transacao> transacoes = transacaoIds.stream()
+                .map(transacaoService::buscarPorId)
+                .toList();
+
+        List<FraudeRequest> requisicoes = transacoes.stream()
+                .map(FraudeRequest::from)
+                .toList();
+
+        List<FraudeResponse> resultados =
+                classificadorFraudeAdapter.preverLote(requisicoes);
+
+        for (int i = 0; i < transacoes.size(); i++) {
+            persistir(transacoes.get(i), resultados.get(i));
+        }
+
+        return transacoes.size();
+    }
+
+    private AvaliacaoFraudeResponse persistir(
+            Transacao transacao,
+            FraudeResponse resultado
+    ) {
+        validarResultado(transacao.getId(), resultado);
 
         AvaliacaoFraude avaliacao = avaliacaoFraudeRepository
-                .findByTransacao_Id(transacaoId)
+                .findByTransacao_Id(transacao.getId())
                 .orElseGet(AvaliacaoFraude::new);
 
         avaliacao.setTransacao(transacao);
