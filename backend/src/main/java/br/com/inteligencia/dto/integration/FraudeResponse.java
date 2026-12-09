@@ -6,6 +6,8 @@ public record FraudeResponse(
         Long transacaoId,
         Boolean suspeita,
         BigDecimal score,
-        String versaoModelo
+        String versaoModelo,
+        String status,
+        String motivo
 ) {
 }
