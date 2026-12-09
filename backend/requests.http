@@ -49,7 +49,6 @@ Content-Type: application/json
   "inicioHistoricoDisponivel": "2026-01-01",
   "fimHistoricoDisponivel": "2026-12-08"
 }
-
 ### Consultar indicadores PagBank persistidos
 GET http://localhost:8080/api/clientes/1/indicadores?dataReferencia=2026-12-08&periodoDias=30&origemDados=PAGBANK
 
@@ -126,4 +125,33 @@ Content-Type: application/json
 
 {
   "openFinance": true
+}
+### ETAPA 10 - FLUXO 1: AUTENTICAÇÃO
+
+### Fazer login (configure ADMIN_USERNAME=administrador e ADMIN_PASSWORD no .env antes)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "administrador",
+  "senha": "substitua-pela-senha-configurada"
+}
+
+### Para as chamadas protegidas, copie o token da resposta do login:
+### Authorization: Bearer <token>
+
+### Consultar clientes autenticado (qualquer perfil do cookbook)
+GET http://localhost:8080/api/clientes
+Authorization: Bearer <token>
+
+### Acionar processamento (somente ADMINISTRADOR)
+POST http://localhost:8080/api/processamento
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-12-08",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-12-08"
 }
