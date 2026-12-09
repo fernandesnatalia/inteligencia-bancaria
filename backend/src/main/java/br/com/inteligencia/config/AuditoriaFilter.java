@@ -4,6 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import br.com.inteligencia.model.RegistroAuditoria;
+import br.com.inteligencia.repository.RegistroAuditoriaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
@@ -13,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 public class AuditoriaFilter extends OncePerRequestFilter {
@@ -22,6 +25,12 @@ public class AuditoriaFilter extends OncePerRequestFilter {
             HttpMethod.POST.name(), HttpMethod.PUT.name(), HttpMethod.PATCH.name(),
             HttpMethod.DELETE.name()
     );
+
+    private final RegistroAuditoriaRepository registroAuditoriaRepository;
+
+    public AuditoriaFilter(RegistroAuditoriaRepository registroAuditoriaRepository) {
+        this.registroAuditoriaRepository = registroAuditoriaRepository;
+    }
 
     @Override
     protected void doFilterInternal(
@@ -43,6 +52,9 @@ public class AuditoriaFilter extends OncePerRequestFilter {
                         .addKeyValue("recurso", request.getRequestURI())
                         .addKeyValue("status", response.getStatus())
                         .log("Auditoria de operação");
+                registroAuditoriaRepository.save(new RegistroAuditoria(
+                        autenticacao.getName(), request.getMethod(), request.getRequestURI(),
+                        response.getStatus(), LocalDateTime.now()));
             }
         }
     }

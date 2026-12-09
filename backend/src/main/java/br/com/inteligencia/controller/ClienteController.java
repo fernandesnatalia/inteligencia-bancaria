@@ -4,9 +4,6 @@ import br.com.inteligencia.dto.ClienteResponse;
 import br.com.inteligencia.dto.ConsentimentoRequest;
 import br.com.inteligencia.dto.ContaBancariaResponse;
 import br.com.inteligencia.dto.TransacaoResponse;
-import br.com.inteligencia.dto.IndicadorFinanceiroResponse;
-import br.com.inteligencia.model.OrigemDados;
-import br.com.inteligencia.service.ProcessamentoService;
 import br.com.inteligencia.service.ClienteService;
 import br.com.inteligencia.service.ContaBancariaService;
 import br.com.inteligencia.service.TransacaoService;
@@ -29,18 +26,15 @@ public class ClienteController {
     private final ClienteService clienteService;
     private final ContaBancariaService contaBancariaService;
     private final TransacaoService transacaoService;
-    private final ProcessamentoService processamentoService;
 
     public ClienteController(
             ClienteService clienteService,
             ContaBancariaService contaBancariaService,
-            TransacaoService transacaoService,
-            ProcessamentoService processamentoService) {
+            TransacaoService transacaoService) {
 
         this.clienteService = clienteService;
         this.contaBancariaService = contaBancariaService;
         this.transacaoService = transacaoService;
-        this.processamentoService = processamentoService;
     }
 
     @GetMapping
@@ -77,13 +71,4 @@ public class ClienteController {
         return clienteService.atualizarConsentimento(id, request);
     }
 
-    @GetMapping("/{id}/indicadores")
-    public IndicadorFinanceiroResponse consultarIndicadores(
-            @PathVariable Long id,
-            @RequestParam LocalDate dataReferencia,
-            @RequestParam(defaultValue = "30") Integer periodoDias,
-            @RequestParam(defaultValue = "PAGBANK") OrigemDados origemDados
-    ) {
-        return processamentoService.consultar(id, dataReferencia, periodoDias, origemDados);
-    }
 }
