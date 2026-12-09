@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, localDateToday, type Cliente, type Indicadores, type OrigemDados, type Periodo, type Transacao } from './api';
 
 type Tela = 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'previsoes' | 'oportunidades' | 'euboulia';
@@ -144,6 +144,7 @@ function Login({ onEnter }: { onEnter: () => void }) {
 function App() {
   const [entered, setEntered] = useState(false);
   const [screen, setScreen] = useState<Tela>('dashboard');
+  const [chatClient, setChatClient] = useState<Cliente | null>(null);
   const [selectedClient, setSelectedClient] = useState<Cliente | null>(null);
   const [referenceDate, setReferenceDate] = useState(localDateToday());
   const [period, setPeriod] = useState<Periodo>(30);
@@ -162,13 +163,18 @@ function App() {
   if (!entered) return <Login onEnter={() => setEntered(true)} />;
 
   const title = nav.find((item) => item.id === screen)?.label || 'Visão geral';
+  const openChat = (client: Cliente | null = null) => {
+    setChatClient(client);
+    setScreen('euboulia');
+  };
+
   const goToClient = (client: Cliente) => { setSelectedClient(client); setScreen('inteligencia'); };
 
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="sidebar-top"><Brand /></div>
       <nav className="side-nav" aria-label="Navegação principal">
-        {['PLATAFORMA', 'RELACIONAMENTO', 'INTELIGÊNCIA'].map((group) => <div className="nav-group" key={group}><div className="nav-label">{group}</div>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={`nav-item ${screen === item.id ? 'active' : ''}`} onClick={() => setScreen(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'riscos' && <span className="nav-count">24</span>}</button>)}</div>)}
+        {['PLATAFORMA', 'RELACIONAMENTO', 'INTELIGÊNCIA'].map((group) => <div className="nav-group" key={group}><div className="nav-label">{group}</div>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={`nav-item ${screen === item.id ? 'active' : ''}`} onClick={() => item.id === 'euboulia' ? openChat() : setScreen(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'riscos' && <span className="nav-count">24</span>}</button>)}</div>)}
       </nav>
       <div className="sidebar-bottom"><div className="side-help">
         <div className="help-glow"><Icon name="spark" size={18} />
@@ -176,7 +182,7 @@ function App() {
         <div><b>Decisões melhores</b>
           <p>começam com uma visão mais clara.</p>
         </div>
-        <button onClick={() => setScreen('euboulia')} aria-label="Abrir Euboulia"><Icon name="arrow" size={15} /></button>
+        <button onClick={() => openChat()} aria-label="Abrir Euboulia"><Icon name="arrow" size={15} /></button>
       </div>
 
         {/* <div className="profile-row">
@@ -224,11 +230,11 @@ function App() {
         {screen === 'dashboard' && <Dashboard date={referenceDate} setDate={setReferenceDate} period={period} setPeriod={setPeriod} origin={origin} setOrigin={setOrigin} refreshKey={refreshKey} onRefresh={() => setRefreshKey((value) => value + 1)} onClient={goToClient} />}
         {screen === 'analises' && <Analises date={referenceDate} setDate={setReferenceDate} period={period} setPeriod={setPeriod} origin={origin} setOrigin={setOrigin} onClient={goToClient} />}
         {screen === 'clientes' && <Clientes onClient={goToClient} />}
-        {screen === 'inteligencia' && <Inteligencia cliente={selectedClient} onSelect={setSelectedClient} onBack={() => setScreen('clientes')} date={referenceDate} period={period} origin={origin} />}
+        {screen === 'inteligencia' && <Inteligencia cliente={selectedClient} onSelect={setSelectedClient} onBack={() => setScreen('clientes')} onChat={openChat} date={referenceDate} period={period} origin={origin} />}
         {screen === 'riscos' && <Riscos />}
         {screen === 'previsoes' && <Previsoes />}
         {screen === 'oportunidades' && <Oportunidades onClient={() => setScreen('clientes')} />}
-        {screen === 'euboulia' && <Euboulia />}
+        {screen === 'euboulia' && <Euboulia key={chatClient?.id ?? 'carteira'} cliente={chatClient} date={referenceDate} period={period} origin={origin} onBack={() => setScreen('inteligencia')} />}
       </div>
       <footer className="app-footer"><span>© 2026 Sôreon · Protótipo acadêmico</span><span>Inteligência para compreender. Sabedoria para decidir.</span></footer>
     </main>
@@ -381,7 +387,7 @@ function Clientes({ onClient }: { onClient: (client: Cliente) => void }) {
   </>;
 }
 
-function Inteligencia({ cliente, onSelect, onBack, date, period, origin }: { cliente: Cliente | null; onSelect: (client: Cliente) => void; onBack: () => void; date: string; period: Periodo; origin: OrigemDados }) {
+function Inteligencia({ cliente, onSelect, onBack, onChat, date, period, origin }: { cliente: Cliente | null; onSelect: (client: Cliente) => void; onBack: () => void; onChat: (client: Cliente) => void; date: string; period: Periodo; origin: OrigemDados }) {
   const [clients, setClients] = useState<Cliente[]>([]);
   const [accounts, setAccounts] = useState<Record<string, unknown>[]>([]);
   const [transactions, setTransactions] = useState<Transacao[]>([]);
@@ -404,7 +410,7 @@ function Inteligencia({ cliente, onSelect, onBack, date, period, origin }: { cli
     return () => { alive = false; };
   }, [cliente, date, period, origin]);
   return <>
-    <PageHeading eyebrow="CUSTOMER INTELLIGENCE" title="Inteligência do cliente" description="Histórico, consentimento e indicadores em contexto individual." right={<><button className="button button-secondary" onClick={onBack}><Icon name="users" size={15} /> Lista de clientes</button><label className="select-inline"><Icon name="user" size={14} /><select value={cliente?.id ?? ''} onChange={(event) => { const value = clients.find((item) => item.id === Number(event.target.value)); if (value) onSelect(value); }}><option value="">Selecione um cliente</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></>} />
+    <PageHeading eyebrow="CUSTOMER INTELLIGENCE" title="Inteligência do cliente" description="Histórico, consentimento e indicadores em contexto individual." right={<>{cliente && <button className="button button-primary" onClick={() => onChat(cliente)}><Icon name="chat" size={15} /> Conversar com a Euboulia</button>}<button className="button button-secondary" onClick={onBack}><Icon name="users" size={15} /> Lista de clientes</button><label className="select-inline"><Icon name="user" size={14} /><select value={cliente?.id ?? ''} onChange={(event) => { const value = clients.find((item) => item.id === Number(event.target.value)); if (value) onSelect(value); }}><option value="">Selecione um cliente</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></>} />
     {!cliente ? <EmptyState title="Selecione um cliente" detail="Escolha um perfil na lista para visualizar os dados individuais." action={<button className="button button-secondary" onClick={onBack}>Abrir clientes</button>} /> : <>
       {error && <ApiNotice>{error}</ApiNotice>}
       <div className="customer-profile"><div className="customer-avatar">{initials(cliente.nome)}</div><div className="customer-main"><div><h2>{cliente.nome}</h2><StatusPill tone={cliente.openFinance ? 'good' : 'neutral'}>{cliente.openFinance ? 'Open Finance consentido' : 'Somente PagBank'}</StatusPill></div><p>Cliente #{cliente.idCliente} <b>·</b> {cliente.idade} anos <b>·</b> {accounts.length || '—'} contas</p></div><div className="customer-investment"><span className="eyebrow">INVESTIMENTOS</span><strong>{cliente.possuiInvestimentos ? 'Possui' : 'Não informado'}</strong><small>Informação cadastral</small></div></div>
@@ -454,19 +460,99 @@ function Oportunidades({ onClient }: { onClient: () => void }) {
   </>;
 }
 
-function Euboulia() {
-  const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<{ author: 'assistant' | 'user'; text: string }[]>([{ author: 'assistant', text: 'Olá, Isabela. Sou a Euboulia, copiloto analítico da Sôreon. Posso ajudar a interpretar indicadores, padrões e resultados disponíveis na plataforma. O que você gostaria de investigar?' }]);
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    const question = input.trim(); if (!question) return;
-    setMessages((current) => [...current, { author: 'user', text: question }, { author: 'assistant', text: 'A análise da sua pergunta está indisponível.' }]);
-    setInput('');
-  };
-  return <>
-    <PageHeading eyebrow="EUBOULIA · COPILOTO ANALÍTICO" title="Converse com seus dados" description="Consulte e contextualize os resultados analíticos da plataforma." />
+const clientQuestions = [
+  'Quais são as entradas e saídas?',
+  'Qual é o resultado financeiro?',
+  'Qual é o saldo no recorte selecionado?',
+];
 
-    <section className="chat-panel"><div className="chat-top"><div className="chat-assistant-mark"><Icon name="spark" size={20} /></div><div><b>Euboulia</b><small>Copiloto analítico</small></div><button className="text-button" onClick={() => setMessages([messages[0]])}>Nova conversa</button></div><div className="chat-messages">{messages.map((message, index) => <div className={`chat-message message-${message.author}`} key={`${message.author}-${index}`}><div className="chat-message-avatar">{message.author === 'assistant' ? <Icon name="spark" size={15} /> : 'IS'}</div><div className="chat-bubble"><div className="chat-author">{message.author === 'assistant' ? 'Euboulia' : 'Você'} <small>· agora</small></div><p>{message.text}</p></div></div>)}<div className="chat-suggestions"><span>Perguntas sugeridas</span>{['Como estão as entradas da carteira?', 'Quais indicadores estão disponíveis?'].map((suggestion) => <button key={suggestion} onClick={() => setInput(suggestion)}>{suggestion}</button>)}</div></div><form className="chat-input-row" onSubmit={send}><input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Escreva sua pergunta…" aria-label="Mensagem para a Euboulia" /><button className="button button-primary" type="submit"><Icon name="send" size={15} /> Enviar</button></form><div className="chat-disclaimer">A assistente contextualiza resultados existentes; não substitui modelos, regras de negócio ou a avaliação profissional.</div></section>
+function Euboulia({ cliente, date, period, origin, onBack }: {
+  cliente: Cliente | null;
+  date: string;
+  period: Periodo;
+  origin: OrigemDados;
+  onBack: () => void;
+}) {
+  const greeting = cliente
+    ? `Posso consultar os indicadores demonstrativos de ${cliente.nome}. Escolha uma das perguntas sugeridas.`
+    : 'Olá, sou a Euboulia. Abra a ficha de um cliente para consultar seus indicadores demonstrativos.';
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<{ author: 'assistant' | 'user'; text: string }[]>([]);
+  const [sending, setSending] = useState(false);
+  const history = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const log = history.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages]);
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const question = input.trim();
+    if (!question || sending) return;
+
+    setMessages((current) => [...current, { author: 'user', text: question }]);
+    setInput('');
+    setSending(true);
+    let answer = greeting;
+    if (cliente) {
+      const index = clientQuestions.findIndex((suggestion) =>
+        suggestion.toLocaleLowerCase('pt-BR') === question.toLocaleLowerCase('pt-BR'),
+      );
+      if (index === -1) {
+        answer = 'Esta demonstração responde às perguntas sugeridas sobre entradas, saídas, resultado financeiro e saldo.';
+      } else {
+        try {
+          const data = await api.indicadoresCliente(cliente.id, date, period, origin);
+          const answers = [
+            `Entradas: ${money(data.entradas)}. Saídas: ${money(data.saidas)}.`,
+            `Resultado financeiro: ${money(data.resultadoFinanceiro)}.`,
+            `Saldo: ${money(data.saldoConsolidado)}.`,
+          ];
+          answer = `${cliente.nome} · ${data.periodoDias} dias · ${data.origemDados === 'CONSOLIDADA' ? 'Dados consolidados' : 'PagBank'}. ${answers[index]}`;
+        } catch {
+          answer = 'Os indicadores demonstrativos deste cliente estão indisponíveis.';
+        }
+      }
+    }
+    setMessages((current) => [...current, { author: 'assistant', text: answer }]);
+    setSending(false);
+  };
+
+  return <>
+    <PageHeading eyebrow="EUBOULIA · COPILOTO ANALÍTICO" title="Converse com seus dados"
+      description="Consulte indicadores da base demonstrativa."
+      right={cliente && <button className="button button-secondary" onClick={onBack}>Voltar à ficha</button>} />
+
+    <section className="chat-panel">
+      <div className="chat-top">
+        <div className="chat-assistant-mark"><Icon name="spark" size={20} /></div>
+        <div><b>Euboulia</b><small>{cliente ? `${cliente.nome} · Cliente #${cliente.idCliente}` : 'Consulta geral'}</small></div>
+        <button className="text-button" disabled={sending} onClick={() => { setMessages([]); setInput(''); }}>Nova conversa</button>
+      </div>
+      <div className="chat-messages" ref={history} role="log" aria-label="Histórico da conversa">
+        {[{ author: 'assistant', text: greeting }, ...messages].map((message, index) =>
+          <div className={`chat-message message-${message.author}`} key={index}>
+            <div className="chat-message-avatar">{message.author === 'assistant' ? <Icon name="spark" size={15} /> : 'IS'}</div>
+            <div className="chat-bubble">
+              <div className="chat-author">{message.author === 'assistant' ? 'Euboulia' : 'Você'}</div>
+              <p>{message.text}</p>
+            </div>
+          </div>,
+        )}
+      </div>
+      {cliente && <div className="chat-suggestions">
+        <span>Perguntas sugeridas</span>
+        {clientQuestions.map((suggestion) =>
+          <button key={suggestion} disabled={sending} onClick={() => setInput(suggestion)}>{suggestion}</button>,
+        )}
+      </div>}
+      <form className="chat-input-row" onSubmit={send}>
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Escreva sua pergunta…" aria-label="Mensagem para a Euboulia" />
+        <button className="button button-primary" type="submit" disabled={sending || !input.trim()}><Icon name="send" size={15} /> Enviar</button>
+      </form>
+      <div className="chat-disclaimer">Respostas simuladas com dados estáticos.</div>
+    </section>
   </>;
 }
 
