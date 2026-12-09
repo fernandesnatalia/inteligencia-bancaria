@@ -880,3 +880,111 @@ POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-3
 ### Consultar segmentação após restabelecimento - 200 OK
 # Deve recuperar o resultado atualizado.
 GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+# ============================================================
+# FLUXO 13 - PREVISÃO FINANCEIRA
+# ============================================================
+
+### Verificar disponibilidade do serviço Python - 200 OK
+GET http://localhost:8000/health
+
+### Processar indicadores financeiros de 30 dias - 200 OK
+# Deve gerar os indicadores necessários ao modelo de previsão.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Consultar indicadores utilizados na previsão - 200 OK
+# Esperado: status PROCESSADO.
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão financeira - 200 OK
+# Esperado: status PROCESSADO, horizonteDias 30,
+# resultadoFinanceiroPrevisto numérico e versaoModelo previsao-v1.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão financeira persistida - 200 OK
+# Deve recuperar o resultado persistido sem executar nova inferência.
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Reprocessar previsão financeira - 200 OK
+# Deve preservar o identificador e atualizar a data de processamento.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão financeira reprocessada - 200 OK
+# Deve recuperar o mesmo identificador e resultado financeiro previsto.
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão de cliente inexistente - 404 Not Found
+POST http://localhost:8080/api/clientes/999999/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão de cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão sem indicadores disponíveis - 404 Not Found
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-12-09&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-12-09&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão com período incompatível - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Processar previsão com origem incompatível - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=CONSOLIDADA
+
+### Processar previsão sem data de referência - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/previsao?periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão com data inválida - 400 Bad Request
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=abc&periodoDias=30&origemDados=PAGBANK
+
+### Processar indicadores com cobertura histórica insuficiente - 200 OK
+# Deve persistir indicadores com status DADOS_INSUFICIENTES.
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-29",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-11-15",
+  "fimHistoricoDisponivel": "2026-11-29"
+}
+
+### Consultar indicadores insuficientes para previsão - 200 OK
+# Esperado: status DADOS_INSUFICIENTES.
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-29&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão com indicadores insuficientes - 200 OK
+# Esperado: status DADOS_INSUFICIENTES, horizonteDias 30,
+# resultadoFinanceiroPrevisto e versaoModelo nulos.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-29&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão com indicadores insuficientes - 200 OK
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-29&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão com Python indisponível - 503 Service Unavailable
+# Interromper o FastAPI antes de executar esta requisição.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão persistida com Python indisponível - 200 OK
+# Deve preservar o último resultado processado com sucesso.
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Verificar restabelecimento do serviço Python - 200 OK
+# Reiniciar o FastAPI antes de executar esta requisição.
+GET http://localhost:8000/health
+
+### Reprocessar previsão após restabelecimento - 200 OK
+# Esperado: status PROCESSADO e preservação do identificador.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão após restabelecimento - 200 OK
+# Deve recuperar o resultado atualizado.
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK

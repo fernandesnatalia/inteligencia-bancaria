@@ -16,6 +16,8 @@ from deteccao_fraudes import avaliar_transacao
 from deteccao_fraudes import carregar_modelo as carregar_modelo_fraude
 from indicadores_financeiros import calcular_variacoes
 from processamento_dados import preparar_natureza_economica
+from previsao_financeira import prever_resultado_financeiro
+from previsao_financeira import carregar_modelo as carregar_modelo_previsao
 from segmentacao_clientes import classificar_cliente
 from segmentacao_clientes import carregar_modelo as carregar_modelo_segmentacao
 
@@ -113,9 +115,7 @@ class IndicadoresSegmentacaoRequest(ModeloCamelCase):
                 valor is None
                 for valor in self.model_dump().values()
         ):
-            raise ValueError(
-                "Indicadores insuficientes para segmentação."
-            )
+            raise ValueError("Indicadores insuficientes para segmentação.")
 
         return self
 
@@ -136,6 +136,58 @@ class SegmentoResponse(ModeloCamelCase):
     versao_modelo: str
 
 
+class IndicadoresPrevisaoRequest(ModeloCamelCase):
+    entradas: float | None = Field(ge=0, allow_inf_nan=False, strict=True)
+    saidas: float | None = Field(ge=0, allow_inf_nan=False, strict=True)
+    resultado_financeiro: float | None = Field(allow_inf_nan=False, strict=True)
+    saldo_consolidado: float | None = Field(allow_inf_nan=False, strict=True)
+    saldo_medio: float | None = Field(allow_inf_nan=False, strict=True)
+    ticket_medio: float | None = Field(ge=0, allow_inf_nan=False, strict=True)
+    frequencia_transacional: int | None = Field(ge=0, strict=True)
+
+    @model_validator(mode="after")
+    def validar_indicadores(self):
+        if all(
+                valor is None
+                for valor in self.model_dump().values()
+        ):
+            raise ValueError("Indicadores insuficientes para previsão.")
+
+        if all(
+                valor is not None
+                for valor in [
+                    self.entradas,
+                    self.saidas,
+                    self.resultado_financeiro
+                ]
+        ):
+            diferenca = abs(
+                self.entradas
+                - self.saidas
+                - self.resultado_financeiro
+            )
+
+            if diferenca > 0.01:
+                raise ValueError("Resultado financeiro incompatível com entradas e saídas.")
+
+        return self
+
+
+class PrevisaoRequest(ModeloCamelCase):
+    cliente_id: int = Field(gt=0, strict=True)
+    data_referencia: date
+    periodo_dias: Literal[30]
+    indicadores: IndicadoresPrevisaoRequest
+
+
+class PrevisaoResponse(ModeloCamelCase):
+    cliente_id: int
+    data_referencia: date
+    horizonte_dias: int
+    resultado_financeiro_previsto: float = Field(allow_inf_nan=False)
+    versao_modelo: str
+
+
 logger = logging.getLogger(__name__)
 
 VERSAO_MODELO_FRAUDE = "fraude-retreinado-v1"
@@ -153,9 +205,7 @@ async def lifespan(app: FastAPI):
         VERSAO_MODELO_FRAUDE
     )
 
-    modelo_segmentacao, parametros_segmentacao = (
-        carregar_modelo_segmentacao()
-    )
+    modelo_segmentacao, parametros_segmentacao = (carregar_modelo_segmentacao())
 
     app.state.modelo_segmentacao = modelo_segmentacao
     app.state.parametros_segmentacao = parametros_segmentacao
@@ -163,6 +213,16 @@ async def lifespan(app: FastAPI):
     logger.info(
         "Modelo de segmentação carregado: %s",
         parametros_segmentacao["versao_modelo"]
+    )
+
+    modelo_previsao, parametros_previsao = (carregar_modelo_previsao())
+
+    app.state.modelo_previsao = modelo_previsao
+    app.state.parametros_previsao = parametros_previsao
+
+    logger.info(
+        "Modelo de previsão carregado: %s",
+        parametros_previsao["versao_modelo"]
     )
 
     yield
@@ -254,6 +314,22 @@ def _classificar_segmento(requisicao: SegmentoRequest) -> SegmentoResponse:
         periodo_dias=requisicao.periodo_dias,
         cluster=resultado["cluster"],
         segmento=resultado["segmento"],
+        versao_modelo=resultado["versao_modelo"]
+    )
+
+
+def _prever_resultado(requisicao: PrevisaoRequest) -> PrevisaoResponse:
+    resultado = prever_resultado_financeiro(
+        requisicao.indicadores.model_dump(),
+        app.state.modelo_previsao,
+        app.state.parametros_previsao
+    )
+
+    return PrevisaoResponse(
+        cliente_id=requisicao.cliente_id,
+        data_referencia=requisicao.data_referencia,
+        horizonte_dias=resultado["horizonte_dias"],
+        resultado_financeiro_previsto=resultado["resultado_financeiro_previsto"],
         versao_modelo=resultado["versao_modelo"]
     )
 
@@ -415,4 +491,47 @@ def classificar_segmentos_lote_endpoint(
         raise HTTPException(
             status_code=500,
             detail="Não foi possível realizar a segmentação em lote."
+        ) from erro
+
+
+@app.post(
+    "/previsoes/calcular",
+    response_model=PrevisaoResponse,
+    tags=["previsao"],
+)
+def calcular_previsao_endpoint(
+        requisicao: PrevisaoRequest,
+) -> PrevisaoResponse:
+    try:
+        return _prever_resultado(requisicao)
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de previsão financeira.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a previsão financeira."
+        ) from erro
+
+
+@app.post(
+    "/previsoes/calcular/lote",
+    response_model=list[PrevisaoResponse],
+    tags=["previsao"],
+)
+def calcular_previsoes_lote_endpoint(
+        requisicoes: list[PrevisaoRequest],
+) -> list[PrevisaoResponse]:
+    try:
+        return [
+            _prever_resultado(requisicao)
+            for requisicao in requisicoes
+        ]
+
+    except Exception as erro:
+        logger.exception("Falha na inferência de previsão financeira em lote.")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível realizar a previsão financeira em lote."
         ) from erro
