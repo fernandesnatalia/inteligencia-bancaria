@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from pydantic import BaseModel, ConfigDict, Field, alias_generators
 
 from indicadores_financeiros import calcular_variacoes
 from processamento_dados import preparar_natureza_economica
+from detector_fraudes import avaliar_transacao
 
 
 class ModeloCamelCase(BaseModel):
@@ -68,9 +69,18 @@ class IndicadoresResponse(ModeloCamelCase):
     comprometimento_parcelas: float | None = None
 
 
+class FraudeResponse(ModeloCamelCase):
+    transacao_id: int | None = None
+    suspeita: bool | None = None
+    score: float | None = None
+    versao_modelo: str
+    status: Literal["PROCESSADO", "NAO_AVALIADO"]
+    motivo: str | None = None
+
+
 app = FastAPI(
     title="Phronesis - Noelumen",
-    description="Servico de calculo dos indicadores financeiros.",
+    description="Serviço analítico e inferência de fraude do Sagacitas.",
     version="1.0.0",
 )
 
@@ -124,6 +134,38 @@ def _preparar_transacoes(requisicao: IndicadoresRequest) -> pd.DataFrame:
 @app.get("/health", tags=["operacao"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post(
+    "/fraudes/prever",
+    response_model=FraudeResponse,
+    response_model_by_alias=True,
+    tags=["fraudes"],
+)
+def prever_fraude_endpoint(requisicao: dict[str, Any] = Body(...)) -> FraudeResponse:
+    """Avalia transações compatíveis; entradas incompatíveis ficam sem score."""
+    nomes_java = {
+        "transacaoId": "transacao_id",
+        "dataHora": "data_hora",
+        "idadeCliente": "idade_cliente",
+        "tipoConta": "tipo_conta",
+        "tipoTransacao": "tipo_transacao",
+        "destinoNovo": "destino_novo",
+        "idadeContaDestinoDias": "idade_conta_destino_dias",
+        "transacoes24h": "transacoes_24h",
+        "saldoAntes": "saldo_antes",
+        "saldoDepois": "saldo_depois",
+    }
+    transacao = {nomes_java.get(chave, chave): valor for chave, valor in requisicao.items()}
+    resultado = avaliar_transacao(transacao)
+    return FraudeResponse(
+        transacao_id=resultado["transacao_id"],
+        suspeita=resultado["suspeita"],
+        score=resultado["score"],
+        versao_modelo=resultado["versao_modelo"],
+        status=resultado["status"],
+        motivo=resultado["motivo"],
+    )
 
 
 @app.post(
