@@ -169,7 +169,7 @@ def preprocessar_transacoes(
     datas = pd.to_datetime(dados["data_hora"])
 
     dados["hora"] = datas.dt.hour
-    dados["dia_semana"] = datas.dt.dayofweek
+    dados["dia_semana"] = datas.dt.day_of_week
 
     dados["prop_saldo"] = (dados["valor"] / dados["saldo_antes"])
 
