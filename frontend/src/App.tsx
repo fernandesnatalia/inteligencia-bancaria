@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, localDateToday, type Cliente, type Indicadores, type OrigemDados, type Periodo, type Transacao } from './api';
 
-type Tela = 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'previsoes' | 'oportunidades' | 'euboulia';
-type IconName = 'grid' | 'chart' | 'users' | 'user' | 'shield' | 'trend' | 'spark' | 'chat' | 'search' | 'bell' | 'arrow' | 'download' | 'refresh' | 'clock' | 'wallet' | 'card' | 'check' | 'warning' | 'send' | 'filter' | 'bank' | 'logout';
+type Tela = 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'previsoes' | 'oportunidades' | 'euboulia' | 'admin';
+type IconName = 'home' | 'settings' | 'grid' | 'chart' | 'users' | 'user' | 'shield' | 'trend' | 'spark' | 'chat' | 'search' | 'bell' | 'arrow' | 'download' | 'refresh' | 'clock' | 'wallet' | 'card' | 'check' | 'warning' | 'send' | 'filter' | 'bank' | 'logout';
 
-const nav: { id: Tela; label: string; icon: IconName; group: string }[] = [
-  { id: 'dashboard', label: 'Visão geral', icon: 'grid', group: 'PLATAFORMA' },
-  { id: 'analises', label: 'Análises financeiras', icon: 'chart', group: 'PLATAFORMA' },
-  { id: 'clientes', label: 'Clientes', icon: 'users', group: 'RELACIONAMENTO' },
-  { id: 'inteligencia', label: 'Inteligência do cliente', icon: 'user', group: 'RELACIONAMENTO' },
-  { id: 'riscos', label: 'Riscos e fraudes', icon: 'shield', group: 'INTELIGÊNCIA' },
-  { id: 'previsoes', label: 'Previsões', icon: 'trend', group: 'INTELIGÊNCIA' },
-  { id: 'oportunidades', label: 'Oportunidades', icon: 'spark', group: 'INTELIGÊNCIA' },
-  { id: 'euboulia', label: 'Euboulia', icon: 'chat', group: 'INTELIGÊNCIA' },
+const nav: { id: Tela; label: string; icon: IconName }[] = [
+  { id: 'dashboard', label: 'Início', icon: 'home' },
+  { id: 'analises', label: 'Análises financeiras', icon: 'trend' },
+  { id: 'clientes', label: 'Clientes', icon: 'user' },
+  { id: 'euboulia', label: 'Agente bancário', icon: 'chat' },
+  { id: 'admin', label: 'Painel Admin', icon: 'settings' },
 ];
 
 const demoRisks = [
@@ -36,6 +33,8 @@ const demoForecast = [
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true as const };
   const paths: Record<IconName, ReactNode> = {
+    home: <><path d="m3 10 9-8 9 8v11H3Z" /><path d="M9 21V12h6v9" /></>,
+    settings: <><circle cx="12" cy="12" r="3" /><path d="m10 3-1 3-3-1-2 3 2 2v4l-2 2 2 3 3-1 1 3h4l1-3 3 1 2-3-2-2v-4l2-2-2-3-3 1-1-3Z" /></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
     chart: <><path d="M4 19V5" /><path d="M4 19h17" /><path d="m7 15 4-4 3 2 6-7" /><path d="M16 6h4v4" /></>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
@@ -95,14 +94,9 @@ function money(value?: number | null, short = false) {
   return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-function percent(value?: number | null) {
+function percent(value?: number | null, digits = 1) {
   if (value == null || !Number.isFinite(Number(value))) return '—';
-  return `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-}
-
-function dateLabel(value: string) {
-  if (!value) return '—';
-  return new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR');
+  return `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: digits, minimumFractionDigits: digits === 2 ? 2 : 0 })}%`;
 }
 
 function StatusPill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warning' | 'danger' }) {
@@ -126,18 +120,24 @@ function ApiNotice({ children, tone = 'error' }: { children: ReactNode; tone?: '
 }
 
 function Login({ onEnter }: { onEnter: () => void }) {
-  return <main className="login-screen">
-    <div className="login-backdrop" />
-    <div className="login-brand"><Brand /></div>
+  return <main className="login-screen reference-login">
     <div className="login-layout">
-      <div className="login-copy"><div className="eyebrow">DECISION INTELLIGENCE</div><h1>O valor de<br />compreender.<br /><span>O poder de decidir.</span></h1><p>Uma nova perspectiva sobre inteligência<br />financeira, riscos e oportunidades.</p><PagBankLogo /></div>
-      <div className="login-card"><Brand compact /><div className="login-card-copy"><h2>Bem-vinda à Sôreon</h2><p>Explore os dados e descubra novas perspectivas.</p></div>
-        <div className="demo-login-note"><span className="demo-dot" /> Ambiente de demonstração</div>
-        <button className="button button-primary button-full" onClick={onEnter}>Entrar no ambiente demonstrativo <Icon name="arrow" size={16} /></button>
-        <div className="login-legal">Acesso para uso acadêmico. Esta demonstração não realiza autenticação.</div>
+      <div className="login-copy">
+        <h1>O valor de<br />compreender.<br /><span>O poder de<br />decidir.</span></h1>
+        <p>Uma nova perspectiva sobre inteligência financeira, riscos e oportunidades.</p>
+        <PagBankLogo />
       </div>
+      <form className="login-card" onSubmit={(event) => { event.preventDefault(); onEnter(); }}>
+        <Brand compact />
+        <p>Bem-vindo ao seu ambiente corporativo.</p>
+        <div className="reference-login-fields">
+          <label>E-mail corporativo<input type="email" placeholder="seu.email@pagbank.com.br" autoComplete="off" /></label>
+          <label>Senha<input type="password" placeholder="••••••••••" autoComplete="off" /></label>
+        </div>
+        <button className="reference-button login-submit" type="submit">Entrar na plataforma</button>
+        <small className="login-demo-caption">Ambiente demonstrativo. Use apenas dados fictícios.</small>
+      </form>
     </div>
-    <div className="login-footer">© 2026 Sôreon · Inteligência para compreender. Sabedoria para decidir.</div>
   </main>;
 }
 
@@ -149,20 +149,11 @@ function App() {
   const [referenceDate, setReferenceDate] = useState(localDateToday());
   const [period, setPeriod] = useState<Periodo>(30);
   const [origin, setOrigin] = useState<OrigemDados>('PAGBANK');
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    const handleNavigate = (event: Event) => {
-      const next = (event as CustomEvent<Tela>).detail;
-      if (nav.some((item) => item.id === next)) setScreen(next);
-    };
-    window.addEventListener('soreon:navigate', handleNavigate);
-    return () => window.removeEventListener('soreon:navigate', handleNavigate);
-  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [screen, entered]);
 
   if (!entered) return <Login onEnter={() => setEntered(true)} />;
 
-  const title = nav.find((item) => item.id === screen)?.label || 'Visão geral';
   const openChat = (client: Cliente | null = null) => {
     setChatClient(client);
     setScreen('euboulia');
@@ -170,73 +161,48 @@ function App() {
 
   const goToClient = (client: Cliente) => { setSelectedClient(client); setScreen('inteligencia'); };
 
-  return <div className="app-shell">
-    <aside className="sidebar">
+  return <div className="app-shell reference-shell">
+    <aside className="sidebar reference-sidebar">
       <div className="sidebar-top"><Brand /></div>
       <nav className="side-nav" aria-label="Navegação principal">
-        {['PLATAFORMA', 'RELACIONAMENTO', 'INTELIGÊNCIA'].map((group) => <div className="nav-group" key={group}><div className="nav-label">{group}</div>{nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={`nav-item ${screen === item.id ? 'active' : ''}`} onClick={() => item.id === 'euboulia' ? openChat() : setScreen(item.id)}><Icon name={item.icon} /><span>{item.label}</span>{item.id === 'riscos' && <span className="nav-count">24</span>}</button>)}</div>)}
+        {nav.map(({ id, label, icon }) => {
+          const active = screen === id || (id === 'clientes' && screen === 'inteligencia')
+            || (id === 'analises' && (screen === 'riscos' || screen === 'previsoes' || screen === 'oportunidades'));
+          return <button key={id} className={`nav-item ${active ? 'active' : ''}`}
+            aria-label={label} aria-current={active ? 'page' : undefined}
+            onClick={() => id === 'euboulia' ? openChat() : setScreen(id)}>
+            <Icon name={icon} size={17} /><span>{label}</span>
+          </button>;
+        })}
       </nav>
-      <div className="sidebar-bottom"><div className="side-help">
-        <div className="help-glow"><Icon name="spark" size={18} />
-        </div>
-        <div><b>Decisões melhores</b>
-          <p>começam com uma visão mais clara.</p>
-        </div>
-        <button onClick={() => openChat()} aria-label="Abrir Euboulia"><Icon name="arrow" size={15} /></button>
-      </div>
-
-        {/* <div className="profile-row">
-          <div className="profile-avatar">IS</div>
-          <div className="profile-copy"><b>Isabela Silva</b><small>Analista de negócios</small></div><button className="icon-button profile-logout" onClick={() => setEntered(false)} aria-label="Sair da demonstração"><Icon name="logout" size={16} /></button></div> */}
-      </div>
-<div className="panel-divider" />
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          marginTop: '16px',
-          fontFamily: 'sans-serif', // ou a fonte principal do seu app
-        }}
-      >
-        <span
-          style={{
-            color: '#8e8e93', // tom cinza suave da foto
-            fontSize: '14px',
-            marginBottom: '8px'
-          }}
-        >
-          Uma tecnologia
-        </span>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            color: '#ffffff'
-          }}
-        >
-          <PagBankSymbol size={24} />
-          <b style={{ fontStyle: 'italic', fontSize: '16px', fontWeight: 'bold' }}>
-            PagBank
-          </b>
-        </div>
-      </div>
+      <div className="reference-sidebar-footer"><span>Uma tecnologia</span><PagBankLogo compact /></div>
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-actions"><span /><button className="icon-button top-icon" aria-label="Notificações"><Icon name="bell" /><i /></button><div className="top-divider" /><div className="top-user"><div className="profile-avatar mini">IS</div><span>Isabela Silva</span></div></div></header>
-      <div className="content-area">
-        {screen === 'dashboard' && <Dashboard date={referenceDate} setDate={setReferenceDate} period={period} setPeriod={setPeriod} origin={origin} setOrigin={setOrigin} refreshKey={refreshKey} onRefresh={() => setRefreshKey((value) => value + 1)} onClient={goToClient} />}
-        {screen === 'analises' && <Analises date={referenceDate} setDate={setReferenceDate} period={period} setPeriod={setPeriod} origin={origin} setOrigin={setOrigin} onClient={goToClient} />}
+      <div className={`content-area reference-content${screen === 'clientes' ? ' clients-content' : ''}`}>
+        {screen === 'dashboard' && <ReferenceDashboard onChat={() => openChat()} onNavigate={setScreen} />}
+        {screen === 'analises' && <>
+          <ReferenceAnalysis onRisk={() => setScreen('riscos')} />
+          <button className="text-button reference-risk-link" onClick={() => setScreen('previsoes')}>Ver previsões financeiras <Icon name="arrow" size={15} /></button>
+          <details className="reference-details">
+            <summary>Consultar indicadores e movimentações por período</summary>
+            <Analises date={referenceDate} setDate={setReferenceDate} period={period} setPeriod={setPeriod} origin={origin} setOrigin={setOrigin} onClient={goToClient} />
+          </details>
+        </>}
+        {screen === 'admin' && <>
+          <ReferenceHeading icon="settings">Painel Admin</ReferenceHeading>
+          <SetupCard date={referenceDate} period={period} />
+          <button className="reference-button" onClick={() => { setSelectedClient(null); setChatClient(null); setScreen('dashboard'); setEntered(false); }}>Sair da demonstração</button>
+        </>}
         {screen === 'clientes' && <Clientes onClient={goToClient} />}
         {screen === 'inteligencia' && <Inteligencia cliente={selectedClient} onSelect={setSelectedClient} onBack={() => setScreen('clientes')} onChat={openChat} date={referenceDate} period={period} origin={origin} />}
         {screen === 'riscos' && <Riscos />}
+        {(screen === 'riscos' || screen === 'previsoes' || screen === 'oportunidades') &&
+          <button className="text-button reference-risk-link" onClick={() => setScreen('analises')}>Voltar às análises financeiras</button>}
         {screen === 'previsoes' && <Previsoes />}
         {screen === 'oportunidades' && <Oportunidades onClient={() => setScreen('clientes')} />}
         {screen === 'euboulia' && <Euboulia key={chatClient?.id ?? 'carteira'} cliente={chatClient} date={referenceDate} period={period} origin={origin} onBack={() => setScreen('inteligencia')} />}
       </div>
-      <footer className="app-footer"><span>© 2026 Sôreon · Protótipo acadêmico</span><span>Inteligência para compreender. Sabedoria para decidir.</span></footer>
     </main>
   </div>;
 }
@@ -245,7 +211,7 @@ function Filters({ date, setDate, period, setPeriod, origin, setOrigin }: { date
   return <div className="filters"><label className="filter-control"><Icon name="clock" size={15} /><span>Referência</span><input aria-label="Data de referência" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label><label className="filter-control"><Icon name="filter" size={15} /><span>Período</span><select value={period} onChange={(event) => setPeriod(Number(event.target.value) as Periodo)}><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option></select></label><label className="filter-control"><Icon name="bank" size={15} /><span>Origem</span><select value={origin} onChange={(event) => setOrigin(event.target.value as OrigemDados)}><option value="PAGBANK">PagBank</option><option value="CONSOLIDADA">Consolidada</option></select></label></div>;
 }
 
-function useWallet(date: string, period: Periodo, origin: OrigemDados, active: boolean, refreshKey = 0) {
+function useWallet(date: string, period: Periodo, origin: OrigemDados, active: boolean) {
   const [data, setData] = useState<Indicadores | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -255,7 +221,7 @@ function useWallet(date: string, period: Periodo, origin: OrigemDados, active: b
     setLoading(true); setError('');
     api.carteira(date, period, origin).then((result) => { if (alive) setData(result); }).catch((reason: Error) => { if (alive) { setData(null); setError(reason.message); } }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [active, date, period, origin, refreshKey]);
+  }, [active, date, period, origin]);
   return { data, error, loading, reload: () => { } };
 }
 
@@ -276,7 +242,7 @@ function HorizontalBreakdown({ values, emptyLabel = 'Sem distribuição disponí
   return <div className="breakdown-list">{items.map(([label, value], index) => <div className="breakdown-row" key={label}><div className="breakdown-label"><span>{label}</span><b>{percent(value)}</b></div><div className="breakdown-track"><i style={{ width: `${Math.min(100, Math.abs(value) / max * 100)}%`, background: palette[index % palette.length] }} /></div></div>)}</div>;
 }
 
-function SetupCard({ date, period, onDone }: { date: string; period: Periodo; onDone: () => void }) {
+function SetupCard({ date, period }: { date: string; period: Periodo }) {
   const [busy, setBusy] = useState<'import' | 'process' | ''>('');
   const [message, setMessage] = useState('');
   const run = async (kind: 'import' | 'process') => {
@@ -284,53 +250,148 @@ function SetupCard({ date, period, onDone }: { date: string; period: Periodo; on
     try {
       if (kind === 'import') {
         const result = await api.importar();
-        setMessage(`Importação concluída. ${result.registrosProcessados.toLocaleString('pt-BR')} registros processados.`);
+        setMessage(`Importação simulada. ${result.registrosProcessados.toLocaleString('pt-BR')} registros processados.`);
       } else {
         const result = await api.processar(date, period);
-        setMessage(`Análises atualizadas para ${result.clientesProcessados} clientes.`);
-        onDone();
+        setMessage(`Processamento simulado para ${result.clientesProcessados} clientes.`);
       }
     } catch (reason) { setMessage((reason as Error).message); }
     finally { setBusy(''); }
   };
-  return <div className="setup-card"><div className="setup-symbol"><Icon name="refresh" size={19} /></div><div className="setup-copy"><strong>Prepare a visão da carteira</strong>{message && <div className="setup-message">{message}</div>}</div><div className="setup-actions"><button className="button button-secondary" disabled={!!busy} onClick={() => run('import')}>{busy === 'import' ? 'Preparando…' : 'Carregar dados'}</button><button className="button button-primary" disabled={!!busy} onClick={() => run('process')}>{busy === 'process' ? 'Calculando…' : 'Recalcular indicadores'}</button></div></div>;
+  return <div className="setup-card"><div className="setup-symbol"><Icon name="refresh" size={19} /></div><div className="setup-copy"><strong>Prepare a visão da carteira</strong>{message && <div className="setup-message" role="status">{message}</div>}</div><div className="setup-actions"><button className="button button-secondary" disabled={!!busy} onClick={() => run('import')}>{busy === 'import' ? 'Preparando…' : 'Carregar dados'}</button><button className="button button-primary" disabled={!!busy} onClick={() => run('process')}>{busy === 'process' ? 'Calculando…' : 'Recalcular indicadores'}</button></div></div>;
 }
 
-function Dashboard({ date, setDate, period, setPeriod, origin, setOrigin, refreshKey, onRefresh, onClient }: { date: string; setDate: (value: string) => void; period: Periodo; setPeriod: (value: Periodo) => void; origin: OrigemDados; setOrigin: (value: OrigemDados) => void; refreshKey: number; onRefresh: () => void; onClient: (client: Cliente) => void }) {
-  const { data, error, loading } = useWallet(date, period, origin, true, refreshKey);
-  const [clients, setClients] = useState<Cliente[]>([]);
-  const [clientError, setClientError] = useState('');
-  const [clientBusy, setClientBusy] = useState(false);
-  useEffect(() => { api.clientes().then(setClients).catch((reason: Error) => setClientError(reason.message)); }, [refreshKey]);
-  const importClients = async () => { setClientBusy(true); setClientError(''); try { await api.importar(); const result = await api.clientes(); setClients(result); } catch (reason) { setClientError((reason as Error).message); } finally { setClientBusy(false); } };
-  return <>
-    <PageHeading eyebrow="VISÃO ESTRATÉGICA" title="Bom dia, Isabela" description="Uma visão integrada para compreender a carteira e decidir com confiança." right={<><button className="button button-secondary" onClick={onRefresh}><Icon name="refresh" size={15} /> Atualizar</button><button className="button button-primary" onClick={() => window.print()}><Icon name="download" size={15} /> Exportar visão</button></>} />
-    <div className="dashboard-toolbar"><div className="view-context"><span className="live-mark" /><span>Visão da carteira</span><b>·</b><span>{origin === 'CONSOLIDADA' ? 'PagBank + Open Finance' : 'PagBank'}</span><b>·</b><span>{period} dias até {dateLabel(date)}</span></div><Filters {...{ date, setDate, period, setPeriod, origin, setOrigin }} /></div>
-    <div className="hero-banner"><div className="hero-orb orb-one" /><div className="hero-orb orb-two" /><div className="hero-copy"><div className="hero-kicker"><span /> DECISION INTELLIGENCE</div><h2>Decisões melhores começam<br />com uma visão mais clara.</h2><p>Dados financeiros, sinais analíticos e contexto para apoiar quem decide.</p><button className="hero-action" onClick={() => document.getElementById('wallet-overview')?.scrollIntoView({ behavior: 'smooth' })}>Explorar indicadores <Icon name="arrow" size={15} /></button></div><div className="hero-art"><div className="hero-ring ring-one" /><div className="hero-ring ring-two" /><div className="hero-signal"><Icon name="trend" size={31} /></div><span className="hero-node node-a" /><span className="hero-node node-b" /><span className="hero-node node-c" /></div><div className="hero-footnote"><span /> Indicadores apoiam a análise profissional</div></div>
-    {error && <ApiNotice>{error}</ApiNotice>}
-    {error && <SetupCard date={date} period={period} onDone={onRefresh} />}
-    {clientError && <ApiNotice>{clientError}<button className="text-button" onClick={importClients} disabled={clientBusy}>{clientBusy ? 'Importando…' : 'Importar base'}</button></ApiNotice>}
-    <div id="wallet-overview" className="section-title-row"><div><div className="eyebrow">RESUMO DA CARTEIRA</div><h2>Indicadores financeiros</h2></div><StatusPill tone={data ? 'good' : 'neutral'}>{loading ? 'Atualizando' : data ? `Processado em ${data.dataProcessamento ? new Date(data.dataProcessamento).toLocaleString('pt-BR') : dateLabel(data.dataReferencia)}` : 'Aguardando processamento'}</StatusPill></div>
-    <div className="metric-grid">
-      <MetricCard label="Entradas no período" value={money(data?.entradas, true)} icon="arrow" accent="mint" footnote={data ? `Variação ${percent(data.variacaoEntradas)}` : undefined} />
-      <MetricCard label="Saídas no período" value={money(data?.saidas, true)} icon="card" accent="lime" footnote={data ? `Variação ${percent(data.variacaoSaidas)}` : undefined} />
-      <MetricCard label="Resultado financeiro" value={money(data?.resultadoFinanceiro, true)} icon="trend" accent="yellow" footnote={data ? `Poupança ${percent(data.capacidadePoupanca)}` : undefined} />
-      <MetricCard label="Clientes processados" value={data?.clientesProcessados?.toLocaleString('pt-BR') || '—'} icon="users" accent="blue" footnote={clients.length ? `${clients.length.toLocaleString('pt-BR')} clientes na base` : undefined} />
+type ReferenceMetric = {
+  label: string;
+  value: string;
+  note?: string;
+  accent?: 'lime' | 'danger' | 'gradient';
+  onClick?: () => void;
+};
+
+function ReferenceHeading({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return <h1 className="reference-heading"><Icon name={icon} size={25} />{children}</h1>;
+}
+
+function ReferenceMetrics({ items, className }: { items: ReferenceMetric[]; className: string }) {
+  return <div className={`reference-metrics ${className}`}>
+    {items.map(({ label, value, note, accent, onClick }) => {
+      const Tag = onClick ? 'button' : 'div';
+      return <Tag key={label} className={`reference-metric ${accent ?? ''}`} onClick={onClick}>
+        <span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}
+      </Tag>;
+    })}
+  </div>;
+}
+
+const resourceShares = [
+  { institution: 'PagBank', share: 17.76, color: '#dce35f' },
+  { institution: 'Banco 2', share: 25.24, color: '#a0d6d8' },
+  { institution: 'Banco 3', share: 25, color: '#627d83' },
+  { institution: 'Banco 4', share: 32, color: '#414b4e' },
+];
+
+let resourceShareOffset = 0;
+const resourceGradient = resourceShares.map(({ share, color }) => {
+  const start = resourceShareOffset;
+  resourceShareOffset += share;
+  return `${color} ${start}% ${resourceShareOffset}%`;
+}).join(', ');
+
+const expenseShares = [
+  ['Parcelamentos', 41.27], ['Contas fixas', 27.75], ['Saúde', 5.85],
+  ['Família', 5.59], ['Mercado', 5.59], ['Educação', 5.59],
+] as const;
+
+function ReferenceDashboard({ onChat, onNavigate }: { onChat: () => void; onNavigate: (screen: Tela) => void }) {
+  return <div className="reference-page">
+    <ReferenceHeading icon="home">Início</ReferenceHeading>
+    <ReferenceMetrics className="reference-overview" items={[
+      { label: 'Clientes analisados', value: '200', note: 'Base demonstrativa', onClick: () => onNavigate('clientes') },
+      { label: 'Transações na base', value: '74.991', note: 'Base demonstrativa', accent: 'lime', onClick: () => onNavigate('analises') },
+      { label: 'Atenção financeira', value: '24', note: 'Clientes priorizados', accent: 'danger', onClick: () => onNavigate('riscos') },
+      { label: 'Oportunidades', value: '68', note: 'Potencial de captação', onClick: () => onNavigate('oportunidades') },
+      { label: 'Transações suspeitas', value: '35', note: 'Requerem avaliação', accent: 'danger', onClick: () => onNavigate('riscos') },
+    ]} />
+    <section className="reference-banner">
+      <div><h2>Decisões melhores<br /> começam com uma<br /> visão mais clara.</h2>
+        <p>Converse com o seu agente bancário e identifique oportunidades de crédito para seus clientes.</p>
+      </div>
+      <button className="reference-button dark" onClick={onChat}><Icon name="chat" size={15} />Explore seu agente bancário</button>
+    </section>
+    <div className="reference-dashboard-panels">
+      <section className="reference-panel">
+        <h2>Recursos por instituição</h2>
+        <div className="reference-resources">
+          <div className="reference-donut" style={{ background: `conic-gradient(${resourceGradient})` }} role="img" aria-label={resourceShares.map(({ institution, share }) => `${institution} ${percent(share, 2)}`).join(', ')}>
+            <div><strong>{percent(resourceShares[0].share, 2)}</strong><span>PagBank</span></div>
+          </div>
+          <ul>{resourceShares.map(({ institution, color }) => <li key={institution}><i style={{ background: color }} />{institution}</li>)}</ul>
+        </div>
+        <p className="reference-insight"><b>Oportunidade para ampliar a participação na vida financeira dos clientes</b><small>Priorize clientes com recursos em outras instituições para identificar oportunidades de captação.</small></p>
+        <button className="reference-button" onClick={onChat}>Converse com o agente</button>
+      </section>
+      <section className="reference-panel reference-expenses">
+        <h2>Distribuição das despesas dos clientes</h2>
+        <ul>{expenseShares.map(([label, value]) => <li key={label}><span>{label}</span><i aria-hidden="true"><b style={{ width: `${value}%` }} /></i><span>{percent(value, 2)}</span></li>)}</ul>
+        <p>Aproximadamente 69% das despesas dos clientes estão concentradas em parcelas e contas fixas.</p>
+      </section>
     </div>
-    <div className="dashboard-grid-main">
-      <Panel title="Movimentação financeira" subtitle="Entradas e saídas ao longo do tempo" className="movement-panel"><MiniBarChart /></Panel>
-      <Panel title="Composição das despesas" subtitle="Participação por categoria" action={<span className="panel-period">{period} dias</span>}><HorizontalBreakdown values={data?.distribuicaoDespesas} /><div className="panel-divider" /><div className="panel-total"><span>Total de saídas</span><b>{money(data?.saidas, true)}</b></div></Panel>
+  </div>;
+}
+
+const investigationRecords = [
+  { id: 'TX-1028', amount: 8500, method: 'Pix', client: '0042' },
+  { id: 'TX-1041', amount: 7200, method: 'Pix', client: '0068' },
+  { id: 'TX-1083', amount: 5800, method: 'Cartão', client: '0081' },
+  { id: 'TX-1097', amount: 4400, method: 'Pix', client: '0126' },
+];
+
+function ReferenceAnalysis({ onRisk }: { onRisk: () => void }) {
+  return <div className="reference-page reference-analysis">
+    <ReferenceHeading icon="trend">Análises financeiras</ReferenceHeading>
+    <ReferenceMetrics className="reference-totals" items={[
+      { label: 'Entradas efetivas', value: 'R$ 1.284.650', note: '↑ 8,4% no período', accent: 'lime' },
+      { label: 'Saídas efetivas', value: 'R$ 1.000.000', note: '↑ 3,2% no período' },
+      { label: 'Resultados', value: 'R$ 284.650', note: 'Entradas menos saídas', accent: 'gradient' },
+    ]} />
+    <section className="reference-panel">
+      <h2>Volume financeiro movimentado</h2>
+      <div className="reference-volume" role="img" aria-label="Gráfico ilustrativo de entradas e saídas mensais de julho a dezembro">
+        <div className="reference-months" aria-hidden="true">
+          {['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].map((month) => <div key={month}><div className="reference-bars"><i /><i /></div><span>{month}</span></div>)}
+        </div>
+        <div className="reference-chart-legend"><span>Entradas</span><span>Saídas</span></div>
+      </div>
+      <dl className="reference-volume-summary">
+        <div><dt>Total de transações</dt><dd>6.240</dd></div>
+        <div><dt>Ticket médio</dt><dd>R$ 366,13</dd></div>
+        <div><dt>Variação do volume</dt><dd>+ 8,4%</dd></div>
+      </dl>
+    </section>
+    <section className="reference-panel reference-risk-panel">
+      <h2>Riscos e fraudes</h2>
+      <ReferenceMetrics className="reference-risk-metrics" items={[
+        { label: 'Transações suspeitas', value: '37', accent: 'danger' },
+        { label: 'Volume sob análise', value: 'R$ 48.920' },
+        { label: 'Taxa de suspeitas', value: '0,59%', accent: 'danger' },
+        { label: 'Modalidade mais suspeita', value: 'PIX', note: '62,2%' },
+      ]} />
+      <h2>Registros para investigação</h2>
+      <div className="reference-investigations table-scroll">
+        <h3>Lista de clientes</h3>
+        <table>
+          <thead><tr><th>Transação</th><th>Valor</th><th>Modalidade</th><th>Cliente</th><th>Análise</th></tr></thead>
+          <tbody>{investigationRecords.map(({ id, amount, method, client }) => <tr key={id}><td>{id}</td><td>{money(amount)}</td><td>{method}</td><td>Cliente {client}</td><td>Investigar</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>As transações via Pix concentram a maior quantidade de suspeitas identificadas no período. Avalie tamb?m a taxa de suspeitas em relação ao volume total de cada modalidade.</p>
+    </section>
+    <div className="reference-analysis-links">
+      <span>Dados demonstrativos</span>
+      <button className="text-button" onClick={onRisk}>Ver painel de riscos e fraudes <Icon name="arrow" size={15} /></button>
     </div>
-    <div className="dashboard-grid-bottom">
-      <Panel title="Recursos por instituição" subtitle="Distribuição do saldo consolidado"><div className="resources-card"><div className="donut-wrap"><div className="donut"><div className="donut-center"><b>{data?.clientesProcessados ?? '—'}</b><small>clientes</small></div></div></div><div className="resource-breakdown"><HorizontalBreakdown values={data?.distribuicaoRecursosInstituicao} emptyLabel="Aguardando dados da carteira" /><div className="resource-caption">A consolidação depende do consentimento Open Finance.</div></div></div></Panel>
-      <Panel title="Sinais que pedem atenção" action={<button className="text-button" onClick={() => window.dispatchEvent(new CustomEvent('soreon:navigate', { detail: 'riscos' }))}>Ver todos <Icon name="arrow" size={13} /></button>}><div className="risk-summary"><div className="risk-summary-number"><strong>24</strong><span>transações<br />para análise</span></div><div className="risk-summary-meter"><div className="meter-line"><span style={{ width: '68%' }} /></div><div className="meter-caption"><span>Prioridade alta</span><b>9</b></div><div className="meter-line"><span className="meter-lime" style={{ width: '42%' }} /></div><div className="meter-caption"><span>Em observação</span><b>15</b></div></div></div></Panel>
-    </div>
-    <div className="dashboard-grid-bottom last-grid">
-      <Panel title="Clientes em destaque" action={<button className="text-button" onClick={() => window.dispatchEvent(new CustomEvent('soreon:navigate', { detail: 'clientes' }))}>Ver clientes <Icon name="arrow" size={13} /></button>}>
-        {clients.length ? <div className="featured-clients">{clients.slice(0, 3).map((client, index) => <button className="featured-client" key={client.id} onClick={() => onClient(client)}><span className={`client-avatar avatar-${index}`}>{initials(client.nome)}</span><span className="featured-client-copy"><b>{client.nome}</b><small>{client.idade} anos · {client.openFinance ? 'Open Finance ativo' : 'PagBank'}</small></span><Icon name="arrow" size={15} /></button>)}</div> : <EmptyState title="Clientes da carteira" detail="Nenhum cliente disponível." />}</Panel>
-      <Panel title="Oportunidades identificadas" subtitle="Potenciais necessidades para investigação" action={<button className="text-button" onClick={() => window.dispatchEvent(new CustomEvent('soreon:navigate', { detail: 'oportunidades' }))}>Explorar <Icon name="arrow" size={13} /></button>}><div className="opportunity-callout"><div className="opportunity-icon"><Icon name="spark" size={20} /></div><div><strong>68 potenciais oportunidades</strong><p>Identificadas com base em evidências financeiras.</p></div></div><div className="opportunity-footer">Prioridade preventiva e comercial são analisadas separadamente.</div></Panel>
-    </div>
-  </>;
+  </div>;
 }
 
 function initials(name: string) { return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(); }
@@ -379,7 +440,7 @@ function Clientes({ onClient }: { onClient: (client: Cliente) => void }) {
   return <>
     <PageHeading eyebrow="LOGISMOS · BASE DE CLIENTES" title="Clientes" description="Pesquise perfis bancários e abra uma visão individual da carteira." right={<div className="page-stat"><strong>{clients.length || '—'}</strong><span>clientes na base</span></div>} />
     <div className="clients-summary"><div><span className="summary-dot dot-mint" /><div><strong>{clients.filter((item) => item.openFinance).length || '—'}</strong><small>Open Finance ativo</small></div></div><div><span className="summary-dot dot-lime" /><div><strong>{clients.filter((item) => item.possuiInvestimentos).length || '—'}</strong><small>Possuem investimentos</small></div></div><div><span className="summary-dot dot-yellow" /><div><strong>{clients.length || '—'}</strong><small>Clientes carregados</small></div></div></div>
-    <Panel title="Carteira de clientes" action={<span className="panel-period"><Icon name="users" size={13} /> {filtered.length} resultados</span>}>
+    <Panel className="clients-panel" title="Carteira de clientes" action={<span className="panel-period"><Icon name="users" size={13} /> {filtered.length} resultados</span>}>
       <div className="list-toolbar"><label className="search-box"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome ou identificador" /></label><label className="filter-control compact-filter"><Icon name="filter" size={15} /><select value={openFinance} onChange={(event) => setOpenFinance(event.target.value as typeof openFinance)}><option value="all">Todos os consentimentos</option><option value="yes">Open Finance ativo</option><option value="no">Sem Open Finance</option></select></label></div>
       {loading && <div className="loading-line">Carregando clientes…</div>}{error && <ApiNotice>{error}</ApiNotice>}
       {!loading && !error && filtered.length === 0 ? <EmptyState title="Nenhum cliente encontrado" detail="Ajuste a pesquisa ou os filtros para tentar novamente." /> : <div className="table-scroll"><table><thead><tr><th>Cliente</th><th>Identificador</th><th>Perfil</th><th>Open Finance</th><th>Investimentos</th><th /></tr></thead><tbody>{filtered.map((client, index) => <tr className="clickable-row" key={client.id} onClick={() => onClient(client)}><td><span className={`client-avatar small avatar-${index % 4}`}>{initials(client.nome)}</span><span className="table-main">{client.nome}</span></td><td>#{client.idCliente}</td><td>{client.idade} anos</td><td><StatusPill tone={client.openFinance ? 'good' : 'neutral'}>{client.openFinance ? 'Consentido' : 'Não consentido'}</StatusPill></td><td>{client.possuiInvestimentos ? 'Sim' : 'Não'}</td><td><button className="row-open" aria-label={`Abrir ${client.nome}`}><Icon name="arrow" size={15} /></button></td></tr>)}</tbody></table></div>}
@@ -410,7 +471,7 @@ function Inteligencia({ cliente, onSelect, onBack, onChat, date, period, origin 
     return () => { alive = false; };
   }, [cliente, date, period, origin]);
   return <>
-    <PageHeading eyebrow="CUSTOMER INTELLIGENCE" title="Inteligência do cliente" description="Histórico, consentimento e indicadores em contexto individual." right={<>{cliente && <button className="button button-primary" onClick={() => onChat(cliente)}><Icon name="chat" size={15} /> Conversar com a Euboulia</button>}<button className="button button-secondary" onClick={onBack}><Icon name="users" size={15} /> Lista de clientes</button><label className="select-inline"><Icon name="user" size={14} /><select value={cliente?.id ?? ''} onChange={(event) => { const value = clients.find((item) => item.id === Number(event.target.value)); if (value) onSelect(value); }}><option value="">Selecione um cliente</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></>} />
+    <PageHeading eyebrow="CUSTOMER INTELLIGENCE" title="Inteligência do cliente" description="Histórico, consentimento e indicadores em contexto individual." right={<>{cliente && <button className="button button-primary" onClick={() => onChat(cliente)}><Icon name="chat" size={15} /> Conversar com o agente</button>}<button className="button button-secondary" onClick={onBack}><Icon name="users" size={15} /> Lista de clientes</button><label className="select-inline"><Icon name="user" size={14} /><select value={cliente?.id ?? ''} onChange={(event) => { const value = clients.find((item) => item.id === Number(event.target.value)); if (value) onSelect(value); }}><option value="">Selecione um cliente</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></>} />
     {!cliente ? <EmptyState title="Selecione um cliente" detail="Escolha um perfil na lista para visualizar os dados individuais." action={<button className="button button-secondary" onClick={onBack}>Abrir clientes</button>} /> : <>
       {error && <ApiNotice>{error}</ApiNotice>}
       <div className="customer-profile"><div className="customer-avatar">{initials(cliente.nome)}</div><div className="customer-main"><div><h2>{cliente.nome}</h2><StatusPill tone={cliente.openFinance ? 'good' : 'neutral'}>{cliente.openFinance ? 'Open Finance consentido' : 'Somente PagBank'}</StatusPill></div><p>Cliente #{cliente.idCliente} <b>·</b> {cliente.idade} anos <b>·</b> {accounts.length || '—'} contas</p></div><div className="customer-investment"><span className="eyebrow">INVESTIMENTOS</span><strong>{cliente.possuiInvestimentos ? 'Possui' : 'Não informado'}</strong><small>Informação cadastral</small></div></div>
@@ -475,7 +536,7 @@ function Euboulia({ cliente, date, period, origin, onBack }: {
 }) {
   const greeting = cliente
     ? `Posso consultar os indicadores demonstrativos de ${cliente.nome}. Escolha uma das perguntas sugeridas.`
-    : 'Olá, sou a Euboulia. Abra a ficha de um cliente para consultar seus indicadores demonstrativos.';
+    : 'Olá, sou seu agente bancário virtual. Abra a ficha de um cliente para consultar seus indicadores demonstrativos.';
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<{ author: 'assistant' | 'user'; text: string }[]>([]);
   const [sending, setSending] = useState(false);
@@ -520,14 +581,14 @@ function Euboulia({ cliente, date, period, origin, onBack }: {
   };
 
   return <>
-    <PageHeading eyebrow="EUBOULIA · COPILOTO ANALÍTICO" title="Converse com seus dados"
+    <PageHeading eyebrow="Agente bancário virtual · COPILOTO ANALÍTICO" title="Converse com seus dados"
       description="Consulte indicadores da base demonstrativa."
       right={cliente && <button className="button button-secondary" onClick={onBack}>Voltar à ficha</button>} />
 
     <section className="chat-panel">
       <div className="chat-top">
         <div className="chat-assistant-mark"><Icon name="spark" size={20} /></div>
-        <div><b>Euboulia</b><small>{cliente ? `${cliente.nome} · Cliente #${cliente.idCliente}` : 'Consulta geral'}</small></div>
+        <div><b>Agente bancário virtual</b><small>{cliente ? `${cliente.nome} · Cliente #${cliente.idCliente}` : 'Consulta geral'}</small></div>
         <button className="text-button" disabled={sending} onClick={() => { setMessages([]); setInput(''); }}>Nova conversa</button>
       </div>
       <div className="chat-messages" ref={history} role="log" aria-label="Histórico da conversa">
@@ -535,7 +596,7 @@ function Euboulia({ cliente, date, period, origin, onBack }: {
           <div className={`chat-message message-${message.author}`} key={index}>
             <div className="chat-message-avatar">{message.author === 'assistant' ? <Icon name="spark" size={15} /> : 'IS'}</div>
             <div className="chat-bubble">
-              <div className="chat-author">{message.author === 'assistant' ? 'Euboulia' : 'Você'}</div>
+              <div className="chat-author">{message.author === 'assistant' ? 'Agente:' : 'Você'}</div>
               <p>{message.text}</p>
             </div>
           </div>,
@@ -548,7 +609,7 @@ function Euboulia({ cliente, date, period, origin, onBack }: {
         )}
       </div>}
       <form className="chat-input-row" onSubmit={send}>
-        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Escreva sua pergunta…" aria-label="Mensagem para a Euboulia" />
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Escreva sua pergunta…" aria-label="Mensagem para o agente" />
         <button className="button button-primary" type="submit" disabled={sending || !input.trim()}><Icon name="send" size={15} /> Enviar</button>
       </form>
       <div className="chat-disclaimer">Respostas simuladas com dados estáticos.</div>
