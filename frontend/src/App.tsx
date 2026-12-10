@@ -68,23 +68,11 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 function SoreonSymbol() {
-  return <svg className="soreon-symbol" viewBox="0 0 38 26" role="img" aria-label="Símbolo Sôreon">
-    <defs><linearGradient id="soreon-mark-top" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#65bfc2" /><stop offset="1" stopColor="#d4e363" /></linearGradient><linearGradient id="soreon-mark-bottom" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#d4e363" /><stop offset="1" stopColor="#ffe52d" /></linearGradient></defs>
-    <path d="M5 2h28l-7 8H0z" fill="url(#soreon-mark-top)" /><path d="M10 14h28l-7 10H3z" fill="url(#soreon-mark-bottom)" />
-  </svg>;
+  return <img className="soreon-symbol" src={`${import.meta.env.BASE_URL}soreon-symbol.svg`} alt="Símbolo Sôreon" />;
 }
 
-function PagBankSymbol({ size = 30 }: { size?: number }) {
-  return <svg className="pagbank-logo-symbol" width={size} height={size} viewBox="0 0 36 36" role="img" aria-label="PagBank">
-    <circle cx="18" cy="18" r="15.2" fill="#111817" stroke="#f3f3e9" strokeWidth="1.5" />
-    <circle cx="15" cy="18" r="10.5" fill="#64c3c2" stroke="#101615" strokeWidth="1.2" />
-    <circle cx="21" cy="20" r="8.2" fill="#ffe52d" stroke="#101615" strokeWidth="1.2" />
-    <circle cx="18" cy="15" r="6.2" fill="#c5dc63" stroke="#101615" strokeWidth="1.1" />
-  </svg>;
-}
-
-function PagBankLogo({ compact = false }: { compact?: boolean }) {
-  return <span className={`pagbank-logo ${compact ? 'pagbank-logo-compact' : ''}`}><PagBankSymbol size={compact ? 22 : 32} /><span>PagBank</span></span>;
+function PagBankLogo() {
+  return <img className="pagbank-logo" src={`${import.meta.env.BASE_URL}pagbank-logo.svg`} width={158} height={48} alt="PagBank" />;
 }
 
 function money(value?: number | null, short = false) {
@@ -150,7 +138,8 @@ function App() {
   const [period, setPeriod] = useState<Periodo>(30);
   const [origin, setOrigin] = useState<OrigemDados>('PAGBANK');
 
-  useEffect(() => { window.scrollTo(0, 0); }, [screen, entered]);
+  const mainArea = useRef<HTMLElement>(null);
+  useEffect(() => { mainArea.current?.scrollTo(0, 0); }, [screen, entered]);
 
   if (!entered) return <Login onEnter={() => setEntered(true)} />;
 
@@ -175,10 +164,10 @@ function App() {
           </button>;
         })}
       </nav>
-      <div className="reference-sidebar-footer"><span>Uma tecnologia</span><PagBankLogo compact /></div>
+      <div className="reference-sidebar-footer"><span>Uma tecnologia</span><PagBankLogo /></div>
     </aside>
 
-    <main className="main-area">
+    <main className="main-area" ref={mainArea} tabIndex={0}>
       <div className={`content-area reference-content${screen === 'clientes' ? ' clients-content' : ''}`}>
         {screen === 'dashboard' && <ReferenceDashboard onChat={() => openChat()} onNavigate={setScreen} />}
         {screen === 'analises' && <>

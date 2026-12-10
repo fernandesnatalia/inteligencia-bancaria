@@ -42,11 +42,22 @@
   background: #090b0b;
   --reference-gradient: linear-gradient(100deg, #65bfc2, #d4e363 58%, #ffe52d);
 }
+@media screen {
+  .reference-shell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: clip;
+  }
+  .reference-shell .main-area {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
 .reference-shell .reference-sidebar {
   width: 252px;
   flex: 0 0 252px;
   height: auto;
-  min-height: 100vh;
   position: relative;
   padding: 0;
   border: 1px solid #333737;
@@ -66,6 +77,12 @@
   font-size: 16px;
   color: #e4e5e5;
 }
+@media screen and (max-height: 650px) {
+  .reference-shell .reference-sidebar .sidebar-top { padding-top: 12px; }
+  .reference-shell .reference-sidebar .side-nav { margin-top: 12px; }
+  .reference-shell .reference-sidebar .nav-item { height: 40px; min-height: 0; }
+  .reference-shell .reference-sidebar-footer { margin-block: 12px 0; padding-top: 10px; }
+}
 .reference-sidebar .nav-item svg { color: var(--mint); flex: none; }
 .reference-sidebar .nav-item.active { color: var(--mint); background: #ffffff0b; box-shadow: none; }
 .reference-sidebar-footer {
@@ -73,13 +90,13 @@
   padding-top: 47px;
   border-top: 1px solid #333737;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 7px;
   color: #a6b1ae;
   font-size: 14px;
 }
-.reference-sidebar-footer .pagbank-logo { font-size: 13px; }
-.reference-sidebar-footer .pagbank-logo-symbol { width: 27px; height: 27px; }
+.reference-sidebar-footer .pagbank-logo { display: block; width: 108px; max-width: 100%; height: auto; }
 .reference-shell .reference-content { padding: 70px 45px 48px 42px; }
 .reference-shell .reference-content.clients-content {
   width: 100%;
@@ -255,8 +272,7 @@ button.reference-metric:hover { border-color: var(--mint); }
 .reference-login .login-copy { text-align: left; }
 .reference-login .login-copy h1 { font-size: clamp(38px, 5.25vw, 76px); line-height: 1.22; margin: 0; letter-spacing: -.025em; }
 .reference-login .login-copy > p { color: #e4e7e6; font-size: clamp(17px, 1.7vw, 24px); line-height: 1.42; margin: clamp(24px, 5vw, 72px) 0 0; max-width: 490px; }
-.reference-login .login-copy > .pagbank-logo { margin-top: clamp(26px, 5vw, 71px); font-size: 24px; }
-.reference-login .login-copy .pagbank-logo-symbol { width: 49px; height: 49px; }
+.reference-login .login-copy > .pagbank-logo { display: block; max-width: 100%; height: auto; margin-top: clamp(26px, 5vw, 71px); }
 .reference-login .login-card {
   min-width: 0;
   padding: 50px 38px 26px;
@@ -287,7 +303,7 @@ button.reference-metric:hover { border-color: var(--mint); }
   .reference-sidebar .sidebar-top, .reference-sidebar .nav-item { padding-inline: 0; }
   .reference-sidebar .brand-name { font-size: 0; }
   .reference-sidebar-footer { margin-inline: 8px; }
-  .reference-sidebar-footer > span:first-child, .reference-sidebar-footer .pagbank-logo span { display: none; }
+  .reference-sidebar-footer > span:first-child { display: none; }
   .reference-risk-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reference-login .login-card { min-height: auto; padding: 28px; }
   .reference-login-fields { margin-block: 48px; }
