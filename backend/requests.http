@@ -1,0 +1,467 @@
+# ==============================================================================
+# SÔREON - INTELIGÊNCIA BANCÁRIA
+# Validação funcional e integrada da API
+# ==============================================================================
+#
+# OBJETIVO
+# Disponibilizar um roteiro de requisições HTTP para demonstração das
+# funcionalidades, validação das regras de negócio e verificação da
+# integração entre os serviços da aplicação.
+#
+# PRÉ-REQUISITOS
+# - PostgreSQL em execução e base de dados sintéticos carregada.
+# - Spring Boot em execução na porta 8080.
+# - FastAPI em execução na porta 8000.
+# - Variáveis de ambiente configuradas no arquivo .env.
+# - Chave de API do Groq válida para as requisições conversacionais.
+#
+# ORIENTAÇÕES DE EXECUÇÃO
+# - Executar os fluxos sequencialmente, respeitando suas dependências.
+# - Utilizar o profile dev com app.security.enabled=false, exceto no
+#   fluxo de autenticação e autorização.
+# - Observar os códigos HTTP esperados e os resultados retornados.
+# - Considerar que os processamentos e alterações persistem no banco de dados.
+# - Não inserir credenciais, chaves de API ou tokens reais neste arquivo.
+#
+# FLUXOS DE VALIDAÇÃO
+# 01. Disponibilidade dos serviços
+# 02. Consultas bancárias e Open Finance
+# 03. Indicadores financeiros (Logismos)
+# 04. Detecção de fraudes (Sagacitas)
+# 05. Segmentação e previsão financeira (Sagacitas)
+# 06. Inteligência estratégica (Iudicium)
+# 07. Processamento estratégico integrado
+# 08. Assistente conversacional (Euboulia)
+# 09. Validações e tratamento de erros
+# 10. Autenticação e autorização
+#
+# ESCOPO
+# Este arquivo contempla os principais cenários de validação funcional
+# e integrada, complementando os testes automatizados da aplicação.
+# Todos os dados utilizados são sintéticos e destinados exclusivamente
+# à demonstração e validação da solução.
+# ==============================================================================
+
+### FLUXO 1 - DISPONIBILIDADE DOS SERVIÇOS
+
+### Verificar disponibilidade do backend - Status Code 200
+GET http://localhost:8080/actuator/health
+
+### Verificar disponibilidade do serviço Python - Status Code 200
+GET http://localhost:8000/health
+
+
+### FLUXO 2 - CONSULTAS BANCÁRIAS E OPEN FINANCE
+
+### Listar clientes - Status Code 200
+GET http://localhost:8080/api/clientes
+
+### Consultar cliente - Status Code 200
+GET http://localhost:8080/api/clientes/543
+
+### Revogar consentimento Open Finance - Status Code 200
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Consultar contas sem consentimento - Status Code 200
+GET http://localhost:8080/api/clientes/543/contas
+
+### Consultar transações sem consentimento - Status Code 200
+GET http://localhost:8080/api/clientes/543/transacoes
+
+### Conceder consentimento Open Finance - Status Code 200
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+### Consultar contas com consentimento - Status Code 200
+GET http://localhost:8080/api/clientes/543/contas
+
+### Consultar transações com consentimento - Status Code 200
+GET http://localhost:8080/api/clientes/543/transacoes
+
+### Consultar transações por período - Status Code 200
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-11-01&fim=2026-11-30
+
+
+### FLUXO 3 - INDICADORES FINANCEIROS (LOGISMOS)
+
+### Processar indicadores financeiros de 30 dias - Status Code 200
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Processar indicadores financeiros de 90 dias - Status Code 200
+POST http://localhost:8080/api/processamento
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 90,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Consultar indicadores PagBank - Status Code 200
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar indicadores consolidados - Status Code 200
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=CONSOLIDADA
+
+### Consultar indicadores de 90 dias - Status Code 200
+GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+
+### FLUXO 4 - DETECÇÃO DE FRAUDES (SAGACITAS)
+
+### Avaliar transação diretamente no serviço Python - Status Code 200
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 1,
+  "dataHora": "2026-06-15T14:30:00",
+  "idadeCliente": 35,
+  "tipoConta": "corrente",
+  "tipoTransacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "familia",
+  "valor": 250.00,
+  "saldoAntes": 5000.00,
+  "saldoDepois": 4750.00,
+  "destinoNovo": "nao",
+  "idadeContaDestinoDias": 365,
+  "transacoes24h": 3
+}
+
+### Processar avaliação de fraude - Status Code 200
+POST http://localhost:8080/api/transacoes/78621/fraude
+
+### Consultar avaliação persistida - Status Code 200
+GET http://localhost:8080/api/transacoes/78621/fraude
+
+### Processar transação incompatível - Status Code 200
+# Esperado: status NAO_AVALIADO.
+POST http://localhost:8080/api/transacoes/77998/fraude
+
+### Processar transação externa autorizada - Status Code 200
+POST http://localhost:8080/api/transacoes/76873/fraude
+
+### Revogar consentimento Open Finance - Status Code 200
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": false
+}
+
+### Consultar avaliação externa sem consentimento - 404 Not Found
+GET http://localhost:8080/api/transacoes/76873/fraude
+
+### Consultar avaliação PagBank sem consentimento - Status Code 200
+GET http://localhost:8080/api/transacoes/78621/fraude
+
+### Restaurar consentimento Open Finance - Status Code 200
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{
+  "openFinance": true
+}
+
+
+### FLUXO 5 - SEGMENTAÇÃO E PREVISÃO FINANCEIRA (SAGACITAS)
+
+### Processar segmentação comportamental - Status Code 200
+# Esperado: status PROCESSADO, cluster e segmento.
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Consultar segmentação persistida - Status Code 200
+GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+
+### Processar previsão financeira - Status Code 200
+# Esperado: status PROCESSADO e horizonte de 30 dias.
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Consultar previsão financeira persistida - Status Code 200
+GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+
+### FLUXO 6 - INTELIGÊNCIA ESTRATÉGICA (IUDICIUM)
+
+### Consultar alertas de transações suspeitas - Status Code 200
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+
+### Processar avaliação de risco financeiro - Status Code 200
+POST http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar avaliação de risco financeiro - Status Code 200
+GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+
+### Consultar características dos segmentos - Status Code 200
+GET http://localhost:8080/api/customer-intelligence/segmentos
+
+### Consultar caracterização financeira individual - Status Code 200
+GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-30
+
+### Consultar distribuição dos segmentos na carteira - Status Code 200
+GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-30
+
+### Processar oportunidades financeiras - Status Code 200
+POST http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar oportunidades persistidas - Status Code 200
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+
+### Consultar prioridades preventivas - Status Code 200
+GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-11-30
+
+### Consultar prioridades comerciais - Status Code 200
+GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-30
+
+
+### FLUXO 7 - PROCESSAMENTO ESTRATÉGICO INTEGRADO
+
+### Executar processamento estratégico da carteira - Status Code 200
+# Validação integrada definitiva prevista para a Etapa 11.
+# @timeout 600
+POST http://localhost:8080/api/processamento/estrategico
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Consultar avaliações estratégicas da carteira - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+
+### Filtrar clientes por risco - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO
+
+### Filtrar clientes por segmento - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&segmento=Press%C3%A3o%20financeira%20elevada
+
+### Filtrar clientes por oportunidade - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+
+### Combinar filtros estratégicos - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO&segmento=Press%C3%A3o%20financeira%20elevada&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+
+
+### FLUXO 8 - ASSISTENTE CONVERSACIONAL (EUBOULIA)
+
+### Validar personalidade e comunicação com Groq - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-1",
+  "mensagem": "Quem é você e qual é sua função?"
+}
+
+### Interpretar resultados financeiros do cliente - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-2",
+  "clienteId": 543,
+  "dataReferencia": "2026-11-30",
+  "mensagem": "Quais evidências justificam o acompanhamento preventivo deste cliente?"
+}
+
+### Validar memória conversacional - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-2",
+  "mensagem": "Nesse cenário, devemos priorizar o relacionamento comercial ou o acompanhamento preventivo?"
+}
+
+### Validar isolamento entre conversas - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-3",
+  "mensagem": "Qual cliente estamos analisando?"
+}
+
+### Interpretar resultados da carteira - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-4",
+  "dataReferencia": "2026-11-30",
+  "mensagem": "Quais são as principais prioridades estratégicas da carteira?"
+}
+
+### Validar Tool Calling - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-5",
+  "mensagem": "Consulte o risco financeiro do cliente 543 em 30/11/2026."
+}
+
+### Validar informações indisponíveis - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-6",
+  "clienteId": 543,
+  "dataReferencia": "2020-01-01",
+  "mensagem": "Qual é a situação financeira deste cliente?"
+}
+
+### Validar restrição de domínio - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-7",
+  "mensagem": "Ensine-me uma receita de bolo."
+}
+
+### Validar restrições operacionais - Status Code 200
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-8",
+  "mensagem": "Execute um novo processamento estratégico da carteira."
+}
+
+
+### FLUXO 9 - VALIDAÇÕES E TRATAMENTO DE ERROS
+
+### Consultar cliente inexistente - 404 Not Found
+GET http://localhost:8080/api/clientes/999999
+
+### Atualizar consentimento sem valor - Status Code 400 Bad Request
+PATCH http://localhost:8080/api/clientes/543/consentimento
+Content-Type: application/json
+
+{}
+
+### Consultar transações com período inválido - Status Code 400 Bad Request
+GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-05-01
+
+### Processar segmentação com período incompatível - Status Code 400 Bad Request
+POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+
+### Processar previsão com origem incompatível - Status Code 400 Bad Request
+POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=CONSOLIDADA
+
+### Informar risco inválido - Status Code 400 Bad Request
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=INVALIDO
+
+### Avaliar requisição Python com campos ausentes - Status Code 422 Unprocessable Entity
+POST http://localhost:8000/fraudes/prever
+Content-Type: application/json
+
+{
+  "transacaoId": 5
+}
+
+### Calcular indicadores sem cobertura histórica suficiente - Status Code 200
+# Esperado: indicadores insuficientes.
+POST http://localhost:8000/indicadores/calcular
+Content-Type: application/json
+
+{
+  "clienteId": 543,
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 90,
+  "inicioHistoricoDisponivel": "2026-11-01",
+  "fimHistoricoDisponivel": "2026-11-30",
+  "transacoes": [
+    {
+      "idTransacao": 1,
+      "instituicao": "PAGBANK",
+      "numeroConta": "10001",
+      "dataHora": "2026-11-05T09:00:00",
+      "categoria": "salario",
+      "tipoTransacao": "deposito",
+      "direcao": "ENTRADA",
+      "valor": 3000.00,
+      "saldoAntes": 2000.00,
+      "saldoDepois": 5000.00,
+      "transferenciaPropria": false
+    }
+  ]
+}
+
+### Enviar mensagem vazia - Status Code 400 Bad Request
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-validacao",
+  "mensagem": ""
+}
+
+### Processar avaliação com Python indisponível - Status Code 503 Service Unavailable
+# Interromper o FastAPI antes de executar.
+POST http://localhost:8080/api/transacoes/78621/fraude
+
+### Consultar avaliação persistida com Python indisponível - Status Code 200
+GET http://localhost:8080/api/transacoes/78621/fraude
+
+### Verificar restabelecimento do serviço Python - Status Code 200
+# Reiniciar o FastAPI antes de executar.
+GET http://localhost:8000/health
+
+
+### FLUXO 10 - AUTENTICAÇÃO E AUTORIZAÇÃO
+# Executar separadamente com app.security.enabled=true.
+# Configurar JWT_SECRET, ADMIN_USERNAME e ADMIN_PASSWORD no .env.
+
+### Consultar clientes sem autenticação - 401 Unauthorized
+GET http://localhost:8080/api/clientes
+
+### Autenticar administrador - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "administrador",
+  "senha": "substitua-pela-senha-configurada"
+}
+
+### Consultar clientes com autenticação - Status Code 200
+# Substituir <token> pelo token retornado na autenticação.
+GET http://localhost:8080/api/clientes
+Authorization: Bearer <token>
+
+### Acionar processamento com autenticação - Status Code 200
+# Permitido somente para o perfil ADMINISTRADOR.
+POST http://localhost:8080/api/processamento
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
