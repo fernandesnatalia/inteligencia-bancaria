@@ -1,7 +1,7 @@
 ﻿import type { ReactNode } from 'react';
-import type { Cliente, OrigemDados, Periodo } from './api';
+import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
 import {
-  strategicApi, inicioDoPeriodo, type CategoriaRisco, type Oportunidade,
+  strategicApi, type CategoriaRisco, type Oportunidade,
   type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,
 } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
@@ -50,7 +50,10 @@ export function ResultStatus({ status }: { status: StatusResultado }) {
 
 export function DataState({ query, empty, children }: { query: QueryResult<unknown>; empty: string; children: ReactNode }) {
   if (query.loading) return <div className="loading-line" role="status">Consultando a API…</div>;
-  if (query.error) return <ApiNotice>{query.error}</ApiNotice>;
+  if (query.error && !query.notFound) return <div className="integration-query-error">
+    <ApiNotice>{query.error}</ApiNotice>
+    <button className="text-button" type="button" onClick={query.reload}>Tentar novamente</button>
+  </div>;
   if (query.data == null) return <div className="breakdown-empty">{empty}</div>;
   return children;
 }
@@ -71,66 +74,6 @@ export function HorizontalBreakdown({ values, unit = 'percent', emptyLabel = 'Se
   </ul>;
 }
 
-export function Dashboard({ date, period, origin, onChat, onAnalyses, onRisk, onOpportunities }: {
-  date: string; period: Periodo; origin: OrigemDados;
-  onChat: () => void; onAnalyses: () => void; onRisk: () => void; onOpportunities: () => void;
-}) {
-  const indicators = useQuery(date ? strategicApi.carteira : null, date, period, origin);
-  const segmentation = useQuery(date ? strategicApi.segmentacaoCarteira : null, date);
-  const evaluations = useQuery(date ? strategicApi.avaliacoes : null, date);
-  const alerts = useQuery(date ? strategicApi.alertasFraude : null, date ? inicioDoPeriodo(date, 30) : '', date);
-  const riskCount = evaluations.data?.filter((item) => item.risco === 'ALTO' || item.risco === 'MODERADO').length;
-  const opportunityCount = evaluations.data?.filter((item) => item.oportunidades.length > 0).length;
-  const errors = new Set([alerts.error, evaluations.error].filter(Boolean));
-
-  return <div className="live-page">
-    {[...errors].map((error) => <ApiNotice key={error}>{error}</ApiNotice>)}
-    <div className="reference-metrics live-overview">
-      <button className="reference-metric" onClick={onAnalyses}>
-        <span>Clientes nos indicadores</span><strong>{formatCount(indicators.data?.clientesProcessados)}</strong>
-        <small>{period} dias · {originLabel(origin)}</small>
-      </button>
-      <button className="reference-metric danger" onClick={onRisk}>
-        <span>Risco financeiro alto ou moderado</span><strong>{formatCount(riskCount)}</strong><small>Avaliação estratégica</small>
-      </button>
-      <button className="reference-metric danger" onClick={onRisk}>
-        <span>Transações suspeitas</span><strong>{formatCount(alerts.data?.length)}</strong><small>30 dias · PagBank</small>
-      </button>
-      <button className="reference-metric lime" onClick={onOpportunities}>
-        <span>Clientes com oportunidades confirmadas</span><strong>{formatCount(opportunityCount)}</strong><small>Avaliação estratégica</small>
-      </button>
-    </div>
-    <div className="dashboard-grid-main live-panels">
-      <Panel title="Indicadores da carteira" subtitle={period + ' dias · ' + originLabel(origin)}>
-        <DataState query={indicators} empty="Nenhum indicador processado para este recorte.">
-          <dl className="live-facts live-facts-grid">
-            <div><dt>Entradas</dt><dd>{money(indicators.data?.entradas)}</dd></div>
-            <div><dt>Saídas</dt><dd>{money(indicators.data?.saidas)}</dd></div>
-            <div><dt>Resultado financeiro</dt><dd>{money(indicators.data?.resultadoFinanceiro)}</dd></div>
-            <div><dt>Saldo consolidado</dt><dd>{money(indicators.data?.saldoConsolidado)}</dd></div>
-          </dl>
-        </DataState>
-      </Panel>
-      <Panel title="Segmentação da carteira" subtitle="90 dias · PagBank">
-        <DataState query={segmentation} empty="Nenhuma segmentação processada para esta data.">
-          <HorizontalBreakdown values={segmentation.data?.distribuicaoSegmentos} unit="count" emptyLabel="Nenhum cliente segmentado neste recorte." />
-          {segmentation.data && <footer className="live-caption">{formatCount(segmentation.data.clientesSegmentados)} segmentados · {formatCount(segmentation.data.clientesSemSegmentacao)} sem segmento</footer>}
-        </DataState>
-      </Panel>
-      <Panel title="Recursos por instituição" subtitle="Participação no saldo da carteira">
-        <HorizontalBreakdown values={indicators.data?.distribuicaoRecursosInstituicao} />
-      </Panel>
-      <Panel title="Despesas por categoria" subtitle="Participação nas saídas da carteira">
-        <HorizontalBreakdown values={indicators.data?.distribuicaoDespesas} />
-      </Panel>
-    </div>
-    <section className="reference-banner live-banner">
-      <div><h2>Converse com o agente virtual</h2><p>Consulte os indicadores e interprete os riscos e prioridades da carteira.</p></div>
-      <button className="reference-button dark" onClick={onChat}><Icon name="chat" size={15} />Abrir agente virtual</button>
-    </section>
-  </div>;
-}
-
 function ClientPicker({ clients, cliente, onSelect }: {
   clients: QueryResult<Cliente[]>;
   cliente: Cliente | null;
@@ -141,7 +84,7 @@ function ClientPicker({ clients, cliente, onSelect }: {
   return <>
     <label className="filter-control live-client-select">
       <Icon name="user" size={15} /><span>Cliente</span>
-      <select value={cliente?.id ?? ''} onChange={(event) => onSelect(available.find((item) => item.id === Number(event.target.value)) ?? null)}>
+      <select aria-label="Cliente" value={cliente?.id ?? ''} onChange={(event) => onSelect(available.find((item) => item.id === Number(event.target.value)) ?? null)}>
         <option value="">{clients.loading ? 'Carregando clientes…' : 'Selecione um cliente'}</option>
         {available.map((option) => <option key={option.id} value={option.id}>{option.nome} · #{option.idCliente}</option>)}
       </select>
@@ -190,7 +133,7 @@ function PriorityTable({ data, clients, onSelect }: {
 }
 
 export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
-  const clients = useQuery(strategicApi.clientes);
+  const clients = useQuery(api.clientes);
   const alerts = useQuery(date ? strategicApi.alertasFraude : null, date ? inicioDoPeriodo(date, 30) : '', date);
   const risk = useQuery(date && cliente ? strategicApi.riscoFinanceiro : null, cliente?.id ?? 0, date);
   const preventive = useQuery(date ? strategicApi.prioridadePreventiva : null, date);
@@ -207,13 +150,14 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
       <DataState query={alerts} empty="Selecione uma data de referência.">
         {alerts.data?.length === 0 ? <div className="breakdown-empty">Nenhum alerta registrado no período.</div> :
           <div className="table-scroll live-table"><table>
-            <thead><tr><th>Transação</th><th>Cliente</th><th>Data</th><th>Score</th><th>Motivo</th></tr></thead>
+            <thead><tr><th>Transação</th><th>Cliente</th><th>Data</th><th>Instituição</th><th>Score</th><th>Motivo</th></tr></thead>
             <tbody>{alerts.data?.map((alert) => {
               const client = clientsById.get(alert.clienteId);
               return <tr key={alert.id}>
                 <td>#{alert.transacaoId}</td>
                 <td>{client ? <button className="text-button" onClick={() => onClient(client)}>{client.nome}</button> : 'ID ' + alert.clienteId}</td>
                 <td>{dateLabel(alert.dataHoraTransacao)}</td>
+                <td>{alert.instituicaoOrigem === 'PAGBANK' ? 'PagBank' : alert.instituicaoOrigem}</td>
                 <td>{alert.score == null ? '—' : percent(alert.score * 100)}</td>
                 <td>{alert.motivo || '—'}</td>
               </tr>;
@@ -224,62 +168,47 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
     <Panel title="Risco financeiro do cliente" subtitle="Classificação e evidências da avaliação financeira">
       <ClientPicker clients={clients} cliente={cliente} onSelect={onSelect} />
       <DataState query={risk} empty={cliente ? 'Nenhuma avaliação financeira para a data selecionada.' : 'Selecione um cliente para consultar a avaliação.'}>
-        {risk.data && <div className="live-result">
-          <div className="live-result-heading"><strong>Risco {(riskLabels[risk.data.classificacao] ?? 'Indeterminado').toLowerCase()}</strong><ResultStatus status={risk.data.status} /></div>
-          <p>{risk.data.periodoDias} dias · {originLabel(risk.data.origemDados)} · {dateLabel(risk.data.dataReferencia)}</p>
-          <Evidence items={risk.data.evidencias} />
-        </div>}
+        {risk.data && <RiskResult data={risk.data} />}
       </DataState>
     </Panel>
-    <Panel title="Fila preventiva" subtitle="Ordem e justificativas calculadas pelo Iudicium">
+    <Panel title="Fila preventiva" subtitle="Ordem e justificativas do backend">
       <DataState query={preventive} empty="Nenhuma prioridade preventiva para a data selecionada.">
-        {preventive.data && <PriorityTable data={preventive.data} clients={clientsById} onSelect={onSelect} />}
+        {preventive.data && <PriorityTable data={preventive.data} clients={clientsById} onSelect={onClient} />}
       </DataState>
     </Panel>
   </div>;
 }
 
-export function Forecasts({ date, cliente, onSelect, onClient, origin, onOrigin, onChat }: ClientSelection & {
-  origin: OrigemDados;
-  onOrigin: (origin: OrigemDados) => void;
-  onChat: (cliente: Cliente) => void;
-}) {
-  const clients = useQuery(strategicApi.clientes);
-  const scope = cliente?.openFinance ? origin : 'PAGBANK';
-  const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date, scope);
+export function RiskResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.riscoFinanceiro>> }) {
+  return <div className="live-result">
+    <div className="live-result-heading"><strong>Risco {(riskLabels[data.classificacao] ?? 'Indeterminado').toLowerCase()}</strong>
+      <ResultStatus status={data.status} /></div>
+    <p>{data.periodoDias} dias · {originLabel(data.origemDados)} · {dateLabel(data.dataReferencia)}</p>
+    <Evidence items={data.evidencias} />
+  </div>;
+}
+
+export function ForecastResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.previsao>> }) {
+  return <div className="live-result">
+    <div className="live-result-heading"><strong>{money(data.resultadoFinanceiroPrevisto)}</strong><ResultStatus status={data.status} /></div>
+    <p>Horizonte de {data.horizonteDias} dias após {dateLabel(data.dataReferencia)} · Janela de {data.periodoDias} dias · {originLabel(data.origemDados)}</p>
+    <p className="live-caption">Modelo {data.versaoModelo || '—'} · Processamento {dateLabel(data.dataProcessamento)}</p>
+  </div>;
+}
+
+export function Forecasts({ date, cliente, onSelect, onClient, onChat }: ClientSelection & { onChat: (cliente: Cliente) => void }) {
+  const clients = useQuery(api.clientes);
+  const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date);
 
   return <div className="live-page">
-    <Panel title="Recorte da previsão">
-      <div className="live-controls">
-        <ClientPicker clients={clients} cliente={cliente} onSelect={onSelect} />
-        <label className="filter-control"><span>Origem</span>
-          <select value={scope} onChange={(event) => onOrigin(event.target.value as OrigemDados)}>
-            <option value="PAGBANK">PagBank</option>
-            <option value="CONSOLIDADA" disabled={!cliente?.openFinance}>Consolidada</option>
-          </select>
-        </label>
-      </div>
+    <Panel title="Recorte da previsão" subtitle="Janela de 30 dias · PagBank">
+      <ClientPicker clients={clients} cliente={cliente} onSelect={onSelect} />
     </Panel>
-    <DataState query={forecast} empty={cliente ? 'Nenhuma previsão processada para esta data e origem.' : 'Selecione o cliente para consultar a previsão.'}>
-      {forecast.data && <>
-        <div className="forecast-highlight live-forecast">
-          <div>
-            <div className="eyebrow">RESULTADO FINANCEIRO ESTIMADO</div>
-            <strong>{money(forecast.data.resultadoFinanceiroPrevisto)}</strong>
-            <p>Horizonte de {forecast.data.horizonteDias} dias após {dateLabel(forecast.data.dataReferencia)}</p>
-            <ResultStatus status={forecast.data.status} />
-          </div>
-          <div className="forecast-highlight-art"><div className="forecast-art-orbit" /><Icon name="trend" size={32} /></div>
-        </div>
-        <Panel title="Dados da previsão">
-          <dl className="live-facts live-facts-grid">
-            <div><dt>Origem</dt><dd>{originLabel(forecast.data.origemDados)}</dd></div>
-            <div><dt>Período de análise</dt><dd>{forecast.data.periodoDias} dias</dd></div>
-            <div><dt>Modelo</dt><dd>{forecast.data.versaoModelo || '—'}</dd></div>
-            <div><dt>Processamento</dt><dd>{dateLabel(forecast.data.dataProcessamento)}</dd></div>
-          </dl>
-        </Panel>
-      </>}
+    <DataState query={forecast} empty={cliente ? 'Nenhuma previsão processada para esta data.' : 'Selecione o cliente para consultar a previsão.'}>
+      {forecast.data && <div className="forecast-highlight live-forecast">
+        <div><div className="eyebrow">RESULTADO FINANCEIRO ESTIMADO</div><ForecastResult data={forecast.data} /></div>
+        <div className="forecast-highlight-art"><div className="forecast-art-orbit" /><Icon name="trend" size={32} /></div>
+      </div>}
     </DataState>
     {cliente && <div className="live-actions">
       <button className="button button-secondary" onClick={() => onClient(cliente)}>Abrir ficha</button>
@@ -288,7 +217,7 @@ export function Forecasts({ date, cliente, onSelect, onClient, origin, onOrigin,
   </div>;
 }
 
-function OpportunityDetails({ items }: { items: Oportunidade[] }) {
+export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
   return <ul className="live-opportunities">
     {items.map((item) => <li key={item.id}>
       <div className="live-result-heading">
@@ -305,7 +234,7 @@ function OpportunityDetails({ items }: { items: Oportunidade[] }) {
 }
 
 export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelection) {
-  const clients = useQuery(strategicApi.clientes);
+  const clients = useQuery(api.clientes);
   const evaluations = useQuery(date ? strategicApi.avaliacoes : null, date);
   const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date);
   const opportunities = useQuery(date && cliente ? strategicApi.oportunidades : null, cliente?.id ?? 0, date);
@@ -315,7 +244,7 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
 
   for (const evaluation of confirmed ?? []) {
     for (const category of new Set(evaluation.oportunidades)) {
-      const label = opportunityLabels[category];
+      const label = opportunityLabels[category] ?? category;
       distribution[label] = (distribution[label] ?? 0) + 1;
     }
   }
@@ -336,7 +265,7 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
                 const client = clientsById.get(item.clienteId);
                 return <tr key={item.clienteId}>
                   <td>{client ? <button className="text-button" onClick={() => onSelect(client)}>{client.nome}</button> : 'ID ' + item.clienteId}</td>
-                  <td>{[...new Set(item.oportunidades)].map((category) => opportunityLabels[category]).join(' · ')}</td>
+                  <td>{[...new Set(item.oportunidades)].map((category) => opportunityLabels[category] ?? category).join(' · ')}</td>
                 </tr>;
               })}</tbody>
             </table></div>}
@@ -349,9 +278,9 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
         {opportunities.data?.length ? <OpportunityDetails items={opportunities.data} /> : <div className="breakdown-empty">Nenhuma oportunidade retornada para este cliente.</div>}
       </DataState>
     </Panel>
-    <Panel title="Fila comercial" subtitle="Ordem e justificativas calculadas pelo Iudicium">
+    <Panel title="Fila comercial" subtitle="Ordem e justificativas do backend">
       <DataState query={commercial} empty="Nenhuma prioridade comercial para a data selecionada.">
-        {commercial.data && <PriorityTable data={commercial.data} clients={clientsById} onSelect={onSelect} />}
+        {commercial.data && <PriorityTable data={commercial.data} clients={clientsById} onSelect={onClient} />}
       </DataState>
     </Panel>
   </div>;
@@ -371,8 +300,8 @@ export function MovementComparison({ entradas, saidas }: { entradas?: number | n
 }
 
 export function StrategicHeading({ screen }: { screen: 'riscos' | 'previsoes' | 'oportunidades' }) {
-  if (screen === 'riscos') return <PageHeading eyebrow="SAGACITAS E IUDICIUM" title="Riscos e fraudes" description="Investigue transações suspeitas e consulte a avaliação de risco financeiro." />;
-  if (screen === 'previsoes') return <PageHeading eyebrow="SAGACITAS" title="Previsões financeiras" description="Consulte o resultado financeiro estimado para cada cliente." />;
-  return <PageHeading eyebrow="KRITERION E IUDICIUM" title="Oportunidades" description="Consulte avaliações por cliente, as evidências e a fila comercial." />;
+  if (screen === 'riscos') return <PageHeading eyebrow="AVALIAÇÃO DE RISCO" title="Riscos e fraudes" description="Investigue transações suspeitas e consulte a avaliação de risco financeiro." />;
+  if (screen === 'previsoes') return <PageHeading eyebrow="ESTIMATIVA POR CLIENTE" title="Previsões financeiras" description="Consulte o resultado financeiro estimado para cada cliente." />;
+  return <PageHeading eyebrow="ANÁLISE COMERCIAL" title="Oportunidades" description="Consulte avaliações por cliente, as evidências e a fila comercial." />;
 }
 

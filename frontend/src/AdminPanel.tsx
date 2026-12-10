@@ -1,97 +1,115 @@
+
 import { useState, type FormEvent } from 'react';
-import { strategicApi, type CarteiraReferencia, type ProcessamentoEstrategico } from './strategicApi';
+import { api, type Historico, type Periodo, type Processamento } from './api';
+import { apiMessage } from './http';
+import { strategicApi, type ProcessamentoEstrategico } from './strategicApi';
 import { dateLabel, formatCount } from './StrategicPanels';
 import { ApiNotice, Panel } from './ui';
 
-export function AdminPanel({ reference, error, onImport, onProcess }: {
-  reference: CarteiraReferencia | null;
-  error: string;
-  onImport: (reference: CarteiraReferencia) => void;
-  onProcess: (date: string) => void;
+export function AdminPanel({ date, period, onProcess }: {
+  date: string;
+  period: Periodo;
+  onProcess: (date: string, period?: Periodo) => void;
 }) {
-  const [pending, setPending] = useState<'import' | 'process' | null>(null);
+  const [pending, setPending] = useState<'import' | 'indicators' | 'strategy' | null>(null);
   const [failure, setFailure] = useState('');
   const [imported, setImported] = useState<number | null>(null);
-  const [summary, setSummary] = useState<ProcessamentoEstrategico | null>(null);
-  const [dates, setDates] = useState<{ date?: string; start?: string; end?: string }>({});
-  const start = dates.start ?? reference?.inicioHistoricoDisponivel ?? '';
-  const end = dates.end ?? reference?.fimHistoricoDisponivel ?? '';
-  const date = dates.date ?? reference?.fimHistoricoDisponivel ?? '';
+  const [summary, setSummary] = useState<Processamento | ProcessamentoEstrategico | null>(null);
+  const [historico, setHistorico] = useState<Historico>({
+    dataReferencia: date,
+    inicioHistoricoDisponivel: '',
+    fimHistoricoDisponivel: '',
+  });
+  const [periodo, setPeriodo] = useState(period);
+  const { dataReferencia, inicioHistoricoDisponivel, fimHistoricoDisponivel } = historico;
 
   async function importar() {
+    if (pending) return;
     setFailure('');
+    setImported(null);
     setPending('import');
     try {
-      const result = await strategicApi.importar();
+      const result = await api.importar();
       setImported(result.registrosProcessados);
-      onImport(await strategicApi.referencia());
-    } catch (reason) {
-      setFailure((reason as Error).message);
+    } catch (error) {
+      setFailure(apiMessage(error));
     } finally {
       setPending(null);
     }
   }
 
-  async function processar(event: FormEvent) {
+  async function processar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!start || !end || !date || pending) return;
+    if (pending) return;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const mode = submitter?.value === 'strategy' ? 'strategy' : 'indicators';
     setFailure('');
     setSummary(null);
-    setPending('process');
+    setPending(mode);
     try {
-      const result = await strategicApi.processarEstrategia({
-        dataReferencia: date,
-        inicioHistoricoDisponivel: start,
-        fimHistoricoDisponivel: end,
-      });
+      const result = mode === 'strategy'
+        ? await strategicApi.processarEstrategia(historico)
+        : await api.processar(historico, periodo);
       setSummary(result);
-      onProcess(result.dataReferencia);
-    } catch (reason) {
-      setFailure((reason as Error).message);
+      onProcess(result.dataReferencia, 'periodoDias' in result ? result.periodoDias : 30);
+    } catch (error) {
+      setFailure(apiMessage(error));
     } finally {
       setPending(null);
     }
   }
 
   return <div className="live-page">
-    {error && <ApiNotice>{error}</ApiNotice>}
     {failure && <ApiNotice>{failure}</ApiNotice>}
-    <Panel title="Base sintética" subtitle="Importe os clientes, contas e transações do arquivo configurado no backend.">
+    <Panel title="Base sintética" subtitle="Importe os clientes, contas e transações do arquivo configurado no Java.">
       <button className="button button-secondary" disabled={!!pending} onClick={importar}>
         {pending === 'import' ? 'Importando…' : 'Importar base sintética'}
       </button>
       {imported != null && <p className="live-caption" role="status">{formatCount(imported)} registros processados na importação.</p>}
-      {reference?.inicioHistoricoDisponivel && reference.fimHistoricoDisponivel && <p className="live-caption">
-        Histórico de {dateLabel(reference.inicioHistoricoDisponivel)} a {dateLabel(reference.fimHistoricoDisponivel)}.
-      </p>}
     </Panel>
-    <Panel title="Processamento estratégico" subtitle="Calcule os indicadores, riscos, segmentos, previsões e oportunidades usados pelos painéis.">
+    <Panel title="Processamento da carteira" subtitle="Informe as datas disponíveis na base. Os painéis leem os resultados persistidos.">
       <form onSubmit={processar} className="live-admin-form">
         <div className="live-controls">
           <label className="filter-control"><span>Início do histórico</span>
-            <input type="date" required value={start} onChange={(event) => setDates({ ...dates, start: event.target.value })} />
+            <input type="date" required max={fimHistoricoDisponivel || undefined} value={inicioHistoricoDisponivel}
+              onChange={(event) => setHistorico({ ...historico, inicioHistoricoDisponivel: event.target.value })} />
           </label>
           <label className="filter-control"><span>Fim do histórico</span>
-            <input type="date" required min={start} value={end} onChange={(event) => setDates({ ...dates, end: event.target.value })} />
+            <input type="date" required min={inicioHistoricoDisponivel || undefined} value={fimHistoricoDisponivel}
+              onChange={(event) => setHistorico({ ...historico, fimHistoricoDisponivel: event.target.value })} />
           </label>
           <label className="filter-control"><span>Data de referência</span>
-            <input type="date" required min={start} max={end} value={date} onChange={(event) => setDates({ ...dates, date: event.target.value })} />
+            <input type="date" required min={inicioHistoricoDisponivel || undefined} max={fimHistoricoDisponivel || undefined} value={dataReferencia}
+              onChange={(event) => setHistorico({ ...historico, dataReferencia: event.target.value })} />
+          </label>
+          <label className="filter-control"><span>Período dos indicadores</span>
+            <select aria-label="Período dos indicadores" value={periodo} onChange={(event) => setPeriodo(Number(event.target.value) as Periodo)}>
+              {[30, 90, 180].map((days) => <option key={days} value={days}>{days} dias</option>)}
+            </select>
           </label>
         </div>
-        <button className="button button-primary" disabled={!!pending || !reference?.inicioHistoricoDisponivel}>
-          {pending === 'process' ? 'Processando carteira…' : 'Processar carteira'}
-        </button>
+        <div className="live-actions">
+          <button className="button button-primary" disabled={!!pending} value="indicators">
+            {pending === 'indicators' ? 'Processando indicadores…' : 'Processar indicadores'}
+          </button>
+          <button className="button button-secondary" disabled={!!pending} value="strategy">
+            {pending === 'strategy' ? 'Processando carteira…' : 'Processar estratégia'}
+          </button>
+        </div>
+        <p className="live-caption">O processamento estratégico usa os recortes definidos no Java para riscos, segmentos, previsões e oportunidades.</p>
       </form>
       {summary && <div className="live-result" role="status">
         <strong>Processamento de {dateLabel(summary.dataReferencia)} concluído</strong>
         <dl className="live-facts live-facts-grid">
           <div><dt>Clientes</dt><dd>{formatCount(summary.clientesProcessados)}</dd></div>
           <div><dt>Indicadores atualizados</dt><dd>{formatCount(summary.indicadoresAtualizados)}</dd></div>
-          <div><dt>Transações avaliadas</dt><dd>{formatCount(summary.transacoesProcessadas)}</dd></div>
-          <div><dt>Segmentações processadas</dt><dd>{formatCount(summary.segmentacoesProcessadas)}</dd></div>
-          <div><dt>Previsões processadas</dt><dd>{formatCount(summary.previsoesProcessadas)}</dd></div>
-          <div><dt>Avaliações financeiras</dt><dd>{formatCount(summary.avaliacoesFinanceirasProcessadas)}</dd></div>
-          <div><dt>Oportunidades avaliadas</dt><dd>{formatCount(summary.oportunidadesProcessadas)}</dd></div>
+          {'transacoesProcessadas' in summary && <>
+            <div><dt>Transações avaliadas</dt><dd>{formatCount(summary.transacoesProcessadas)}</dd></div>
+            <div><dt>Segmentações processadas</dt><dd>{formatCount(summary.segmentacoesProcessadas)}</dd></div>
+            <div><dt>Previsões processadas</dt><dd>{formatCount(summary.previsoesProcessadas)}</dd></div>
+            <div><dt>Avaliações financeiras</dt><dd>{formatCount(summary.avaliacoesFinanceirasProcessadas)}</dd></div>
+            <div><dt>Oportunidades avaliadas</dt><dd>{formatCount(summary.oportunidadesProcessadas)}</dd></div>
+          </>}
         </dl>
       </div>}
     </Panel>

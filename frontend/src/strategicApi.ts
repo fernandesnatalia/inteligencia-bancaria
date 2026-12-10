@@ -1,6 +1,8 @@
-import type { Cliente, Indicadores, OrigemDados, Periodo } from './api';
 
-export type StatusResultado = NonNullable<Indicadores['status']>;
+import type { Historico, OrigemDados, StatusResultado } from './api';
+import { ApiError, cookbookGet, get, send } from './http';
+
+export type { StatusResultado } from './api';
 export type CategoriaRisco = 'ALTO' | 'MODERADO' | 'BAIXO' | 'INDETERMINADO';
 export type StatusCriterio = 'CONFIRMADO' | 'NAO_CONFIRMADO' | 'INDETERMINADO';
 export type TipoOportunidade =
@@ -10,9 +12,17 @@ export type TipoOportunidade =
   | 'FORMACAO_RESERVAS'
   | 'ACOMPANHAMENTO_PREVENTIVO';
 
-type RecorteProcessado = Pick<Indicadores, 'dataReferencia' | 'periodoDias' | 'origemDados'> & {
+interface RecorteProcessado {
+  dataReferencia: string;
+  periodoDias: number;
+  origemDados: OrigemDados;
   status: StatusResultado;
-};
+}
+
+interface Segmentacao extends RecorteProcessado {
+  segmento: string | null;
+  cluster: number | null;
+}
 
 interface SegmentacaoCarteira {
   clientesSegmentados: number;
@@ -31,6 +41,7 @@ interface AlertaFraude {
   transacaoId: number;
   clienteId: number;
   dataHoraTransacao: string;
+  instituicaoOrigem: string;
   score: number | null;
   motivo: string | null;
 }
@@ -67,18 +78,6 @@ export interface Priorizacao {
   justificativas: Record<number, string[]>;
 }
 
-export interface CarteiraReferencia {
-  dataReferencia: string | null;
-  inicioHistoricoDisponivel: string | null;
-  fimHistoricoDisponivel: string | null;
-}
-
-interface SolicitarProcessamento {
-  dataReferencia: string;
-  inicioHistoricoDisponivel: string;
-  fimHistoricoDisponivel: string;
-}
-
 export interface ProcessamentoEstrategico {
   dataReferencia: string;
   clientesProcessados: number;
@@ -90,49 +89,42 @@ export interface ProcessamentoEstrategico {
   oportunidadesProcessadas: number;
 }
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-
-async function solicitar<T>(rota: string, parametros?: Record<string, string>, opcoes?: RequestInit): Promise<T> {
-  const consulta = parametros ? `?${new URLSearchParams(parametros)}` : '';
-  const resposta = await fetch(`${apiBase}/api${rota}${consulta}`, opcoes);
-  if (!resposta.ok) {
-    const erro: { message?: string } | null = await resposta.json().catch(() => null);
-    throw new Error(erro?.message || `Falha na requisição à API (HTTP ${resposta.status}).`);
-  }
-  if (!resposta.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('A API respondeu em um formato inesperado.');
-  }
-  return resposta.json();
+async function verificar<T>(resultado: Promise<T>, rota: string, valido: (dados: T) => boolean): Promise<T> {
+  const dados = await resultado;
+  if (!valido(dados)) throw new ApiError('Dados incompatíveis com o contrato esperado para ' + rota + '.', 200);
+  return dados;
 }
 
 export const strategicApi = {
-  clientes: () => solicitar<Cliente[]>('/clientes'),
-  carteira: (dataReferencia: string, periodo: Periodo, origemDados: OrigemDados) =>
-    solicitar<Indicadores>('/carteira/indicadores', { dataReferencia, periodoDias: String(periodo), origemDados }),
+  segmentacao: (id: number, dataReferencia: string) => {
+    const parametros = { dataReferencia, periodoDias: '90', origemDados: 'PAGBANK' };
+    return verificar(
+      cookbookGet<Segmentacao>('/clientes/' + id + '/segmento', parametros, '/clientes/' + id + '/segmentacao'),
+      'segmentação', (dados) => !!dados && 'segmento' in Object(dados) && typeof dados.status === 'string',
+    );
+  },
   segmentacaoCarteira: (dataReferencia: string) =>
-    solicitar<SegmentacaoCarteira>('/customer-intelligence/carteira', { dataReferencia }),
-  avaliacoes: (dataReferencia: string) => solicitar<AvaliacaoEstrategica[]>('/avaliacoes/clientes', { dataReferencia }),
-  alertasFraude: (inicio: string, fim: string) => solicitar<AlertaFraude[]>('/riscos/transacionais', { inicio, fim }),
-  riscoFinanceiro: (id: number, dataReferencia: string) =>
-    solicitar<RiscoFinanceiro>(`/clientes/${id}/risco`, { dataReferencia }),
-  previsao: (id: number, dataReferencia: string, origemDados: OrigemDados) =>
-    solicitar<Previsao>(`/clientes/${id}/previsao`, { dataReferencia, origemDados }),
-  oportunidades: (id: number, dataReferencia: string) =>
-    solicitar<Oportunidade[]>(`/clientes/${id}/oportunidades`, { dataReferencia }),
-  prioridadePreventiva: (dataReferencia: string) => solicitar<Priorizacao>('/prioridades/preventiva', { dataReferencia }),
-  prioridadeComercial: (dataReferencia: string) => solicitar<Priorizacao>('/prioridades/comercial', { dataReferencia }),
-  referencia: () => solicitar<CarteiraReferencia>('/carteira/referencia'),
-  importar: () => solicitar<{ registrosProcessados: number }>('/importacoes', undefined, { method: 'POST' }),
-  processarEstrategia: (recorte: SolicitarProcessamento) =>
-    solicitar<ProcessamentoEstrategico>('/processamento/estrategico', undefined, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(recorte),
-    }),
+    get<SegmentacaoCarteira>('/customer-intelligence/carteira', { dataReferencia }),
+  avaliacoes: (dataReferencia: string) => get<AvaliacaoEstrategica[]>('/avaliacoes/clientes', { dataReferencia }),
+  alertasFraude: (inicio: string, fim: string) => verificar(
+    cookbookGet<AlertaFraude[]>('/riscos', { inicio, fim }, '/riscos/transacionais'),
+    'alertas de fraude', (dados) => Array.isArray(dados) && dados.every((item) => typeof item?.transacaoId === 'number'),
+  ),
+  riscoFinanceiro: (id: number, dataReferencia: string) => verificar(
+    cookbookGet<RiscoFinanceiro>('/riscos', { dataReferencia, clienteId: String(id) }, '/clientes/' + id + '/risco', { dataReferencia }),
+    'risco financeiro', (dados) => typeof dados?.classificacao === 'string' && Array.isArray(dados.evidencias),
+  ),
+  previsao: (id: number, dataReferencia: string) =>
+    get<Previsao>('/clientes/' + id + '/previsao', { dataReferencia, periodoDias: '30', origemDados: 'PAGBANK' }),
+  oportunidades: (id: number, dataReferencia: string) => verificar(
+    cookbookGet<Oportunidade[]>('/oportunidades', { dataReferencia, clienteId: String(id) }, '/clientes/' + id + '/oportunidades', { dataReferencia }),
+    'oportunidades do cliente', (dados) => Array.isArray(dados) && dados.every((item) => typeof item?.statusCriterio === 'string' && Array.isArray(item.evidencias)),
+  ),
+  prioridadePreventiva: (dataReferencia: string) => get<Priorizacao>('/prioridades/preventiva', { dataReferencia }),
+  prioridadeComercial: (dataReferencia: string) => verificar(
+    cookbookGet<Priorizacao>('/oportunidades', { dataReferencia }, '/prioridades/comercial'),
+    'prioridade comercial', (dados) => Array.isArray(dados?.determinados) && Array.isArray(dados.indeterminados) && !!dados.justificativas,
+  ),
+  processarEstrategia: (historico: Historico) =>
+    send<ProcessamentoEstrategico>('POST', '/processamento/estrategico', historico),
 };
-
-export function inicioDoPeriodo(fim: string, dias: number): string {
-  const inicio = new Date(`${fim}T00:00:00Z`);
-  inicio.setUTCDate(inicio.getUTCDate() - dias + 1);
-  return inicio.toISOString().slice(0, 10);
-}

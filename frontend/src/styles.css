@@ -258,6 +258,51 @@ button.reference-metric:hover { border-color: var(--mint); }
 .reference-details summary { cursor: pointer; color: var(--mint); margin-bottom: 16px; }
 .reference-shell .setup-card { margin-bottom: 20px; }
 
+.customer-case {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.case-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0;
+}
+.case-context h2 { margin: 0; font-size: 24px; }
+.case-context p { margin: 4px 0 0; color: #a6b1ae; font-size: 13px; }
+.case-context time { color: #e4e5e5; margin-left: 4px; }
+.case-context .pill { font-size: 11px; }
+.case-panel { padding: 18px; }
+.case-panel .panel-heading { margin-bottom: 14px; }
+.case-panel .panel-heading h2 { font-size: 18px; }
+.case-panel .panel-heading p { font-size: 12px; }
+.case-panel .reference-metrics { gap: 10px; }
+.case-financial-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.case-behavior-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.case-panel .reference-metric { min-height: 0; border-radius: 9px; padding: 12px; }
+.case-panel .reference-metric span { color: #d7dfda; }
+.case-panel .reference-metric strong { font-size: clamp(18px, 2vw, 26px); }
+.case-panel .reference-metric small { padding-top: 5px; }
+.case-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.case-consolidated { display: grid; gap: 5px; }
+.case-consolidated span, .case-shares dt, .case-assessment dt { color: #a6b1ae; font-size: 13px; }
+.case-consolidated strong { color: var(--mint); font-size: 26px; }
+.case-shares, .case-assessment { margin: 12px 0 0; }
+.case-shares div, .case-assessment div { border-top: 1px solid #343a37; padding: 8px 0; }
+.case-shares div { display: flex; justify-content: space-between; gap: 8px; }
+.case-shares dd, .case-assessment dd { margin: 0; font-weight: 700; font-size: 14px; }
+.case-assessment dd { margin-top: 3px; }
+@media (max-width: 1100px) {
+  .case-financial-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .case-behavior-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .case-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
 .reference-login {
   background:
     radial-gradient(ellipse at 14% 87%, #74731d60 0, transparent 48%),
@@ -288,6 +333,32 @@ button.reference-metric:hover { border-color: var(--mint); }
 .reference-login-fields input::placeholder { color: #e4e7e6; opacity: 1; }
 .reference-login .login-submit { min-height: 58px; width: 100%; background: #ffe52d; border-radius: 12px; font-size: 17px; font-weight: 700; }
 .login-demo-caption { display: block; text-align: center; color: #a6b1ae; margin-top: 12px; font-size: 11px; }
+
+.integration-context { margin-bottom: 12px; color: #a6b1ae; font-size: 12px; }
+.integration-toolbar, .live-controls, .live-actions {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.integration-toolbar .filters { margin-bottom: 0; }
+.reference-content .filters { flex-wrap: wrap; overflow: visible; }
+.reference-overview .reference-metric strong { max-width: 100%; font-size: clamp(18px, 1.75vw, 28px); overflow-wrap: anywhere; }
+.integration-query-error { display: grid; justify-items: start; gap: 8px; }
+.live-page, .live-admin-form { display: grid; gap: 16px; }
+.live-caption, .live-result p { color: #a6b1ae; font-size: 13px; }
+.live-result { margin-top: 12px; }
+.live-result-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-facts { margin: 14px 0 0; }
+.live-facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; }
+.live-facts dt { color: #a6b1ae; font-size: 12px; }
+.live-facts dd { margin: 5px 0 0; font-weight: 700; }
+.live-breakdown, .live-opportunities { padding-left: 0; list-style: none; }
+.live-breakdown .breakdown-track i { background: var(--mint); }
+.live-breakdown .breakdown-row:nth-child(even) .breakdown-track i { background: var(--lime); }
+.live-opportunities > li { border-top: 1px solid var(--border); padding: 12px 0; }
+.live-opportunities small { color: #a6b1ae; }
+.live-details summary { cursor: pointer; }
+.live-evidence { padding-left: 19px; }
+.case-panel .reference-metrics { margin: 10px 0; }
+.chat-bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 1150px) {
   .reference-shell .reference-sidebar { width: 205px; flex-basis: 205px; }
