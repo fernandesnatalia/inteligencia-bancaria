@@ -2,6 +2,8 @@ package br.com.inteligencia.service;
 
 import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.model.OrigemDados;
+import br.com.inteligencia.dto.PriorizacaoResponse;
+import br.com.inteligencia.dto.ClienteEstrategicoResponse;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -9,6 +11,8 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ContextoFinanceiroService {
@@ -108,23 +112,57 @@ public class ContextoFinanceiroService {
             contexto.put("segmentacao", consultar(() ->
                     segmentacao.consultarCarteira(referencia)));
 
-            contexto.put("avaliacoes", consultar(() ->
-                    avaliacoes.consultar(referencia, null, null, null)));
+            contexto.put("avaliacoes", consultar(() -> {
+                List<ClienteEstrategicoResponse> carteira =
+                        avaliacoes.consultar(referencia, null, null, null);
+
+                Map<String, Object> resumo = new LinkedHashMap<>();
+
+                resumo.put("totalClientesAvaliados", carteira.size());
+
+                resumo.put("distribuicaoRisco", carteira.stream()
+                        .collect(Collectors.groupingBy(
+                                cliente -> cliente.risco().name(),
+                                Collectors.counting())));
+
+                resumo.put("distribuicaoOportunidades", carteira.stream()
+                        .flatMap(cliente -> cliente.oportunidades().stream())
+                        .collect(Collectors.groupingBy(
+                                oportunidade -> oportunidade.name(),
+                                Collectors.counting())));
+
+                return resumo;
+            }));
 
             contexto.put("alertasFraude", consultar(() ->
                     fraudes.listarAlertas(referencia.minusDays(29), referencia).size()));
 
             contexto.put("prioridadePreventiva", consultar(() ->
-                    prioridades.consultarPreventiva(referencia)));
+                    resumirPrioridades(prioridades.consultarPreventiva(referencia))));
 
             contexto.put("prioridadeComercial", consultar(() ->
-                    prioridades.consultarComercial(referencia)));
+                    resumirPrioridades(prioridades.consultarComercial(referencia))));
         }
 
         contexto.put("caracteristicasSegmentos",
                 segmentacao.consultarCaracteristicasSegmentos());
 
         return contexto;
+    }
+
+    private Map<String, Object> resumirPrioridades(PriorizacaoResponse resposta) {
+        Map<String, Object> resumo = new LinkedHashMap<>();
+
+        resumo.put("totalDeterminados", resposta.determinados().size());
+        resumo.put("totalIndeterminados", resposta.indeterminados().size());
+
+        resumo.put("distribuicaoPrioridades", resposta.determinados()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        item -> item.prioridade().name(),
+                        Collectors.counting())));
+
+        return resumo;
     }
 
     private Object consultar(Supplier<?> consulta) {

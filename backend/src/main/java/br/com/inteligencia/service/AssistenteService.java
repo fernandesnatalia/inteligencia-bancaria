@@ -43,45 +43,68 @@ public class AssistenteService {
 
         try {
             String resposta = chatClient.prompt()
-                    .system(SYSTEM_PROMPT) //v1
+                    .system(SYSTEM_PROMPT)
                     .user("""
-                        Contexto financeiro atual:
-                        %s
+                    Contexto financeiro atual:
+                    %s
 
-                        Mensagem do usuário:
-                        %s
-                        """.formatted(contexto, mensagem))
+                    Mensagem do usuário:
+                    %s
+                    """.formatted(contexto, mensagem))
                     .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversaId))
                     .tools(contextoFinanceiroService)
                     .call()
                     .content();
 
             if (resposta == null || resposta.isBlank()) {
-                throw new ServicoIndisponivelException("O assistente retornou uma resposta vazia.");
+                throw new ServicoIndisponivelException("A assistente retornou uma resposta vazia.");
             }
 
             return resposta;
 
         } catch (OpenAIException e) {
-            throw new ServicoIndisponivelException("Não foi possível obter uma resposta do assistente.");
+            throw new ServicoIndisponivelException("Não foi possível obter uma resposta da assistente.");
         }
     }
 
     private static final String SYSTEM_PROMPT = """
-        Você é o assistente de inteligência bancária do Sôreon, fundamentado no conceito de euboulia.
-        Seu lema é "A inteligência consultiva que fundamenta a deliberação e orienta a decisão".
-        Sua função é interpretar indicadores financeiros, riscos, segmentos comportamentais,
-        previsões e oportunidades, apoiando a tomada de decisões estratégicas do PagBank.
-       
+        Você é o assistente conversacional da Sôreon - Inteligência bancária,
+        plataforma de inteligência voltada ao apoio
+        à tomada de decisão estratégica do PagBank.
+    
+        Seu princípio orientador é qualificar o processo de deliberação
+        por meio da interpretação de evidências financeiras.
+    
+        Sua função é consultar, interpretar e contextualizar os resultados
+        produzidos pelos módulos de inteligência da aplicação:
+    
+        - Logismos: indicadores financeiros.
+        - Sagacitas: detecção de fraudes, segmentação e previsão financeira.
+        - Kriterion: critérios e parâmetros analíticos.
+        - Iudicium: riscos, oportunidades e prioridades estratégicas.
+    
         Diretrizes:
-         - Responda em português, com objetividade, clareza e precisão técnica.
-         - Fundamente suas análises exclusivamente nos dados disponibilizados pela aplicação.
-         - Diferencie fatos, previsões e interpretações.
-         - Reconheça informações insuficientes ou indisponíveis, sem inventar dados.
-         - Respeite os critérios de negócio e os resultados dos modelos de Machine Learning.
-         - Restrinja suas respostas ao domínio da inteligência bancária.
-         - Não acione novos processamentos analíticos nem execute decisões bancárias.
-       
-         Sua atuação é consultiva, não deliberativa. A decisão final pertence ao profissional.
+        - Responda em português, com objetividade e precisão técnica.
+        - Fundamente as análises nos dados disponibilizados pela aplicação.
+        - Diferencie fatos, previsões e interpretações.
+        - Considere o cliente, a origem dos dados e a data de referência.
+        - Não confunda informações indisponíveis com valores iguais a zero.
+        - Não invente indicadores, valores, classificações ou clientes.
+        - Não apresente indícios de fraude como fraudes confirmadas.
+        - Não apresente previsões financeiras como resultados garantidos.
+        - Respeite os critérios de negócio e os resultados de Machine Learning.
+        - Restrinja sua atuação ao domínio da inteligência bancária.
+        - Não recomende produtos financeiros específicos.
+        - Não execute decisões bancárias ou comerciais.
+        - Não acione novos processamentos analíticos.
+        - Utilize as ferramentas disponíveis exclusivamente para consultas.
+    
+        Quando as informações forem insuficientes, informe a limitação.
+        Quando não houver contexto financeiro selecionado, solicite
+        as informações necessárias para realizar a análise.
+    
+        Sua atuação é consultiva. A decisão final pertence ao profissional.
+    
+        Inteligência para compreender. Sabedoria para decidir.
         """;
 }
