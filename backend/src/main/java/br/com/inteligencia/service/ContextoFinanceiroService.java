@@ -1,10 +1,14 @@
 package br.com.inteligencia.service;
 
 import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.model.PerfilAcesso;
+import br.com.inteligencia.model.Usuario;
 import br.com.inteligencia.model.OrigemDados;
 import br.com.inteligencia.dto.PriorizacaoResponse;
 import br.com.inteligencia.dto.ClienteEstrategicoResponse;
 import br.com.inteligencia.dto.CarteiraSegmentacaoResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -83,6 +87,17 @@ public class ContextoFinanceiroService {
     public Map<String, Object> consultar(Long clienteId, LocalDate referencia) {
         Map<String, Object> contexto = new LinkedHashMap<>();
 
+        PerfilAcesso perfil = perfilAtual();
+
+        boolean acessoIntegral = perfil == PerfilAcesso.ADMINISTRADOR
+                || perfil == PerfilAcesso.GESTOR_ESTRATEGICO;
+
+        boolean acessoRiscos = acessoIntegral
+                || perfil == PerfilAcesso.ANALISTA_DE_RISCOS;
+
+        boolean acessoNegocios = acessoIntegral
+                || perfil == PerfilAcesso.ANALISTA_DE_NEGOCIOS;
+
         if (referencia == null) {
             contexto.put("situacao", "Nenhum contexto financeiro selecionado.");
             return contexto;
@@ -130,116 +145,149 @@ public class ContextoFinanceiroService {
             contexto.put("indicadores", consultar(() ->
                     indicadores.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
 
-            contexto.put("riscoFinanceiro", consultar(() ->
-                    riscos.consultar(clienteId, referencia)));
+            if (acessoRiscos) {
+                contexto.put("riscoFinanceiro", consultar(() ->
+                        riscos.consultar(clienteId, referencia)));
+            }
 
-            contexto.put("segmentacao", consultar(() ->
-                    segmentacao.consultarCliente(clienteId, referencia)));
+            if (acessoNegocios) {
+                contexto.put("segmentacao", consultar(() ->
+                        segmentacao.consultarCliente(clienteId, referencia)));
+
+                contexto.put("oportunidades", consultar(() ->
+                        oportunidades.consultar(clienteId, referencia)));
+            }
 
             contexto.put("previsao", consultar(() ->
                     previsoes.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
 
-            contexto.put("oportunidades", consultar(() -> oportunidades.consultar(clienteId, referencia)));
+            if (acessoRiscos) {
+                contexto.put("alertasFraude", consultar(() -> {
+                    var alertas = fraudes.listarAlertas(referencia.minusDays(29), referencia)
+                            .stream()
+                            .filter(alerta -> clienteId.equals(alerta.clienteId()))
+                            .toList();
 
-            contexto.put("alertasFraude", consultar(() -> {
-                var alertas = fraudes.listarAlertas(referencia.minusDays(29), referencia)
-                        .stream()
-                        .filter(alerta -> clienteId.equals(alerta.clienteId()))
-                        .toList();
+                    Map<String, Object> resumo = new LinkedHashMap<>();
 
-                Map<String, Object> resumo = new LinkedHashMap<>();
+                    resumo.put("quantidadeAlertasRecuperados", alertas.size());
+                    resumo.put("alertas", alertas);
+                    resumo.put("coberturaProcessamento", "Não verificada nesta consulta.");
 
-                resumo.put("quantidadeAlertasRecuperados", alertas.size());
-                resumo.put("alertas", alertas);
-                resumo.put("coberturaProcessamento", "Não verificada nesta consulta.");
+                    if (alertas.isEmpty()) {
+                        resumo.put("situacao", "Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.");
+                    }
 
-                if (alertas.isEmpty()) {
-                    resumo.put("situacao", "Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.");
-                }
+                    return resumo;
+                }));
 
-                return resumo;
-            }));
+                contexto.put("prioridadePreventiva", consultar(() ->
+                        resumirPrioridadeCliente(prioridades.consultarPreventiva(referencia), clienteId)));
+            }
 
-            contexto.put("prioridadePreventiva", consultar(() ->
-                    resumirPrioridadeCliente(prioridades.consultarPreventiva(referencia), clienteId)));
-
-            contexto.put("prioridadeComercial", consultar(() ->
-                    resumirPrioridadeCliente(prioridades.consultarComercial(referencia), clienteId)));
+            if (acessoNegocios) {
+                contexto.put("prioridadeComercial", consultar(() ->
+                        resumirPrioridadeCliente(prioridades.consultarComercial(referencia), clienteId)));
+            }
 
         } else {
             contexto.put("escopo", "Carteira");
 
-            contexto.put("indicadores", consultar(() ->
-                    indicadores.consultarCarteira(referencia, 30, OrigemDados.PAGBANK)));
+            if (acessoIntegral) {
+                contexto.put("indicadores", consultar(() ->
+                        indicadores.consultarCarteira(referencia, 30, OrigemDados.PAGBANK)));
+            }
 
-            contexto.put("segmentacao", consultar(() ->
-                    resumirSegmentacao(segmentacao.consultarCarteira(referencia))));
+            if (acessoNegocios) {
+                contexto.put("segmentacao", consultar(() ->
+                        resumirSegmentacao(segmentacao.consultarCarteira(referencia))));
+            }
 
-            contexto.put("avaliacoes", consultar(() -> {
-                List<ClienteEstrategicoResponse> carteira =
-                        avaliacoes.consultar(referencia, null, null, null);
+            if (acessoIntegral) {
+                contexto.put("avaliacoes", consultar(() -> {
+                    List<ClienteEstrategicoResponse> carteira =
+                            avaliacoes.consultar(referencia, null, null, null);
 
-                Map<String, Object> resumo = new LinkedHashMap<>();
+                    Map<String, Object> resumo = new LinkedHashMap<>();
 
-                long totalClientesAvaliados = carteira.size();
+                    long totalClientesAvaliados = carteira.size();
 
-                Map<String, Long> quantidadeClientesPorNivelRisco = carteira.stream()
-                        .collect(Collectors.groupingBy(
-                                cliente -> cliente.risco().name(),
-                                Collectors.counting()));
+                    Map<String, Long> quantidadeClientesPorNivelRisco = carteira.stream()
+                            .collect(Collectors.groupingBy(
+                                    cliente -> cliente.risco().name(),
+                                    Collectors.counting()));
 
-                Map<String, Long> quantidadeOcorrenciasPorOportunidade = carteira.stream()
-                        .flatMap(cliente -> cliente.oportunidades().stream())
-                        .collect(Collectors.groupingBy(
-                                oportunidade -> oportunidade.name(),
-                                Collectors.counting()));
+                    Map<String, Long> quantidadeOcorrenciasPorOportunidade = carteira.stream()
+                            .flatMap(cliente -> cliente.oportunidades().stream())
+                            .collect(Collectors.groupingBy(
+                                    oportunidade -> oportunidade.name(),
+                                    Collectors.counting()));
 
-                resumo.put("totalClientesAvaliados", totalClientesAvaliados);
+                    resumo.put("totalClientesAvaliados", totalClientesAvaliados);
 
-                resumo.put("quantidadeClientesPorNivelRisco", quantidadeClientesPorNivelRisco);
+                    resumo.put("quantidadeClientesPorNivelRisco", quantidadeClientesPorNivelRisco);
 
-                resumo.put("percentualClientesPorNivelRiscoSobreTotalAvaliado",
-                        calcularDistribuicaoPercentual(
-                                quantidadeClientesPorNivelRisco, totalClientesAvaliados));
+                    resumo.put("percentualClientesPorNivelRiscoSobreTotalAvaliado",
+                            calcularDistribuicaoPercentual(
+                                    quantidadeClientesPorNivelRisco, totalClientesAvaliados));
 
-                resumo.put("quantidadeOcorrenciasPorOportunidade",
-                        quantidadeOcorrenciasPorOportunidade);
+                    resumo.put("quantidadeOcorrenciasPorOportunidade",
+                            quantidadeOcorrenciasPorOportunidade);
 
-                resumo.put("interpretacaoOportunidades",
-                        "As contagens representam ocorrências de oportunidades, não clientes únicos.");
+                    resumo.put("interpretacaoOportunidades",
+                            "As contagens representam ocorrências de oportunidades, não clientes únicos.");
 
-                resumo.put("interpretacaoDistribuicoes",
-                        "As distribuições são independentes e não representam cruzamentos entre categorias.");
+                    resumo.put("interpretacaoDistribuicoes",
+                            "As distribuições são independentes e não representam cruzamentos entre categorias.");
 
-                return resumo;
-            }));
+                    return resumo;
+                }));
+            }
 
-            contexto.put("alertasFraude", consultar(() -> {
-                var alertas = fraudes.listarAlertas(referencia.minusDays(29), referencia);
+            if (acessoRiscos) {
+                contexto.put("alertasFraude", consultar(() -> {
+                    var alertas = fraudes.listarAlertas(referencia.minusDays(29), referencia);
 
-                Map<String, Object> resumo = new LinkedHashMap<>();
+                    Map<String, Object> resumo = new LinkedHashMap<>();
 
-                resumo.put("quantidadeAlertasRecuperados", alertas.size());
-                resumo.put("coberturaProcessamento", "Não verificada nesta consulta.");
+                    resumo.put("quantidadeAlertasRecuperados", alertas.size());
+                    resumo.put("coberturaProcessamento", "Não verificada nesta consulta.");
 
-                if (alertas.isEmpty()) {
-                    resumo.put("situacao", "Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.");
-                }
+                    if (alertas.isEmpty()) {
+                        resumo.put("situacao", "Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.");
+                    }
 
-                return resumo;
-            }));
+                    return resumo;
+                }));
 
-            contexto.put("prioridadePreventiva", consultar(() ->
-                    resumirPrioridades(prioridades.consultarPreventiva(referencia))));
+                contexto.put("prioridadePreventiva", consultar(() ->
+                        resumirPrioridades(prioridades.consultarPreventiva(referencia))));
+            }
 
-            contexto.put("prioridadeComercial", consultar(() ->
-                    resumirPrioridades(prioridades.consultarComercial(referencia))));
+            if (acessoNegocios) {
+                contexto.put("prioridadeComercial", consultar(() ->
+                        resumirPrioridades(prioridades.consultarComercial(referencia))));
+            }
         }
 
-        contexto.put("caracteristicasSegmentos",
-                segmentacao.consultarCaracteristicasSegmentos());
+        if (acessoNegocios) {
+            contexto.put("caracteristicasSegmentos",
+                    segmentacao.consultarCaracteristicasSegmentos());
+        }
 
         return contexto;
+    }
+
+    private PerfilAcesso perfilAtual() {
+        var autenticacao = SecurityContextHolder.getContext().getAuthentication();
+
+        if (autenticacao == null || !autenticacao.isAuthenticated()
+                || !(autenticacao.getPrincipal() instanceof Usuario usuario)
+                || usuario.getPerfil() == null) {
+            throw new AccessDeniedException("Acesso não autorizado.");
+        }
+
+        return usuario.getPerfil();
     }
 
     private BigDecimal calcularPercentual(long quantidade, long total) {

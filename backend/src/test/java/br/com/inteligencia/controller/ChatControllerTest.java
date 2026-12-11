@@ -2,13 +2,20 @@ package br.com.inteligencia.controller;
 
 import br.com.inteligencia.exception.ServicoIndisponivelException;
 import br.com.inteligencia.exception.TratadorDeErros;
+import br.com.inteligencia.model.PerfilAcesso;
+import br.com.inteligencia.model.Usuario;
 import br.com.inteligencia.service.AssistenteService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.LocalDate;
+import java.util.List;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -28,20 +35,27 @@ class ChatControllerTest {
 
     @BeforeEach
     void configurar() {
+        autenticar(1L, PerfilAcesso.ADMINISTRADOR);
+
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new ChatController(assistenteService))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new TratadorDeErros())
                 .build();
+    }
+
+    @AfterEach
+    void limparAutenticacao() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
     void retornaRespostaParaRequisicaoValida() throws Exception {
         when(assistenteService.conversar(
-                "conversa-1",
+                "1:ADMINISTRADOR:conversa-1",
                 "Analise a situação financeira.",
                 543L,
-                referencia))
-                .thenReturn("Resposta da assistente.");
+                referencia)).thenReturn("Resposta da assistente.");
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -58,7 +72,7 @@ class ChatControllerTest {
                         .value("Resposta da assistente."));
 
         verify(assistenteService).conversar(
-                "conversa-1",
+                "1:ADMINISTRADOR:conversa-1",
                 "Analise a situação financeira.",
                 543L,
                 referencia);
@@ -67,11 +81,10 @@ class ChatControllerTest {
     @Test
     void permiteMensagemSemClienteEDataDeReferencia() throws Exception {
         when(assistenteService.conversar(
-                "conversa-1",
+                "1:ADMINISTRADOR:conversa-1",
                 "Quais são os principais riscos?",
                 null,
-                null))
-                .thenReturn("Resposta da assistente.");
+                null)).thenReturn("Resposta da assistente.");
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,7 +99,7 @@ class ChatControllerTest {
                         .value("Resposta da assistente."));
 
         verify(assistenteService).conversar(
-                "conversa-1",
+                "1:ADMINISTRADOR:conversa-1",
                 "Quais são os principais riscos?",
                 null,
                 null);
@@ -229,12 +242,11 @@ class ChatControllerTest {
             throws Exception {
 
         when(assistenteService.conversar(
-                "conversa-1",
+                "1:ADMINISTRADOR:conversa-1",
                 "Analise a situação financeira.",
                 543L,
-                referencia))
-                .thenThrow(new ServicoIndisponivelException(
-                        "Não foi possível obter uma resposta da assistente."));
+                referencia)).thenThrow(new ServicoIndisponivelException(
+                "Não foi possível obter uma resposta da assistente."));
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -249,5 +261,114 @@ class ChatControllerTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message")
                         .value("Não foi possível obter uma resposta da assistente."));
+    }
+
+    @Test
+    void deveIsolarConversasDeUsuariosDiferentes() throws Exception {
+        String payload = """
+                {
+                  "conversaId": "conversa-1",
+                  "mensagem": "Analise a carteira."
+                }
+                """;
+
+        when(assistenteService.conversar(
+                "1:ADMINISTRADOR:conversa-1",
+                "Analise a carteira.",
+                null,
+                null)).thenReturn("Resposta do primeiro usuário.");
+
+        when(assistenteService.conversar(
+                "2:ADMINISTRADOR:conversa-1",
+                "Analise a carteira.",
+                null,
+                null)).thenReturn("Resposta do segundo usuário.");
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resposta")
+                        .value("Resposta do primeiro usuário."));
+
+        autenticar(2L, PerfilAcesso.ADMINISTRADOR);
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resposta")
+                        .value("Resposta do segundo usuário."));
+
+        verify(assistenteService).conversar(
+                "1:ADMINISTRADOR:conversa-1",
+                "Analise a carteira.",
+                null,
+                null);
+
+        verify(assistenteService).conversar(
+                "2:ADMINISTRADOR:conversa-1",
+                "Analise a carteira.",
+                null,
+                null);
+    }
+
+    @Test
+    void deveIsolarConversasQuandoPerfilForAlterado() throws Exception {
+        String payload = """
+                {
+                  "conversaId": "conversa-1",
+                  "mensagem": "Analise os riscos."
+                }
+                """;
+
+        when(assistenteService.conversar(
+                "1:ADMINISTRADOR:conversa-1",
+                "Analise os riscos.",
+                null,
+                null)).thenReturn("Resposta do administrador.");
+
+        when(assistenteService.conversar(
+                "1:ANALISTA_DE_RISCOS:conversa-1",
+                "Analise os riscos.",
+                null,
+                null)).thenReturn("Resposta do analista.");
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resposta")
+                        .value("Resposta do administrador."));
+
+        autenticar(1L, PerfilAcesso.ANALISTA_DE_RISCOS);
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resposta")
+                        .value("Resposta do analista."));
+
+        verify(assistenteService).conversar(
+                "1:ADMINISTRADOR:conversa-1",
+                "Analise os riscos.",
+                null,
+                null);
+
+        verify(assistenteService).conversar(
+                "1:ANALISTA_DE_RISCOS:conversa-1",
+                "Analise os riscos.",
+                null,
+                null);
+    }
+
+    private void autenticar(Long id, PerfilAcesso perfil) {
+        Usuario usuario = mock(Usuario.class);
+        when(usuario.getId()).thenReturn(id);
+        when(usuario.getPerfil()).thenReturn(perfil);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(usuario, null, List.of()));
     }
 }

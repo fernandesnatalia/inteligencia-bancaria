@@ -4,16 +4,27 @@ import br.com.inteligencia.dto.CarteiraSegmentacaoResponse;
 import br.com.inteligencia.dto.PriorizacaoResponse;
 import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.model.OrigemDados;
+import br.com.inteligencia.model.PerfilAcesso;
+import br.com.inteligencia.model.Usuario;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ContextoFinanceiroServiceTest {
@@ -51,24 +62,26 @@ class ContextoFinanceiroServiceTest {
 
     @BeforeEach
     void configurar() {
-        when(prioridades.consultarPreventiva(referencia))
-                .thenReturn(new PriorizacaoResponse(
+        autenticar(PerfilAcesso.ADMINISTRADOR);
+
+        when(prioridades.consultarPreventiva(referencia)).thenReturn(
+                new PriorizacaoResponse(
                         referencia,
                         30,
                         List.of(),
                         List.of(),
                         Map.of()));
 
-        when(prioridades.consultarComercial(referencia))
-                .thenReturn(new PriorizacaoResponse(
+        when(prioridades.consultarComercial(referencia)).thenReturn(
+                new PriorizacaoResponse(
                         referencia,
                         30,
                         List.of(),
                         List.of(),
                         Map.of()));
 
-        when(segmentacao.consultarCarteira(referencia))
-                .thenReturn(new CarteiraSegmentacaoResponse(
+        when(segmentacao.consultarCarteira(referencia)).thenReturn(
+                new CarteiraSegmentacaoResponse(
                         referencia,
                         90,
                         OrigemDados.PAGBANK,
@@ -76,6 +89,11 @@ class ContextoFinanceiroServiceTest {
                         0,
                         0,
                         Map.of()));
+    }
+
+    @AfterEach
+    void limparAutenticacao() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -103,8 +121,8 @@ class ContextoFinanceiroServiceTest {
     @Test
     void retornaInformacaoIndisponivelQuandoIndicadoresNaoEncontrados() {
         when(indicadores.consultar(
-                543L, referencia, 30, OrigemDados.PAGBANK))
-                .thenThrow(new NaoEncontradoException("Indicadores não encontrados."));
+                543L, referencia, 30, OrigemDados.PAGBANK)).thenThrow(
+                new NaoEncontradoException("Indicadores não encontrados."));
 
         var resultado = service.consultar(543L, referencia);
 
@@ -113,8 +131,8 @@ class ContextoFinanceiroServiceTest {
 
     @Test
     void calculaPercentuaisDosSegmentosSobreTotalProcessado() {
-        when(segmentacao.consultarCarteira(referencia))
-                .thenReturn(new CarteiraSegmentacaoResponse(
+        when(segmentacao.consultarCarteira(referencia)).thenReturn(
+                new CarteiraSegmentacaoResponse(
                         referencia,
                         90,
                         OrigemDados.PAGBANK,
@@ -151,8 +169,8 @@ class ContextoFinanceiroServiceTest {
 
     @Test
     void retornaPercentualIndefinidoQuandoNaoExistemClientesProcessados() {
-        when(segmentacao.consultarCarteira(referencia))
-                .thenReturn(new CarteiraSegmentacaoResponse(
+        when(segmentacao.consultarCarteira(referencia)).thenReturn(
+                new CarteiraSegmentacaoResponse(
                         referencia,
                         90,
                         OrigemDados.PAGBANK,
@@ -171,8 +189,7 @@ class ContextoFinanceiroServiceTest {
     @Test
     void naoInterpretaListaVaziaDeAlertasComoAusenciaDeFraude() {
         when(fraudes.listarAlertas(
-                referencia.minusDays(29), referencia))
-                .thenReturn(List.of());
+                referencia.minusDays(29), referencia)).thenReturn(List.of());
 
         var resultado = service.consultar(543L, referencia);
 
@@ -188,8 +205,8 @@ class ContextoFinanceiroServiceTest {
 
     @Test
     void retornaPercentuaisIndefinidosQuandoNaoExistemPrioridades() {
-        when(prioridades.consultarPreventiva(referencia))
-                .thenReturn(new PriorizacaoResponse(
+        when(prioridades.consultarPreventiva(referencia)).thenReturn(
+                new PriorizacaoResponse(
                         referencia,
                         30,
                         List.of(),
@@ -206,5 +223,114 @@ class ContextoFinanceiroServiceTest {
 
         assertNull(resumo.get("percentualDeterminadosSobreTotal"));
         assertNull(resumo.get("percentualIndeterminadosSobreTotal"));
+    }
+
+    @Test
+    void analistaDeRiscosNaoRecebeInformacoesComerciais() {
+        autenticar(PerfilAcesso.ANALISTA_DE_RISCOS);
+
+        var contexto = service.consultar(543L, referencia);
+
+        assertTrue(contexto.containsKey("indicadores"));
+        assertTrue(contexto.containsKey("previsao"));
+        assertTrue(contexto.containsKey("riscoFinanceiro"));
+        assertTrue(contexto.containsKey("alertasFraude"));
+        assertTrue(contexto.containsKey("prioridadePreventiva"));
+
+        assertFalse(contexto.containsKey("segmentacao"));
+        assertFalse(contexto.containsKey("oportunidades"));
+        assertFalse(contexto.containsKey("prioridadeComercial"));
+        assertFalse(contexto.containsKey("caracteristicasSegmentos"));
+
+        verifyNoInteractions(segmentacao, oportunidades);
+        verify(prioridades, never()).consultarComercial(referencia);
+    }
+
+    @Test
+    void analistaDeNegociosNaoRecebeInformacoesDeRisco() {
+        autenticar(PerfilAcesso.ANALISTA_DE_NEGOCIOS);
+
+        var contexto = service.consultar(543L, referencia);
+
+        assertTrue(contexto.containsKey("indicadores"));
+        assertTrue(contexto.containsKey("previsao"));
+        assertTrue(contexto.containsKey("segmentacao"));
+        assertTrue(contexto.containsKey("oportunidades"));
+        assertTrue(contexto.containsKey("prioridadeComercial"));
+
+        assertFalse(contexto.containsKey("riscoFinanceiro"));
+        assertFalse(contexto.containsKey("alertasFraude"));
+        assertFalse(contexto.containsKey("prioridadePreventiva"));
+
+        verifyNoInteractions(riscos, fraudes);
+        verify(prioridades, never()).consultarPreventiva(referencia);
+    }
+
+    @Test
+    void toolCallingRespeitaPermissoesDoAnalistaDeRiscos() {
+        autenticar(PerfilAcesso.ANALISTA_DE_RISCOS);
+
+        var contexto = service.consultarContextoCarteira("2026-11-30");
+
+        assertTrue(contexto.containsKey("alertasFraude"));
+        assertTrue(contexto.containsKey("prioridadePreventiva"));
+
+        assertFalse(contexto.containsKey("segmentacao"));
+        assertFalse(contexto.containsKey("avaliacoes"));
+        assertFalse(contexto.containsKey("prioridadeComercial"));
+        assertFalse(contexto.containsKey("indicadores"));
+
+        verifyNoInteractions(segmentacao, oportunidades, avaliacoes, indicadores);
+        verify(prioridades, never()).consultarComercial(referencia);
+    }
+
+    @Test
+    void toolCallingRespeitaPermissoesDoAnalistaDeNegocios() {
+        autenticar(PerfilAcesso.ANALISTA_DE_NEGOCIOS);
+
+        var contexto = service.consultarContextoCarteira("2026-11-30");
+
+        assertTrue(contexto.containsKey("segmentacao"));
+        assertTrue(contexto.containsKey("prioridadeComercial"));
+
+        assertFalse(contexto.containsKey("alertasFraude"));
+        assertFalse(contexto.containsKey("avaliacoes"));
+        assertFalse(contexto.containsKey("prioridadePreventiva"));
+        assertFalse(contexto.containsKey("indicadores"));
+
+        verifyNoInteractions(riscos, fraudes, avaliacoes, indicadores);
+        verify(prioridades, never()).consultarPreventiva(referencia);
+    }
+
+    @Test
+    void consultaSemAutenticacaoDeveSerBloqueada() {
+        SecurityContextHolder.clearContext();
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.consultar(543L, referencia));
+
+        verifyNoInteractions(
+                indicadores, fraudes, riscos, segmentacao, previsoes,
+                oportunidades, prioridades, avaliacoes);
+    }
+
+    @Test
+    void ferramentaSemAutenticacaoDeveSerBloqueada() {
+        SecurityContextHolder.clearContext();
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.consultarContextoCarteira("2026-11-30"));
+
+        verifyNoInteractions(
+                indicadores, fraudes, riscos, segmentacao, previsoes,
+                oportunidades, prioridades, avaliacoes);
+    }
+
+    private void autenticar(PerfilAcesso perfil) {
+        Usuario usuario = mock(Usuario.class);
+        when(usuario.getPerfil()).thenReturn(perfil);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(usuario, null, List.of()));
     }
 }

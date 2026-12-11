@@ -4,18 +4,12 @@ import br.com.inteligencia.config.ParametrosKriterion;
 import br.com.inteligencia.dto.OportunidadeResponse;
 import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.exception.RequisicaoInvalidaException;
-import br.com.inteligencia.model.CategoriaRisco;
-import br.com.inteligencia.model.Cliente;
-import br.com.inteligencia.model.IndicadorFinanceiro;
-import br.com.inteligencia.model.Oportunidade;
-import br.com.inteligencia.model.OrigemDados;
-import br.com.inteligencia.model.StatusCriterio;
-import br.com.inteligencia.model.StatusResultado;
-import br.com.inteligencia.model.TipoOportunidade;
+import br.com.inteligencia.model.*;
 import br.com.inteligencia.repository.AvaliacaoFinanceiraRepository;
 import br.com.inteligencia.repository.IndicadorFinanceiroRepository;
 import br.com.inteligencia.repository.OportunidadeRepository;
 import br.com.inteligencia.repository.PrevisaoFinanceiraRepository;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -186,6 +180,18 @@ public class IdentificacaoOportunidadeService {
 
         if (resultados.isEmpty()) {
             throw new NaoEncontradoException("Avaliações de oportunidades não encontradas.");
+        }
+
+        var autenticacao = SecurityContextHolder.getContext().getAuthentication();
+
+        if (autenticacao != null
+                && autenticacao.getPrincipal() instanceof Usuario usuario
+                && usuario.getPerfil() == PerfilAcesso.ANALISTA_DE_NEGOCIOS) {
+
+            return resultados.stream()
+                    .filter(oportunidade -> !TipoOportunidade.ACOMPANHAMENTO_PREVENTIVO
+                            .name().equals(oportunidade.categoria()))
+                    .toList();
         }
 
         return resultados;
