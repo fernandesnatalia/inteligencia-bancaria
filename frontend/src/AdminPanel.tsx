@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent } from 'react';
 import { api, type Historico, type Periodo, type Processamento } from './api';
 import { apiMessage } from './http';

@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.8.3"}
+{"root":["./src/adminpanel.tsx","./src/app.tsx","./src/strategicpanels.tsx","./src/api.ts","./src/http.ts","./src/main.tsx","./src/strategicapi.ts","./src/ui.tsx","./src/usequery.ts","./src/vite-env.d.ts"],"version":"5.8.3"}
