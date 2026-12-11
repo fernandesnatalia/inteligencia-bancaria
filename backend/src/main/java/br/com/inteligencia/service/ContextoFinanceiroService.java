@@ -31,7 +31,7 @@ public class ContextoFinanceiroService {
     private final IndicadorFinanceiroService indicadores;
     private final RiscoTransacionalService fraudes;
     private final AvaliacaoFinanceiraService riscos;
-    private final CustomerIntelligenceService segmentacao;
+    private final InteligenciaClienteService segmentacao;
     private final PrevisaoFinanceiraService previsoes;
     private final IdentificacaoOportunidadeService oportunidades;
     private final PriorizacaoEstrategicaService prioridades;
@@ -41,7 +41,7 @@ public class ContextoFinanceiroService {
             IndicadorFinanceiroService indicadores,
             RiscoTransacionalService fraudes,
             AvaliacaoFinanceiraService riscos,
-            CustomerIntelligenceService segmentacao,
+            InteligenciaClienteService segmentacao,
             PrevisaoFinanceiraService previsoes,
             IdentificacaoOportunidadeService oportunidades,
             PriorizacaoEstrategicaService prioridades,

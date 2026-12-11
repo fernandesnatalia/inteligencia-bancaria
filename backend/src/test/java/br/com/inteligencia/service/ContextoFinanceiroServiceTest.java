@@ -38,8 +38,8 @@ class ContextoFinanceiroServiceTest {
     private final AvaliacaoFinanceiraService riscos =
             mock(AvaliacaoFinanceiraService.class);
 
-    private final CustomerIntelligenceService segmentacao =
-            mock(CustomerIntelligenceService.class);
+    private final InteligenciaClienteService segmentacao =
+            mock(InteligenciaClienteService.class);
 
     private final PrevisaoFinanceiraService previsoes =
             mock(PrevisaoFinanceiraService.class);

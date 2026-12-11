@@ -99,9 +99,10 @@ public class SecurityConfig {
                                 PerfilAcesso.GESTOR_ESTRATEGICO))
                         .requestMatchers(HttpMethod.GET,
                                 "/api/clientes/*/segmentacao",
-                                "/api/customer-intelligence/clientes/*",
-                                "/api/customer-intelligence/segmentos",
-                                "/api/customer-intelligence/carteira",
+                                "/api/inteligencia-clientes/clientes/*",
+                                "/api/inteligencia-clientes/segmentos",
+                                "/api/inteligencia-clientes/carteira",
+                                "/api/segmentacao/analise-segmentos",
                                 "/api/clientes/*/oportunidades",
                                 "/api/prioridades/comercial")
                         .hasAnyAuthority(autoridades(
@@ -110,6 +111,7 @@ public class SecurityConfig {
                                 PerfilAcesso.GESTOR_ESTRATEGICO))
                         .requestMatchers(HttpMethod.GET,
                                 "/api/carteira/indicadores",
+                                "/api/carteira/analise-financeira",
                                 "/api/avaliacoes/clientes")
                         .hasAnyAuthority(autoridades(
                                 PerfilAcesso.ADMINISTRADOR,

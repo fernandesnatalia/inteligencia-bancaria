@@ -330,15 +330,15 @@ GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Consultar características dos segmentos - Status Code 200
-GET http://localhost:8080/api/customer-intelligence/segmentos
+GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
 Authorization: Bearer {{token}}
 
 ### Consultar caracterização financeira individual - Status Code 200
-GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-30
+GET http://localhost:8080/api/segmentacao/analise-segmentos/clientes/543?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Consultar distribuição dos segmentos na carteira - Status Code 200
-GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-30
+GET http://localhost:8080/api/segmentacao/analise-segmentos/carteira?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Processar oportunidades financeiras - Status Code 200
@@ -670,7 +670,7 @@ GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11
 Authorization: Bearer {{tokenRiscos}}
 
 ### Consultar segmentação como analista de riscos - Status Code 403
-GET http://localhost:8080/api/customer-intelligence/segmentos
+GET http://localhost:8080/api/segmentacao/segmentos
 Authorization: Bearer {{tokenRiscos}}
 
 ### Consultar dashboard como analista de riscos - Status Code 403
@@ -716,7 +716,7 @@ GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11
 Authorization: Bearer {{tokenNegocios}}
 
 ### Consultar segmentação como analista de negócios - Status Code 200
-GET http://localhost:8080/api/customer-intelligence/segmentos
+GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
 Authorization: Bearer {{tokenNegocios}}
 
 ### Consultar dashboard como analista de negócios - Status Code 403
@@ -749,7 +749,7 @@ GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11
 Authorization: Bearer {{tokenGestor}}
 
 ### Consultar segmentação como gestor estratégico - Status Code 200
-GET http://localhost:8080/api/customer-intelligence/segmentos
+GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
 Authorization: Bearer {{tokenGestor}}
 
 ### Consultar dashboard como gestor estratégico - Status Code 200

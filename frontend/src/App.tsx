@@ -5,15 +5,21 @@ import { AdminPanel } from './AdminPanel';
 import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import {
-  DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
+  ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
   Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
 } from './StrategicPanels';
 import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
-import { DistributionChart } from './components/charts/DistributionChart';
 import { KpiCard } from './components/analytics/KpiCard';
+import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
+import { DistributionChart } from './components/charts/DistributionChart';
+import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
+import { ComparisonChart } from './components/charts/ComparisonChart';
+import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
+import { ForecastDistributionChart } from './components/charts/ForecastDistributionChart';
+import { FinancialExposureChart } from './components/charts/FinancialExposureChart';
 
 type Tela = | 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'segmentacao' | 'previsoes' | 'oportunidades' | 'assistente' | 'admin';
 type Session = { perfil: Perfil; expiraEm: number | null };
@@ -482,11 +488,8 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
   const segmentation = useQuery(date ? strategicApi.segmentacaoCarteira : null, date);
   const preventive = useQuery(date ? strategicApi.prioridadePreventiva : null, date);
   const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date);
-  const alerts = useQuery(
-      date ? strategicApi.alertasFraude : null,
-      date ? inicioDoPeriodo(date, 30) : '',
-      date
-  );
+  const portfolioAnalysis = useQuery(date ? strategicApi.analiseCarteira : null, date);
+  const alerts = useQuery(date ? strategicApi.alertasFraude : null, date ? inicioDoPeriodo(date, 30) : '', date);
 
   const data = indicators.data;
 
@@ -521,13 +524,6 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
 
   const preventiveDistribution = distribution(preventive.data);
   const commercialDistribution = distribution(commercial.data);
-
-  const priorityColors = {
-    Alta: '#ef7885',
-    Média: '#e4bb59',
-    Baixa: '#dce35f',
-    Indeterminada: '#829398',
-  };
 
   const commercialColors = {
     Alta: '#dce35f',
@@ -578,7 +574,9 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
           {
             label: 'Saldo da carteira',
             value: money(data?.saldoConsolidado),
-            accent: 'lime',
+            accent: data?.saldoConsolidado == null
+                ? undefined
+                : data.saldoConsolidado < 0 ? 'danger' : 'lime',
           },
           {
             label: 'Entradas efetivas',
@@ -592,7 +590,9 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
             label: 'Resultado financeiro',
             value: money(data?.resultadoFinanceiro),
             note: 'Entradas menos saídas',
-            accent: 'gradient',
+            accent: data?.resultadoFinanceiro == null
+                ? undefined
+                : data.resultadoFinanceiro < 0 ? 'danger' : 'lime',
             onClick: () => onNavigate('analises'),
           },
         ]} />
@@ -641,11 +641,35 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
             },
           ]} />
 
-          <DistributionChart
-              values={preventiveDistribution}
-              colors={priorityColors}
-              height={350}
+          <ComparisonChart
+              values={distributionPercentages(preventiveDistribution)}
+              unit="percent"
+              color="#ef7885"
+              height={320}
           />
+
+          <div className="financial-analysis-summary">
+            <div>
+              <span>Prioridade alta</span>
+              <strong className="financial-negative">
+                {totalPreventive && preventiveDistribution
+                    ? percent(preventiveDistribution.Alta / totalPreventive * 100)
+                    : '—'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Cobertura da classificação</span>
+              <strong>
+                {totalPreventive && preventiveDistribution
+                    ? percent(
+                        (totalPreventive - preventiveDistribution.Indeterminada)
+                        / totalPreventive * 100
+                    )
+                    : '—'}
+              </strong>
+            </div>
+          </div>
 
           <p className="live-caption">
             Distribuição percentual sobre o total de clientes avaliados.
@@ -685,15 +709,41 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
           <DistributionChart
               values={commercialDistribution}
               colors={commercialColors}
-              height={350}
-          /><DistributionChart
-            values={segmentation.data ? {
-              ...segmentation.data.distribuicaoSegmentos,
-              'Sem segmentação': segmentation.data.clientesSemSegmentacao,
-            } : undefined}
-            colors={segmentationColors}
-            height={350}
-        />
+              height={300}
+          />
+
+          <div className="financial-analysis-summary">
+
+            <div>
+              <span>Prioridades determinadas</span>
+              <strong>
+                {totalCommercial && commercialDistribution
+                    ? percent(
+                        (totalCommercial - commercialDistribution.Indeterminada)
+                        / totalCommercial * 100
+                    )
+                    : '—'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Prioridades indeterminadas</span>
+              <strong className="financial-warning">
+                {totalCommercial && commercialDistribution
+                    ? percent(
+                        commercialDistribution.Indeterminada
+                        / totalCommercial * 100
+                    )
+                    : '—'}
+              </strong>
+            </div>
+
+          </div>
+
+          <p className="live-caption">
+            Prioridades indeterminadas indicam insuficiência de evidências
+            para concluir a classificação comercial.
+          </p>
 
           <p className="live-caption">
             Distribuição percentual sobre o total de clientes avaliados.
@@ -769,11 +819,19 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
 
           <ReferenceMetrics className="macro-metrics" items={[
             {
-              label: 'Alertas transacionais recuperados',
+              label: 'Alertas transacionais',
               value: formatCount(alerts.data?.length),
               accent: 'danger',
             },
+            {
+              label: 'Clientes com alertas',
+              value: formatCount(alerts.data
+                  ? new Set(alerts.data.map(item => item.clienteId)).size
+                  : undefined),
+            },
           ]} />
+
+          <FraudTimelineChart alerts={alerts.data ?? []} />
 
           <p className="live-caption">
             Os alertas representam suspeitas, não fraudes confirmadas.
@@ -791,24 +849,64 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
       <div className="reference-dashboard-panels">
 
         <Panel
-            title="Distribuição dos recursos financeiros"
+            title="Concentração de recursos por instituição"
             subtitle={recorte}
             className="reference-panel"
         >
+          <ComparisonChart
+              values={data?.distribuicaoRecursosInstituicao}
+              unit="percent"
+              color="#dce35f"
+              height={300}
+          />
 
+          <p className="live-caption">
+            Participação dos recursos financeiros por instituição
+            na abrangência selecionada.
+          </p>
         </Panel>
 
         <Panel
-            title="Distribuição das despesas"
+            title="Concentração das despesas"
             subtitle={recorte}
             className="reference-panel"
         >
-          <HorizontalBreakdown values={data?.distribuicaoDespesas} />
+          <ExpenseParetoChart values={data?.distribuicaoDespesas} />
         </Panel>
 
       </div>
 
     </DataState>
+
+    <Panel
+        title="Distribuição das previsões financeiras"
+        subtitle="Perspectivas da carteira · 30 dias · PagBank"
+        className="reference-panel"
+    >
+      <DataState
+          query={portfolioAnalysis}
+          empty="Nenhuma análise preditiva disponível."
+      >
+        {portfolioAnalysis.data &&
+            <ForecastDistributionChart data={portfolioAnalysis.data} />
+        }
+      </DataState>
+    </Panel>
+
+    <Panel
+        title="Exposição financeira da carteira"
+        subtitle="Comprometimento e resultado financeiro · 30 dias · PagBank"
+        className="reference-panel"
+    >
+      <DataState
+          query={portfolioAnalysis}
+          empty="Nenhuma análise de exposição disponível."
+      >
+        {portfolioAnalysis.data &&
+            <FinancialExposureChart data={portfolioAnalysis.data} />
+        }
+      </DataState>
+    </Panel>
 
     <button className="reference-button" onClick={onChat}>
       <Icon name="chat" size={17} />
@@ -866,16 +964,29 @@ function Analises({ filters, access, onClient, onNavigate }: {
         <HorizontalBreakdown values={data?.distribuicaoDespesas} />
       </Panel>
     </DataState>
+
+    <Panel
+        title="Evolução histórica financeira"
+        subtitle={
+            'Até seis referências mensais · Janelas de 30 dias · ' +
+            originLabel(access.dashboard ? origin : effectiveOrigin)
+        }
+        className="reference-panel"
+    >
+      <FinancialHistoryChart
+          date={date}
+          origin={access.dashboard ? origin : effectiveOrigin}
+          wallet={access.dashboard}
+          clientId={access.dashboard ? undefined : client?.id}
+      />
+    </Panel>
+
     <Panel title="Movimentações do cliente" subtitle={period + ' dias · ' + originLabel(effectiveOrigin)}
-      action={client && <button className="text-button" onClick={() => onClient(client)}>Abrir ficha</button>}>
-      <label className="filter-control"><Icon name="user" size={14} /><span>Cliente</span>
-        <select aria-label="Cliente" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
-          <option value={0}>{clients.loading ? 'Carregando clientes…' : 'Selecione um cliente'}</option>
-          {clients.data?.map((item) => <option key={item.id} value={item.id}>{clientIdentifier(item.idCliente)}</option>)}
-        </select>
-      </label>
-      {clients.error && <ApiNotice>{clients.error}</ApiNotice>}
+           action={client && <button className="text-button" onClick={() => onClient(client)}>Abrir ficha</button>}>
+      <ClientPicker clients={clients} cliente={client ?? null} onSelect={item => setSelected(item?.id ?? 0)}/>
+
       <DataState query={transactions} empty={client ? 'Selecione uma data com movimentações.' : 'Selecione um cliente.'}>
+
         <TransactionsTable transactions={transactions.data ?? []} origin={effectiveOrigin} />
       </DataState>
     </Panel>
@@ -887,13 +998,16 @@ function TransactionsTable({ transactions, origin }: { transactions: Transacao[]
     .sort((first, second) => second.dataHora.localeCompare(first.dataHora));
   if (!rows.length) return <p className="breakdown-empty">Nenhuma transação para este recorte.</p>;
   return <div className="table-scroll"><table>
+
     <thead><tr><th>Data</th><th>Movimentação</th><th>Categoria</th><th>Instituição</th><th className="align-right">Valor</th><th>Tipo</th></tr></thead>
+
     <tbody>{rows.slice(0, 12).map((item) => <tr key={item.id}>
       <td>{dateLabel(item.dataHora)}</td><td><span className="table-main">{item.tipoTransacao || 'Transação'}</span><small className="table-secondary">{item.modalidade || '—'}</small></td>
       <td>{item.categoria || '—'}</td><td>{institutions[item.instituicaoOrigem] ?? item.instituicaoOrigem}</td>
       <td className={'align-right ' + (item.direcao === 'ENTRADA' ? 'amount-positive' : '')}>{money(item.valor)}</td>
       <td>{item.transferenciaMesmoTitular ? 'Entre contas' : item.direcao === 'ENTRADA' ? 'Entrada' : 'Saída'}</td>
     </tr>)}</tbody>
+
   </table>{rows.length > 12 && <p className="live-caption">12 movimentações mais recentes de {formatCount(rows.length)} no recorte.</p>}</div>;
 }
 

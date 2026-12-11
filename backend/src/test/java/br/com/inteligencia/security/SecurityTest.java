@@ -233,7 +233,7 @@ class SecurityTest {
     @Test
     void segmentacaoRespeitaAMatrizDoCookbook() throws Exception {
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
-            mockMvc.perform(get("/api/customer-intelligence/segmentos")
+            mockMvc.perform(get("/api/segmentacao/segmentos")
                             .header("Authorization", "Bearer " + token(perfil)))
                     .andExpect(status().is(perfil == PerfilAcesso.ANALISTA_DE_RISCOS ? 403 : 200));
         }

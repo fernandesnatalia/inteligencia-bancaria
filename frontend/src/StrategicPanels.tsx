@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+﻿import { useState, type ReactNode } from 'react';
 import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
 import {
   strategicApi, type CategoriaRisco, type Oportunidade,
@@ -11,8 +11,13 @@ import { ComparisonChart } from './components/charts/ComparisonChart';
 import { DistributionChart } from './components/charts/DistributionChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
 import { FraudScoreChart } from './components/charts/FraudScoreChart';
+import { FraudHeatmapChart } from './components/charts/FraudHeatmapChart';
+import { RiskFactorsChart } from './components/charts/RiskFactorsChart';
 import { ChartPanel } from './components/analytics/ChartPanel';
 import { clientIdentifier } from './clientIdentifier';
+import { SegmentProfileChart } from './components/charts/SegmentProfileChart';
+import { OpportunityMatrixChart } from './components/charts/OpportunityMatrixChart';
+import { ForecastComparisonChart } from './components/charts/ForecastComparisonChart';
 
 const riskLabels: Record<CategoriaRisco, string> = {
   ALTO: 'Alto', MODERADO: 'Moderado', BAIXO: 'Baixo', INDETERMINADO: 'Indeterminado',
@@ -90,23 +95,202 @@ export function HorizontalBreakdown({
   />;
 }
 
-function ClientPicker({ clients, cliente, onSelect }: {
+export function ClientPicker({ clients, cliente, onSelect }: {
   clients: QueryResult<Cliente[]>;
   cliente: Cliente | null;
   onSelect: (cliente: Cliente | null) => void;
 }) {
-  const options = clients.data ?? [];
-  const available = cliente && !options.some((option) => option.id === cliente.id) ? [cliente, ...options] : options;
-  return <>
-    <label className="filter-control live-client-select">
-      <Icon name="user" size={15} /><span>Cliente</span>
-      <select aria-label="Cliente" value={cliente?.id ?? ''} onChange={(event) => onSelect(available.find((item) => item.id === Number(event.target.value)) ?? null)}>
-        <option value="">{clients.loading ? 'Carregando clientes…' : 'Selecione um cliente'}</option>
-        {available.map((option) => (<option key={option.id} value={option.id}>{clientIdentifier(option.idCliente)}</option>))}
-      </select>
-    </label>
-    {clients.error && <ApiNotice>{clients.error}</ApiNotice>}
-  </>;
+  const [search, setSearch] = useState('');
+  const [consent, setConsent] = useState('all');
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState(!cliente);
+
+  const pageSize = 6;
+
+  const filtered = (clients.data ?? [])
+      .filter(item =>
+              clientIdentifier(item.idCliente)
+                  .toUpperCase()
+                  .includes(search.trim().toUpperCase())
+              && (
+                  consent === 'all' ||
+                  item.openFinance === (consent === 'yes')
+              )
+      )
+      .sort((a, b) => a.idCliente - b.idCliente);
+
+  const pages = Math.max(
+      1,
+      Math.ceil(filtered.length / pageSize)
+  );
+
+  const currentPage = Math.min(page, pages - 1);
+
+  const visible = filtered.slice(
+      currentPage * pageSize,
+      (currentPage + 1) * pageSize
+  );
+
+  return <div className="client-explorer">
+
+    {cliente && <div className="client-explorer-selection">
+
+      <Icon name="user" size={26} />
+
+      <div>
+        <small>Cliente selecionado</small>
+
+        <strong>
+          {clientIdentifier(cliente.idCliente)}
+        </strong>
+
+        <span>
+          {cliente.openFinance
+              ? 'Open Finance consentido'
+              : 'Relacionamento PagBank'}
+        </span>
+      </div>
+
+      <button
+          type="button"
+          className="text-button"
+          onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? 'Recolher lista' : 'Trocar cliente'}
+      </button>
+
+      <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            onSelect(null);
+            setExpanded(true);
+          }}
+      >
+        Limpar
+      </button>
+
+    </div>}
+
+    {(expanded || !cliente) && <>
+
+      <div className="client-explorer-filters">
+
+        <label>
+          <span>Identificador do cliente</span>
+
+          <input
+              aria-label="Pesquisar cliente por ID"
+              placeholder="Ex.: CLI-00001185 ou 1185"
+              value={search}
+              onChange={event => {
+                setSearch(event.target.value);
+                setPage(0);
+              }}
+          />
+        </label>
+
+        <label>
+          <span>Consentimento Open Finance</span>
+
+          <select
+              value={consent}
+              onChange={event => {
+                setConsent(event.target.value);
+                setPage(0);
+              }}
+          >
+            <option value="all">Todos os clientes</option>
+            <option value="yes">Com consentimento</option>
+            <option value="no">Sem consentimento</option>
+          </select>
+        </label>
+
+      </div>
+
+      <DataState
+          query={clients}
+          empty="Nenhum cliente disponível."
+      >
+
+        <p className="live-caption">
+          {formatCount(filtered.length)} de {
+          formatCount(clients.data?.length)
+        } clientes encontrados
+        </p>
+
+        <div className="client-explorer-list">
+
+          {visible.map(item => <button
+              type="button"
+              key={item.id}
+              className={
+                  'client-explorer-option' +
+                  (cliente?.id === item.id ? ' selected' : '')
+              }
+              onClick={() => {
+                onSelect(item);
+                setExpanded(false);
+              }}
+          >
+            <Icon name="user" size={22} />
+
+            <div>
+              <strong>
+                {clientIdentifier(item.idCliente)}
+              </strong>
+
+              <small>
+                {item.openFinance
+                    ? 'Open Finance consentido'
+                    : 'Sem consentimento'}
+              </small>
+            </div>
+
+            <Icon
+                name={cliente?.id === item.id ? 'check' : 'arrow'}
+                size={17}
+            />
+          </button>)}
+
+          {!filtered.length &&
+              <p className="breakdown-empty">
+                Nenhum cliente corresponde aos filtros.
+              </p>}
+
+        </div>
+
+        {pages > 1 && <div className="client-explorer-pagination">
+
+          <button
+              type="button"
+              className="text-button"
+              disabled={currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
+          >
+            Anterior
+          </button>
+
+          <span>
+            Página {currentPage + 1} de {pages}
+          </span>
+
+          <button
+              type="button"
+              className="text-button"
+              disabled={currentPage + 1 >= pages}
+              onClick={() => setPage(currentPage + 1)}
+          >
+            Próxima
+          </button>
+
+        </div>}
+
+      </DataState>
+
+    </>}
+
+  </div>;
 }
 
 type ClientSelection = {
@@ -240,11 +424,19 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
     >
 
       <ChartPanel
-          title="Distribuição temporal dos alertas"
-          subtitle="Alertas por data da transação"
-          description="Permite identificar concentrações temporais de transações sinalizadas pelo modelo."
+          title="Evolução temporal dos alertas"
+          subtitle="Distribuição diária das transações sinalizadas"
+          description="Identifica dias com maior concentração de alertas transacionais."
       >
         <FraudTimelineChart alerts={alerts.data ?? []} />
+      </ChartPanel>
+
+      <ChartPanel
+          title="Mapa de concentração temporal"
+          subtitle="Dia da semana × faixa horária"
+          description="Identifica padrões temporais na distribuição dos alertas recuperados."
+      >
+        <FraudHeatmapChart alerts={alerts.data ?? []} />
       </ChartPanel>
 
       <div className="analytics-grid">
@@ -295,6 +487,21 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
           footnote="Data de referência selecionada"
       />
     </div>
+
+    <ChartPanel
+        title="Incidência dos fatores de risco"
+        subtitle="Distribuição das evidências preventivas por critério"
+        description="Identifica os fatores financeiros mais incidentes e a cobertura informacional de cada critério."
+    >
+      <DataState
+          query={preventive}
+          empty="Nenhuma avaliação preventiva disponível."
+      >
+        {preventive.data &&
+            <RiskFactorsChart data={preventive.data} />
+        }
+      </DataState>
+    </ChartPanel>
 
     <Panel
         title="Priorização do acompanhamento preventivo"
@@ -432,6 +639,14 @@ export function Forecasts({ date, cliente, onSelect, onClient, onChat }: ClientS
   const clients = useQuery(api.clientes);
   const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date);
 
+  const observed = useQuery(
+      date && cliente ? api.indicadoresCliente : null,
+      cliente?.id ?? 0,
+      date,
+      30,
+      'PAGBANK'
+  );
+
   return <div className="live-page">
 
     <Panel
@@ -486,6 +701,26 @@ export function Forecasts({ date, cliente, onSelect, onClient, onChat }: ClientS
       }
     </DataState>
 
+    {cliente && <Panel
+        title="Resultado observado × resultado previsto"
+        subtitle="Comparação financeira · PagBank · 30 dias"
+    >
+      <DataState
+          query={observed}
+          empty="Resultado financeiro observado indisponível."
+      >
+        <DataState
+            query={forecast}
+            empty="Previsão financeira indisponível."
+        >
+          <ForecastComparisonChart
+              observed={observed.data?.resultadoFinanceiro}
+              predicted={forecast.data?.resultadoFinanceiroPrevisto}
+          />
+        </DataState>
+      </DataState>
+    </Panel>}
+
     {cliente &&
         <div className="live-actions">
 
@@ -530,6 +765,7 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
   const clients = useQuery(api.clientes);
   const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date);
   const opportunities = useQuery(date && cliente ? strategicApi.oportunidades : null, cliente?.id ?? 0, date);
+  const profiles = useQuery(date ? strategicApi.analiseSegmentos : null, date);
 
   const clientsById = new Map(clients.data?.map(item => [item.id, item]));
 
@@ -552,6 +788,20 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
       : undefined;
 
   return <div className="live-page">
+
+    <Panel
+        title="Potencial comercial por segmento"
+        subtitle="Comportamento financeiro × oportunidades estratégicas"
+    >
+      <DataState
+          query={profiles}
+          empty="Cruzamento comercial indisponível."
+      >
+        {profiles.data &&
+            <OpportunityMatrixChart data={profiles.data} />
+        }
+      </DataState>
+    </Panel>
 
     <div className="metric-grid three-metrics">
 
@@ -711,114 +961,201 @@ export function MovementComparison({
 
   const resultado = entradas - saidas;
 
-  return <BaseChart
-      height={360}
-      option={{
-        aria: {
-          enabled: true,
-        },
+  const comprometimento = entradas > 0
+      ? saidas / entradas * 100
+      : null;
 
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: {
-            type: 'shadow',
-          },
-          backgroundColor: '#1b2223',
-          borderColor: '#394443',
-          textStyle: {
-            color: chartColors.text,
-          },
-          valueFormatter: value => money(Number(value)),
-        },
+  const margem = entradas > 0
+      ? resultado / entradas * 100
+      : null;
 
-        grid: {
-          top: 35,
-          bottom: 30,
-          left: 20,
-          right: 25,
-          containLabel: true,
-        },
+  const movements = [
+    {
+      name: 'Entradas',
+      start: 0,
+      end: entradas,
+      value: entradas,
+      color: chartColors.lime,
+    },
+    {
+      name: 'Saídas',
+      start: entradas,
+      end: resultado,
+      value: -saidas,
+      color: chartColors.mint,
+    },
+    {
+      name: 'Resultado',
+      start: 0,
+      end: resultado,
+      value: resultado,
+      color: resultado < 0
+          ? chartColors.danger
+          : chartColors.lime,
+    },
+  ];
 
-        xAxis: {
-          type: 'category',
-          data: [
-            'Entradas',
-            'Saídas',
-            'Resultado financeiro',
-          ],
-          axisLabel: {
-            color: chartColors.text,
-            fontSize: 14,
-            interval: 0,
-            overflow: 'break',
-            width: 110,
+  return <>
+
+    <BaseChart
+        height={400}
+        option={{
+          aria: {
+            enabled: true,
           },
-          axisLine: {
-            lineStyle: {
-              color: chartColors.grid,
+
+          tooltip: {
+            trigger: 'item',
+            formatter: params => {
+              const item = Array.isArray(params)
+                  ? params[0]
+                  : params;
+
+              const movement = movements[item.dataIndex];
+
+              return movement
+                  ? movement.name + '<br/>' + money(movement.value)
+                  : '';
             },
           },
-        },
 
-        yAxis: {
-          type: 'value',
-          axisLabel: {
-            color: chartColors.muted,
-            fontSize: 12,
-            formatter: value => money(Number(value), true),
+          grid: {
+            top: 55,
+            bottom: 45,
+            left: 25,
+            right: 30,
+            containLabel: true,
           },
-          splitLine: {
-            lineStyle: {
-              color: chartColors.grid,
-              type: 'dashed',
-            },
-          },
-        },
 
-        series: [
-          {
-            type: 'bar',
-            barMaxWidth: 85,
-
-            data: [
-              {
-                value: entradas,
-                itemStyle: {
-                  color: chartColors.lime,
-                },
-              },
-              {
-                value: saidas,
-                itemStyle: {
-                  color: chartColors.mint,
-                },
-              },
-              {
-                value: resultado,
-                itemStyle: {
-                  color: resultado >= 0
-                      ? chartColors.lime
-                      : chartColors.danger,
-                },
-              },
-            ],
-
-            itemStyle: {
-              borderRadius: [5, 5, 0, 0],
-            },
-
-            label: {
-              show: true,
-              position: 'outside',
+          xAxis: {
+            type: 'category',
+            data: movements.map(item => item.name),
+            axisLabel: {
               color: chartColors.text,
-              fontSize: 14,
-              fontWeight: 600,
-              formatter: params => money(Number(params.value), true),
+              fontSize: 16,
+              interval: 0,
+              margin: 16,
             },
           },
-        ],
-      }}
-  />;
+
+          yAxis: {
+            type: 'value',
+            axisLabel: {
+              color: chartColors.muted,
+              fontSize: 13,
+              formatter: value => money(Number(value), true),
+            },
+            splitLine: {
+              lineStyle: {
+                color: chartColors.grid,
+                type: 'dashed',
+              },
+            },
+          },
+
+          series: [{
+            type: 'custom',
+
+            encode: {
+              x: 0,
+              y: [1, 2],
+            },
+
+            data: movements.map((item, index) => [
+              index,
+              item.start,
+              item.end,
+            ]),
+
+            renderItem: (_params, chart) => {
+              const index = Number(chart.value(0));
+              const movement = movements[index];
+
+              const start = chart.coord([
+                index,
+                movement.start,
+              ]);
+
+              const end = chart.coord([
+                index,
+                movement.end,
+              ]);
+
+              const width = Math.min(
+                  chart.size
+                      ? Number(
+                      (chart.size([1, 0]) as number[])[0]
+                  ) * 0.48
+                      : 100,
+                  150
+              );
+
+              const top = Math.min(start[1], end[1]);
+              const bottom = Math.max(start[1], end[1]);
+
+              return {
+                type: 'group',
+                children: [
+                  {
+                    type: 'rect',
+                    shape: {
+                      x: start[0] - width / 2,
+                      y: top,
+                      width,
+                      height: Math.max(bottom - top, 2),
+                      r: 4,
+                    },
+                    style: {
+                      fill: movement.color,
+                    },
+                  },
+                  {
+                    type: 'text',
+                    style: {
+                      x: start[0],
+                      y: top - 14,
+                      text: money(movement.value),
+                      fill: chartColors.text,
+                      fontSize: 15,
+                      fontWeight: 600,
+                      align: 'center',
+                      verticalAlign: 'bottom',
+                    },
+                  },
+                ],
+              };
+            },
+          }],
+        }}
+    />
+
+    <div className="financial-analysis-summary">
+
+      <div>
+        <span>Saídas em relação às entradas</span>
+        <strong className={
+          comprometimento != null && comprometimento > 100
+              ? 'financial-negative'
+              : ''
+        }>
+          {percent(comprometimento)}
+        </strong>
+      </div>
+
+      <div>
+        <span>Margem financeira</span>
+        <strong className={
+          margem != null && margem < 0
+              ? 'financial-negative'
+              : 'financial-positive'
+        }>
+          {percent(margem)}
+        </strong>
+      </div>
+
+    </div>
+
+  </>;
 }
 
 export function StrategicHeading({ screen }: {
@@ -859,6 +1196,7 @@ export function Segmentation({ date, cliente, onSelect, onClient }: ClientSelect
   const clients = useQuery(api.clientes);
   const segmentation = useQuery(date ? strategicApi.segmentacaoCarteira : null, date);
   const individual = useQuery(date && cliente ? strategicApi.segmentacao : null, cliente?.id ?? 0, date);
+  const profiles = useQuery(date ? strategicApi.analiseSegmentos : null, date);
 
   const data = segmentation.data;
 
@@ -917,6 +1255,20 @@ export function Segmentation({ date, cliente, onSelect, onClient }: ClientSelect
         />
 
       </div>
+
+      <Panel
+          title="Caracterização financeira dos segmentos"
+          subtitle="Comparação multidimensional · 90 dias · PagBank"
+      >
+        <DataState
+            query={profiles}
+            empty="Perfis financeiros indisponíveis."
+        >
+          {profiles.data &&
+              <SegmentProfileChart data={profiles.data} />
+          }
+        </DataState>
+      </Panel>
 
       <Panel
           title="Composição comportamental da carteira"

@@ -95,7 +95,65 @@ async function verificar<T>(resultado: Promise<T>, rota: string, valido: (dados:
   return dados;
 }
 
+export interface SegmentMetric {
+  media: number | null;
+  observacoes: number;
+}
+
+export interface OpportunityCriterion {
+  confirmados: number;
+  naoConfirmados: number;
+  indeterminados: number;
+  indisponiveis: number;
+}
+
+export interface SegmentProfile {
+  segmento: string;
+  clientes: number;
+  indicadores: Record<string, SegmentMetric>;
+  oportunidades: Record<string, OpportunityCriterion>;
+}
+
+export interface SegmentAnalysis {
+  dataReferencia: string;
+  periodoSegmentacao: number;
+  periodoOportunidades: number;
+  segmentos: SegmentProfile[];
+}
+
+export interface PortfolioExposure {
+  clienteId: number;
+  comprometimento: number | null;
+  resultadoFinanceiro: number | null;
+}
+
+export interface PortfolioForecast {
+  clienteId: number;
+  resultadoPrevisto: number;
+}
+
+export interface PortfolioAnalysis {
+  dataReferencia: string;
+  periodoDias: number;
+  horizonteDias: number;
+  origemDados: OrigemDados;
+  registrosIndicadores: number;
+  registrosPrevisoes: number;
+  exposicoes: PortfolioExposure[];
+  previsoes: PortfolioForecast[];
+}
+
 export const strategicApi = {
+  analiseCarteira: (dataReferencia: string) =>
+      get<PortfolioAnalysis>(
+          '/carteira/analise-financeira',
+          { dataReferencia }
+      ),
+  analiseSegmentos: (dataReferencia: string) =>
+      get<SegmentAnalysis>(
+          '/segmentacao/analise-segmentos',
+          { dataReferencia }
+      ),
   segmentacao: (id: number, dataReferencia: string) => {
     const parametros = { dataReferencia, periodoDias: '90', origemDados: 'PAGBANK' };
     return verificar(
@@ -104,7 +162,7 @@ export const strategicApi = {
     );
   },
   segmentacaoCarteira: (dataReferencia: string) =>
-    get<SegmentacaoCarteira>('/customer-intelligence/carteira', { dataReferencia }),
+    get<SegmentacaoCarteira>('/segmentacao/carteira', { dataReferencia }),
   avaliacoes: (dataReferencia: string) => get<AvaliacaoEstrategica[]>('/avaliacoes/clientes', { dataReferencia }),
   alertasFraude: (inicio: string, fim: string) => verificar(
     cookbookGet<AlertaFraude[]>('/riscos', { inicio, fim }, '/riscos/transacionais'),
