@@ -2,28 +2,35 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, authenticationRequired, initialReferenceDate, inicioDoPeriodo, perfilDoToken } from './api';
 import type { Cliente, OrigemDados, Perfil, Periodo, Transacao } from './api';
 import { AdminPanel } from './AdminPanel';
+import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import {
   DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
-  Opportunities, ResultStatus, RiskResult, Risks, StrategicHeading, dateLabel, formatCount, originLabel,
+  Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
 } from './StrategicPanels';
 import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
+import { DistributionChart } from './components/charts/DistributionChart';
+import { KpiCard } from './components/analytics/KpiCard';
 
-type Tela = 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'previsoes' | 'oportunidades' | 'euboulia' | 'admin';
+type Tela = | 'dashboard' | 'analises' | 'clientes' | 'inteligencia' | 'riscos' | 'segmentacao' | 'previsoes' | 'oportunidades' | 'assistente' | 'admin';
 type Session = { perfil: Perfil; expiraEm: number | null };
 type Recorte = { date: string; period: Periodo; origin: OrigemDados };
 type FiltersProps = Recorte & { setDate: (date: string) => void; setPeriod: (period: Periodo) => void; setOrigin: (origin: OrigemDados) => void };
 type Permissions = { admin: boolean; dashboard: boolean; risk: boolean; business: boolean };
 
-const nav: { id: Tela; label: string; icon: IconName }[] = [
-  { id: 'dashboard', label: 'Início', icon: 'home' },
-  { id: 'analises', label: 'Análises financeiras', icon: 'trend' },
-  { id: 'clientes', label: 'Clientes', icon: 'user' },
-  { id: 'euboulia', label: 'Agente bancário', icon: 'chat' },
-  { id: 'admin', label: 'Painel Admin', icon: 'settings' },
+const nav: { group: string; id: Tela; label: string; icon: IconName }[] = [
+  { group: 'VISÃO ESTRATÉGICA', id: 'dashboard', label: 'Panorama executivo', icon: 'home' },
+  { group: 'VISÃO ESTRATÉGICA', id: 'analises', label: 'Desempenho financeiro', icon: 'trend' },
+  { group: 'INTELIGÊNCIA PREVENTIVA', id: 'riscos', label: 'Riscos e fraudes', icon: 'shield' },
+  { group: 'INTELIGÊNCIA COMERCIAL', id: 'segmentacao', label: 'Segmentação comportamental', icon: 'users' },
+  { group: 'INTELIGÊNCIA COMERCIAL', id: 'oportunidades', label: 'Potencial comercial', icon: 'trend' },
+  { group: 'INTELIGÊNCIA PREDITIVA', id: 'previsoes', label: 'Perspectivas financeiras', icon: 'trend' },
+  { group: 'EXPLORAÇÃO ANALÍTICA', id: 'clientes', label: 'Base de clientes', icon: 'user' },
+  { group: 'EXPLORAÇÃO ANALÍTICA', id: 'assistente', label: 'Assistente', icon: 'chat' },
+  { group: 'ADMINISTRAÇÃO', id: 'admin', label: 'Administração', icon: 'settings' },
 ];
 
 function permissions(perfil: Perfil): Permissions {
@@ -130,74 +137,206 @@ function App() {
 }
 
 function Workspace({ access, onLogout }: { access: Permissions; onLogout: () => void }) {
-  const [screen, setScreen] = useState<Tela>(access.dashboard ? 'dashboard' : 'clientes');
+  const [screen, setScreen] = useState<Tela>(
+      access.dashboard ? 'dashboard' : access.risk ? 'riscos' : 'oportunidades'
+  );
+
   const [chatClient, setChatClient] = useState<Cliente | null>(null);
   const [selectedClient, setSelectedClient] = useState<Cliente | null>(null);
   const [date, setDate] = useState(initialReferenceDate);
   const [period, setPeriod] = useState<Periodo>(30);
   const [origin, setOrigin] = useState<OrigemDados>('PAGBANK');
+
   const filters = { date, setDate, period, setPeriod, origin, setOrigin };
   const mainArea = useRef<HTMLElement>(null);
-  useEffect(() => { mainArea.current?.scrollTo(0, 0); }, [screen]);
+
+  useEffect(() => {
+    mainArea.current?.scrollTo(0, 0);
+  }, [screen]);
 
   function goToClient(client: Cliente) {
     setSelectedClient(client);
     setScreen('inteligencia');
   }
+
   function openChat(client: Cliente | null = null) {
     if (client) setSelectedClient(client);
     setChatClient(client);
-    setScreen('euboulia');
+    setScreen('assistente');
   }
 
-  const strategic = screen === 'riscos' || screen === 'previsoes' || screen === 'oportunidades';
-  const selection = { date, cliente: selectedClient, onSelect: setSelectedClient, onClient: goToClient };
-  const visibleNav = nav.filter(({ id }) => (id !== 'dashboard' || access.dashboard) && (id !== 'admin' || access.admin));
+  const strategic = screen === 'riscos' || screen === 'segmentacao' || screen === 'previsoes' || screen === 'oportunidades';
+
+  const selection = { date, cliente: selectedClient, onSelect: setSelectedClient, onClient: goToClient, };
+
+  const visibleNav = nav.filter(({ id }) =>
+      (id !== 'dashboard' || access.dashboard) &&
+      (id !== 'admin' || access.admin) &&
+      (id !== 'riscos' || access.risk) &&
+      (id !== 'segmentacao' || access.business) &&
+      (id !== 'oportunidades' || access.business)
+  );
+
+  const groups = [...new Set(visibleNav.map(item => item.group))];
 
   return <div className="app-shell reference-shell">
+
     <aside className="sidebar reference-sidebar">
-      <div className="sidebar-top"><Brand /></div>
+
+      <div className="sidebar-top">
+        <Brand />
+      </div>
+
       <nav className="side-nav" aria-label="Navegação principal">
-        {visibleNav.map(({ id, label, icon }) => {
-          const active = screen === id || (id === 'clientes' && screen === 'inteligencia') || (id === 'analises' && strategic);
-          return <button type="button" key={id} className={'nav-item ' + (active ? 'active' : '')}
-            aria-label={label} aria-current={active ? 'page' : undefined} onClick={() => id === 'euboulia' ? openChat() : setScreen(id)}>
-            <Icon name={icon} size={17} /><span>{label}</span>
-          </button>;
-        })}
-        <button className="nav-item" type="button" onClick={onLogout}><Icon name="logout" size={17} /><span>Sair</span></button>
+
+        {groups.map(group => (
+            <div className="nav-group" key={group}>
+
+              <div className="nav-label">{group}</div>
+
+              {visibleNav.filter(item => item.group === group).map(({ id, label, icon }) => {
+                const active = screen === id ||
+                    (id === 'clientes' && screen === 'inteligencia');
+
+                return <button
+                    type="button"
+                    key={id}
+                    className={'nav-item ' + (active ? 'active' : '')}
+                    aria-label={label}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => {
+                      if (id === 'assistente') {
+                        openChat();
+                      } else {
+                        setSelectedClient(null);
+                        setScreen(id);
+                      }
+                    }}
+                >
+                  <Icon name={icon} size={17} />
+                  <span>{label}</span>
+                </button>;
+              })}
+
+            </div>
+        ))}
+
+        <button className="nav-item" type="button" onClick={onLogout}>
+          <Icon name="logout" size={17} />
+          <span>Sair</span>
+        </button>
+
       </nav>
-      <div className="reference-sidebar-footer"><span>Uma tecnologia</span><PagBankLogo /></div>
+
+      <div className="reference-sidebar-footer">
+        <span>Uma tecnologia</span>
+        <PagBankLogo />
+      </div>
+
     </aside>
+
     <main className="main-area" ref={mainArea} tabIndex={0}>
+
       <div className={'content-area reference-content' + (screen === 'clientes' ? ' clients-content' : '')}>
-        <div className="integration-context">Base sintética · Open Finance simulado{!authenticationRequired && ' · Acesso de demonstração'}</div>
-        {screen === 'dashboard' && access.dashboard && <ReferenceDashboard filters={filters} onChat={() => openChat()} onNavigate={setScreen} />}
-        {screen === 'analises' && <Analises filters={filters} access={access} onClient={goToClient} onNavigate={setScreen} />}
+
+        <div className="integration-context">
+          Base sintética · Open Finance simulado
+          {!authenticationRequired && ' · Acesso de demonstração'}
+        </div>
+
+        {screen === 'dashboard' && access.dashboard &&
+            <ReferenceDashboard
+                filters={filters}
+                onChat={() => openChat()}
+                onNavigate={setScreen}
+            />
+        }
+
+        {screen === 'analises' &&
+            <Analises
+                filters={filters}
+                access={access}
+                onClient={goToClient}
+                onNavigate={setScreen}
+            />
+        }
+
         {screen === 'admin' && access.admin && <>
-          <ReferenceHeading icon="settings">Painel Admin</ReferenceHeading>
-          <AdminPanel date={date} period={period} onProcess={(value, days) => { setDate(value); if (days) setPeriod(days); }} />
+          <ReferenceHeading icon="settings">Administração</ReferenceHeading>
+
+          <AdminPanel
+              date={date}
+              period={period}
+              onProcess={(value, days) => {
+                setDate(value);
+                if (days) setPeriod(days);
+              }}
+          />
         </>}
-        {screen === 'clientes' && <Clientes onClient={goToClient} />}
-        {screen === 'inteligencia' && selectedClient && <Inteligencia key={selectedClient.id} cliente={selectedClient} filters={filters}
-          access={access} onBack={() => setScreen('clientes')} onChat={openChat} onUpdated={(updated) =>
-            setSelectedClient((current) => current?.id === updated.id ? updated : current)} />}
+
+        {screen === 'clientes' &&
+            <Clientes onClient={goToClient} />
+        }
+
+        {screen === 'inteligencia' && selectedClient &&
+            <Inteligencia
+                key={selectedClient.id}
+                cliente={selectedClient}
+                filters={filters}
+                access={access}
+                onBack={() => setScreen('clientes')}
+                onChat={openChat}
+                onUpdated={(updated) =>
+                    setSelectedClient(current =>
+                        current?.id === updated.id ? updated : current)}
+            />
+        }
+
         {strategic && <>
           <StrategicHeading screen={screen} />
-          <div className="integration-toolbar"><ReferenceDate date={date} setDate={setDate} />
-            <button type="button" className="text-button" onClick={() => setScreen('analises')}>Voltar às análises financeiras</button>
+
+          <div className="integration-toolbar">
+            <ReferenceDate date={date} setDate={setDate} />
           </div>
         </>}
-        {screen === 'riscos' && access.risk && <Risks {...selection} />}
-        {screen === 'previsoes' && <Forecasts {...selection} onChat={openChat} />}
-        {screen === 'oportunidades' && access.business && <Opportunities {...selection} />}
-        {screen === 'euboulia' && <>
-          <div className="integration-toolbar"><ReferenceDate date={date} setDate={setDate} /></div>
-          <Euboulia key={[(chatClient?.id ?? 'carteira'), date].join(':')} cliente={chatClient} date={date}
-            onBack={() => chatClient ? goToClient(chatClient) : setScreen('clientes')} />
+
+        {screen === 'riscos' && access.risk &&
+            <Risks {...selection} />
+        }
+
+        {screen === 'segmentacao' && access.business &&
+            <Segmentation {...selection} />
+        }
+
+        {screen === 'previsoes' &&
+            <Forecasts {...selection} onChat={openChat} />
+        }
+
+        {screen === 'oportunidades' && access.business &&
+            <Opportunities {...selection} />
+        }
+
+        {screen === 'assistente' && <>
+
+          <div className="integration-toolbar">
+            <ReferenceDate date={date} setDate={setDate} />
+          </div>
+
+          <Assistente
+              key={[(chatClient?.id ?? 'carteira'), date].join(':')}
+              cliente={chatClient}
+              date={date}
+              onBack={() => chatClient
+                  ? goToClient(chatClient)
+                  : setScreen(access.dashboard ? 'dashboard' : access.risk ? 'riscos' : 'oportunidades')}
+          />
+
         </>}
+
       </div>
+
     </main>
+
   </div>;
 }
 
@@ -207,32 +346,104 @@ function ReferenceDate({ date, setDate }: Pick<FiltersProps, 'date' | 'setDate'>
   </label>;
 }
 
-function Filters({ date, setDate, period, setPeriod, origin, setOrigin, allowConsolidated = true }: FiltersProps & { allowConsolidated?: boolean }) {
+function Filters({
+                   date,
+                   setDate,
+                   period,
+                   setPeriod,
+                   origin,
+                   setOrigin,
+                   allowConsolidated = true,
+                 }: FiltersProps & { allowConsolidated?: boolean }) {
+
   return <div className="filters">
+
     <ReferenceDate date={date} setDate={setDate} />
-    <label className="filter-control"><Icon name="filter" size={15} /><span>Período</span>
-      <select aria-label="Período" value={period} onChange={(event) => setPeriod(Number(event.target.value) as Periodo)}>
-        {[30, 90, 180].map((days) => <option key={days} value={days}>{days} dias</option>)}
+
+    <label className="filter-control">
+
+      <Icon name="filter" size={15} />
+      <span>Período de análise</span>
+
+      <select
+          aria-label="Período de análise"
+          value={period}
+          onChange={event => setPeriod(Number(event.target.value) as Periodo)}
+      >
+        {[30, 90, 180].map(days =>
+            <option key={days} value={days}>{days} dias</option>
+        )}
       </select>
+
     </label>
-    <label className="filter-control"><Icon name="bank" size={15} /><span>Origem</span>
-      <select aria-label="Origem" value={origin} onChange={(event) => setOrigin(event.target.value as OrigemDados)}>
-        <option value="PAGBANK">PagBank</option>
-        <option value="CONSOLIDADA" disabled={!allowConsolidated}>Consolidada</option>
+
+    <label className="filter-control">
+
+      <Icon name="bank" size={15} />
+      <span>Abrangência financeira</span>
+
+      <select
+          aria-label="Abrangência financeira"
+          value={origin}
+          onChange={event => setOrigin(event.target.value as OrigemDados)}
+      >
+        <option value="PAGBANK">
+          Relacionamento PagBank
+        </option>
+
+        <option value="CONSOLIDADA" disabled={!allowConsolidated}>
+          Visão integrada — Open Finance
+        </option>
       </select>
+
     </label>
+
   </div>;
 }
 
 type ReferenceMetric = { label: string; value: string; note?: string; accent?: 'lime' | 'danger' | 'gradient'; onClick?: () => void };
 
-function ReferenceMetrics({ items, className }: { items: ReferenceMetric[]; className: string }) {
-  return <div className={'reference-metrics ' + className}>{items.map(({ label, value, note, accent, onClick }) => {
-    const Tag = onClick ? 'button' : 'div';
-    return <Tag key={label} className={'reference-metric ' + (accent ?? '')} onClick={onClick}>
-      <span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}
-    </Tag>;
-  })}</div>;
+function ReferenceMetrics({
+                            items,
+                            className,
+                          }: {
+  items: ReferenceMetric[];
+  className: string;
+}) {
+  return <div className={'analytics-kpi-grid ' + className}>
+
+    {items.map((item) => {
+      const accent =
+          item.accent === 'danger'
+              ? 'danger'
+              : item.accent === 'lime'
+                  ? 'lime'
+                  : item.accent === 'gradient'
+                      ? 'mint'
+                      : 'neutral';
+
+      const card = <KpiCard
+          label={item.label}
+          value={item.value}
+          description={item.note}
+          accent={accent}
+      />;
+
+      return item.onClick
+          ? <button
+              key={item.label}
+              type="button"
+              className="analytics-kpi-button"
+              onClick={item.onClick}
+          >
+            {card}
+          </button>
+          : <div key={item.label}>
+            {card}
+          </div>;
+    })}
+
+  </div>;
 }
 
 const institutions: Record<string, string> = { PAGBANK: 'PagBank', BANCO2: 'Banco 2', BANCO3: 'Banco 3', BANCO4: 'Banco 4' };
@@ -260,51 +471,350 @@ function ResourceShares({ values }: { values?: Record<string, number> | null }) 
   </div>;
 }
 
-function ReferenceDashboard({ filters, onChat, onNavigate }: { filters: FiltersProps; onChat: () => void; onNavigate: (tela: Tela) => void }) {
+function ReferenceDashboard({ filters, onChat, onNavigate }: {
+  filters: FiltersProps;
+  onChat: () => void;
+  onNavigate: (tela: Tela) => void;
+}) {
   const { date, period, origin } = filters;
+
   const indicators = useQuery(date ? api.carteira : null, date, period, origin);
   const segmentation = useQuery(date ? strategicApi.segmentacaoCarteira : null, date);
   const preventive = useQuery(date ? strategicApi.prioridadePreventiva : null, date);
   const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date);
-  const alerts = useQuery(date ? strategicApi.alertasFraude : null, date ? inicioDoPeriodo(date, 30) : '', date);
-  const errors = new Set([preventive, commercial, alerts].filter((query) => !query.notFound && query.error).map((query) => query.error));
-  const recorte = period + ' dias · ' + originLabel(origin);
-  const high = preventive.data?.determinados.filter((item) => item.prioridade === 'ALTA').length;
-  const highCommercial = commercial.data?.determinados.filter((item) => item.prioridade === 'ALTA').length;
+  const alerts = useQuery(
+      date ? strategicApi.alertasFraude : null,
+      date ? inicioDoPeriodo(date, 30) : '',
+      date
+  );
+
+  const data = indicators.data;
+
+  const recorte = period + ' dias · ' +
+      (origin === 'PAGBANK' ? 'Relacionamento PagBank' : 'Visão integrada — Open Finance');
+
+  function distribution(result: typeof preventive.data) {
+    if (!result) return undefined;
+
+    return {
+      Alta: result.determinados.filter(item => item.prioridade === 'ALTA').length,
+      Média: result.determinados.filter(item => item.prioridade === 'MEDIA').length,
+      Baixa: result.determinados.filter(item => item.prioridade === 'BAIXA').length,
+      Indeterminada: result.indeterminados.length,
+    };
+  }
+
+  function distributionPercentages(values?: Record<string, number>) {
+    if (!values) return undefined;
+
+    const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+
+    if (!total) return undefined;
+
+    return Object.fromEntries(
+        Object.entries(values).map(([label, value]) => [
+          label + ' (' + formatCount(value) + ')',
+          value / total * 100,
+        ])
+    );
+  }
+
+  const preventiveDistribution = distribution(preventive.data);
+  const commercialDistribution = distribution(commercial.data);
+
+  const priorityColors = {
+    Alta: '#ef7885',
+    Média: '#e4bb59',
+    Baixa: '#dce35f',
+    Indeterminada: '#829398',
+  };
+
+  const commercialColors = {
+    Alta: '#dce35f',
+    Média: '#65bfc2',
+    Baixa: '#e4bb59',
+    Indeterminada: '#829398',
+  };
+
+  const segmentationColors = {
+    'Baixa movimentação financeira': '#65bfc2',
+    'Alta atividade transacional': '#dce35f',
+    'Pressão financeira elevada': '#e4bb59',
+    'Sem segmentação': '#829398',
+  };
+
+  const totalPreventive = preventive.data
+      ? preventive.data.determinados.length + preventive.data.indeterminados.length
+      : undefined;
+
+  const totalCommercial = commercial.data
+      ? commercial.data.determinados.length + commercial.data.indeterminados.length
+      : undefined;
 
   return <div className="reference-page">
-    <ReferenceHeading icon="home">Início</ReferenceHeading>
+
+    <ReferenceHeading icon="home">Panorama executivo</ReferenceHeading>
+
+    <p className="live-caption">
+      Desempenho financeiro, exposição a riscos e potencial comercial da carteira.
+    </p>
+
     <Filters {...filters} />
-    {Array.from(errors).map((error) => <ApiNotice key={error}>{error}</ApiNotice>)}
-    <ReferenceMetrics className="reference-overview" items={[
-      { label: 'Clientes nos indicadores', value: formatCount(indicators.data?.clientesProcessados), note: recorte, onClick: () => onNavigate('clientes') },
-      { label: 'Saldo da carteira', value: money(indicators.data?.saldoConsolidado, true), note: recorte, accent: 'lime', onClick: () => onNavigate('analises') },
-      { label: 'Prioridade preventiva alta', value: formatCount(high), note: 'Fila preventiva', accent: 'danger', onClick: () => onNavigate('riscos') },
-      { label: 'Prioridade comercial alta', value: formatCount(highCommercial), note: 'Fila comercial', onClick: () => onNavigate('oportunidades') },
-      { label: 'Transações suspeitas', value: formatCount(alerts.data?.length), note: '30 dias · PagBank', accent: 'danger', onClick: () => onNavigate('riscos') },
-    ]} />
-    <section className="reference-banner">
-      <div><h2>Decisões melhores<br /> começam com uma<br /> visão mais clara.</h2>
-        <p>Converse com o agente bancário sobre indicadores, riscos e oportunidades da carteira.</p></div>
-      <button className="reference-button dark" onClick={onChat}><Icon name="chat" size={15} />Explore seu agente bancário</button>
-    </section>
-    <DataState query={indicators} empty="Sem indicadores para o recorte. Selecione a data em que os dados foram processados.">
-      <div className="reference-dashboard-panels">
-        <Panel title="Recursos por instituição" subtitle={recorte} className="reference-panel">
-          <ResourceShares values={indicators.data?.distribuicaoRecursosInstituicao} />
-          {origin === 'CONSOLIDADA' && <p className="live-caption">A visão consolidada da carteira considera clientes com consentimento.</p>}
-        </Panel>
-        <Panel title="Distribuição das despesas" subtitle={recorte} className="reference-panel">
-          <HorizontalBreakdown values={indicators.data?.distribuicaoDespesas} />
-        </Panel>
-      </div>
-    </DataState>
-    <Panel title="Segmentação da carteira" subtitle="90 dias · PagBank">
-      <DataState query={segmentation} empty="Nenhuma segmentação processada para esta data.">
-        <HorizontalBreakdown values={segmentation.data?.distribuicaoSegmentos} unit="count" />
-        <p className="live-caption">{formatCount(segmentation.data?.clientesSegmentados)} segmentados · {formatCount(segmentation.data?.clientesSemSegmentacao)} sem segmento</p>
+
+    <Panel
+        title="Desempenho financeiro da carteira"
+        subtitle={recorte}
+        className="reference-panel"
+    >
+
+      <DataState query={indicators} empty="Sem indicadores disponíveis para este recorte.">
+
+        <ReferenceMetrics className="macro-metrics" items={[
+          {
+            label: 'Clientes processados',
+            value: formatCount(data?.clientesProcessados),
+            onClick: () => onNavigate('clientes'),
+          },
+          {
+            label: 'Saldo da carteira',
+            value: money(data?.saldoConsolidado),
+            accent: 'lime',
+          },
+          {
+            label: 'Entradas efetivas',
+            value: money(data?.entradas),
+          },
+          {
+            label: 'Saídas efetivas',
+            value: money(data?.saidas),
+          },
+          {
+            label: 'Resultado financeiro',
+            value: money(data?.resultadoFinanceiro),
+            note: 'Entradas menos saídas',
+            accent: 'gradient',
+            onClick: () => onNavigate('analises'),
+          },
+        ]} />
+
+        <MovementComparison
+            entradas={data?.entradas}
+            saidas={data?.saidas}
+        />
+
+        {origin === 'CONSOLIDADA' &&
+            <p className="live-caption">
+              A visão integrada da carteira considera clientes com consentimento Open Finance.
+            </p>
+        }
+
       </DataState>
+
     </Panel>
+
+    <div className="reference-dashboard-panels">
+
+      <Panel
+          title="Inteligência preventiva"
+          subtitle="30 dias · Relacionamento PagBank"
+          className="reference-panel"
+          action={<button className="text-button" onClick={() => onNavigate('riscos')}>
+            Explorar riscos <Icon name="arrow" size={15} />
+          </button>}
+      >
+
+        <DataState query={preventive} empty="Sem priorização preventiva disponível.">
+
+          <ReferenceMetrics className="macro-metrics" items={[
+            {
+              label: 'Clientes avaliados',
+              value: formatCount(totalPreventive),
+            },
+            {
+              label: 'Prioridade alta',
+              value: formatCount(preventiveDistribution?.Alta),
+              accent: 'danger',
+            },
+            {
+              label: 'Prioridade indeterminada',
+              value: formatCount(preventiveDistribution?.Indeterminada),
+            },
+          ]} />
+
+          <DistributionChart
+              values={preventiveDistribution}
+              colors={priorityColors}
+              height={350}
+          />
+
+          <p className="live-caption">
+            Distribuição percentual sobre o total de clientes avaliados.
+          </p>
+
+        </DataState>
+
+      </Panel>
+
+      <Panel
+          title="Inteligência comercial"
+          subtitle="30 dias · Relacionamento PagBank"
+          className="reference-panel"
+          action={<button className="text-button" onClick={() => onNavigate('oportunidades')}>
+            Explorar oportunidades <Icon name="arrow" size={15} />
+          </button>}
+      >
+
+        <DataState query={commercial} empty="Sem priorização comercial disponível.">
+
+          <ReferenceMetrics className="macro-metrics" items={[
+            {
+              label: 'Clientes avaliados',
+              value: formatCount(totalCommercial),
+            },
+            {
+              label: 'Prioridade alta',
+              value: formatCount(commercialDistribution?.Alta),
+              accent: 'lime',
+            },
+            {
+              label: 'Prioridade indeterminada',
+              value: formatCount(commercialDistribution?.Indeterminada),
+            },
+          ]} />
+
+          <DistributionChart
+              values={commercialDistribution}
+              colors={commercialColors}
+              height={350}
+          /><DistributionChart
+            values={segmentation.data ? {
+              ...segmentation.data.distribuicaoSegmentos,
+              'Sem segmentação': segmentation.data.clientesSemSegmentacao,
+            } : undefined}
+            colors={segmentationColors}
+            height={350}
+        />
+
+          <p className="live-caption">
+            Distribuição percentual sobre o total de clientes avaliados.
+          </p>
+
+        </DataState>
+
+      </Panel>
+
+    </div>
+
+    <div className="reference-dashboard-panels">
+
+      <Panel
+          title="Perfil comportamental da carteira"
+          subtitle="90 dias · Relacionamento PagBank"
+          className="reference-panel"
+          action={
+            <button
+                className="text-button"
+                onClick={() => onNavigate('segmentacao')}
+            >
+              Explorar segmentos <Icon name="arrow" size={15} />
+            </button>
+          }
+      >
+
+        <DataState query={segmentation} empty="Sem segmentação disponível.">
+
+          <ReferenceMetrics className="macro-metrics" items={[
+            {
+              label: 'Clientes processados',
+              value: formatCount(segmentation.data?.totalClientesProcessados),
+            },
+            {
+              label: 'Clientes segmentados',
+              value: formatCount(segmentation.data?.clientesSegmentados),
+              accent: 'lime',
+            },
+            {
+              label: 'Sem segmentação',
+              value: formatCount(segmentation.data?.clientesSemSegmentacao),
+            },
+          ]} />
+
+          <DistributionChart
+              values={segmentation.data ? {
+                ...segmentation.data.distribuicaoSegmentos,
+                'Sem segmentação': segmentation.data.clientesSemSegmentacao,
+              } : undefined}
+              colors={segmentationColors}
+              height={350}
+          />
+
+          <p className="live-caption">
+            Distribuição comportamental dos clientes processados.
+          </p>
+
+        </DataState>
+
+      </Panel>
+
+      <Panel
+          title="Monitoramento de fraudes"
+          subtitle="30 dias · Relacionamento PagBank"
+          className="reference-panel"
+          action={<button className="text-button" onClick={() => onNavigate('riscos')}>
+            Explorar alertas <Icon name="arrow" size={15} />
+          </button>}
+      >
+
+        <DataState query={alerts} empty="Sem resultados disponíveis.">
+
+          <ReferenceMetrics className="macro-metrics" items={[
+            {
+              label: 'Alertas transacionais recuperados',
+              value: formatCount(alerts.data?.length),
+              accent: 'danger',
+            },
+          ]} />
+
+          <p className="live-caption">
+            Os alertas representam suspeitas, não fraudes confirmadas.
+            A ausência de alertas não comprova a ausência de transações suspeitas.
+          </p>
+
+        </DataState>
+
+      </Panel>
+
+    </div>
+
+    <DataState query={indicators} empty="Sem distribuições disponíveis.">
+
+      <div className="reference-dashboard-panels">
+
+        <Panel
+            title="Distribuição dos recursos financeiros"
+            subtitle={recorte}
+            className="reference-panel"
+        >
+
+        </Panel>
+
+        <Panel
+            title="Distribuição das despesas"
+            subtitle={recorte}
+            className="reference-panel"
+        >
+          <HorizontalBreakdown values={data?.distribuicaoDespesas} />
+        </Panel>
+
+      </div>
+
+    </DataState>
+
+    <button className="reference-button" onClick={onChat}>
+      <Icon name="chat" size={17} />
+      Converse com o assistente inteligente
+    </button>
+
   </div>;
 }
 
@@ -323,8 +833,20 @@ function Analises({ filters, access, onClient, onNavigate }: {
   const data = indicators.data;
 
   return <div className="reference-page reference-analysis">
-    <ReferenceHeading icon="trend">Análises financeiras</ReferenceHeading>
-    <Filters {...filters} />
+    <ReferenceHeading icon="trend">
+      Desempenho financeiro
+    </ReferenceHeading>
+    <p className="live-caption">
+      {access.dashboard
+          ? 'Análise da movimentação, dos recursos e do desempenho financeiro da carteira.'
+          : 'Consulta dos indicadores financeiros individuais dos clientes.'}
+    </p>
+
+    <Filters
+        {...filters}
+        origin={access.dashboard ? origin : effectiveOrigin}
+        allowConsolidated={access.dashboard || client?.openFinance === true}
+    />
     <div className="integration-toolbar">
       {access.risk && <button className="text-button" onClick={() => onNavigate('riscos')}>Riscos e fraudes <Icon name="arrow" size={15} /></button>}
       <button className="text-button" onClick={() => onNavigate('previsoes')}>Previsões financeiras <Icon name="arrow" size={15} /></button>
@@ -349,7 +871,7 @@ function Analises({ filters, access, onClient, onNavigate }: {
       <label className="filter-control"><Icon name="user" size={14} /><span>Cliente</span>
         <select aria-label="Cliente" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
           <option value={0}>{clients.loading ? 'Carregando clientes…' : 'Selecione um cliente'}</option>
-          {clients.data?.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
+          {clients.data?.map((item) => <option key={item.id} value={item.id}>{clientIdentifier(item.idCliente)}</option>)}
         </select>
       </label>
       {clients.error && <ApiNotice>{clients.error}</ApiNotice>}
@@ -375,44 +897,156 @@ function TransactionsTable({ transactions, origin }: { transactions: Transacao[]
   </table>{rows.length > 12 && <p className="live-caption">12 movimentações mais recentes de {formatCount(rows.length)} no recorte.</p>}</div>;
 }
 
-function initials(name: string) {
-  return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
-}
-
 function Clientes({ onClient }: { onClient: (cliente: Cliente) => void }) {
   const clients = useQuery(api.clientes);
   const [query, setQuery] = useState('');
   const [consent, setConsent] = useState('all');
+
   const filtered = useMemo(() => (clients.data ?? []).filter((client) =>
-    (client.nome + ' ' + client.idCliente).toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'))
-    && (consent === 'all' || client.openFinance === (consent === 'yes'))), [clients.data, query, consent]);
+      clientIdentifier(client.idCliente).toUpperCase().includes(query.trim().toUpperCase())
+      && (consent === 'all' || client.openFinance === (consent === 'yes'))), [clients.data, query, consent]);
+
   return <>
-    <PageHeading eyebrow="BASE DE CLIENTES" title="Clientes" description="Pesquise perfis bancários e abra uma visão individual da carteira."
-      right={<div className="page-stat"><strong>{formatCount(clients.data?.length)}</strong><span>clientes na base</span></div>} />
+    <PageHeading
+        eyebrow="BASE DE CLIENTES"
+        title="Base de clientes"
+        description="Consulte os perfis bancários por identificador e acesse os resultados financeiros individuais."
+        right={<div className="page-stat">
+          <strong>{formatCount(clients.data?.length)}</strong>
+          <span>clientes na base</span>
+        </div>}
+    />
+
     <div className="clients-summary">
-      <div><span className="summary-dot dot-mint" /><div><strong>{formatCount(clients.data?.filter((item) => item.openFinance).length)}</strong><small>Open Finance ativo</small></div></div>
-      <div><span className="summary-dot dot-lime" /><div><strong>{formatCount(clients.data?.filter((item) => item.possuiInvestimentos).length)}</strong><small>Possuem investimentos</small></div></div>
-    </div>
-    <Panel className="clients-panel" title="Carteira de clientes" action={<span className="panel-period">{formatCount(filtered.length)} resultados</span>}>
-      <div className="list-toolbar">
-        <label className="search-box"><Icon name="search" size={16} /><input aria-label="Pesquisar clientes" value={query}
-          onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome ou identificador" /></label>
-        <label className="filter-control compact-filter"><Icon name="filter" size={15} /><select aria-label="Filtrar por consentimento" value={consent}
-          onChange={(event) => setConsent(event.target.value)}><option value="all">Todos os consentimentos</option>
-          <option value="yes">Open Finance ativo</option><option value="no">Sem Open Finance</option></select></label>
+
+      <div>
+        <span className="summary-dot dot-mint" />
+        <div>
+          <strong>{formatCount(clients.data?.filter((item) => item.openFinance).length)}</strong>
+          <small>Open Finance ativo</small>
+        </div>
       </div>
+
+      <div>
+        <span className="summary-dot dot-lime" />
+        <div>
+          <strong>{formatCount(clients.data?.filter((item) => item.possuiInvestimentos).length)}</strong>
+          <small>Possuem investimentos</small>
+        </div>
+      </div>
+
+    </div>
+
+    <Panel
+        className="clients-panel"
+        title="Carteira de clientes"
+        action={<span className="panel-period">
+        {formatCount(filtered.length)} resultados
+      </span>}
+    >
+
+      <div className="list-toolbar">
+
+        <label className="search-box">
+          <Icon name="search" size={16} />
+          <input
+              aria-label="Pesquisar clientes"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por identificador"
+          />
+        </label>
+
+        <label className="filter-control compact-filter">
+          <Icon name="filter" size={15} />
+          <select
+              aria-label="Filtrar por consentimento"
+              value={consent}
+              onChange={(event) => setConsent(event.target.value)}
+          >
+            <option value="all">Todos os consentimentos</option>
+            <option value="yes">Open Finance ativo</option>
+            <option value="no">Sem Open Finance</option>
+          </select>
+        </label>
+
+      </div>
+
       <DataState query={clients} empty="Nenhum cliente carregado.">
-        {filtered.length === 0 ? <EmptyState title="Nenhum cliente encontrado" detail="Ajuste os filtros ou verifique se a base foi importada." />
-          : <div className="table-scroll"><table><thead><tr><th>Cliente</th><th>Identificador</th><th>Perfil</th><th>Open Finance</th><th>Investimentos</th><th /></tr></thead>
-            <tbody>{filtered.map((client, index) => <tr key={client.id}>
-              <td><span className={'client-avatar small avatar-' + index % 4}>{initials(client.nome)}</span><span className="table-main">{client.nome}</span></td>
-              <td>#{client.idCliente}</td><td>{client.idade == null ? '—' : client.idade + ' anos'}</td>
-              <td><StatusPill tone={client.openFinance ? 'good' : 'neutral'}>{client.openFinance ? 'Consentido' : 'Não consentido'}</StatusPill></td>
-              <td>{client.possuiInvestimentos == null ? '—' : client.possuiInvestimentos ? 'Sim' : 'Não'}</td>
-              <td><button className="row-open" onClick={() => onClient(client)} aria-label={'Abrir ' + client.nome}><Icon name="arrow" size={15} /></button></td>
-            </tr>)}</tbody></table></div>}
+
+        {filtered.length === 0
+            ? <EmptyState
+                title="Nenhum cliente encontrado"
+                detail="Ajuste os filtros ou verifique se a base foi importada."
+            />
+            : <div className="table-scroll">
+
+              <table>
+
+                <thead>
+                <tr>
+                  <th>Identificador do cliente</th>
+                  <th>Idade</th>
+                  <th>Open Finance</th>
+                  <th>Investimentos</th>
+                  <th />
+                </tr>
+                </thead>
+
+                <tbody>
+
+                {filtered.map((client) => (
+                    <tr key={client.id}>
+
+                      <td>
+                        <span className="client-avatar small">
+                          <Icon name="user" size={16} />
+                        </span>
+
+                        <span className="table-main client-identifier">
+                          {clientIdentifier(client.idCliente)}
+                        </span>
+                      </td>
+
+                      <td>
+                        {client.idade == null ? '—' : client.idade + ' anos'}
+                      </td>
+
+                      <td>
+                        <StatusPill tone={client.openFinance ? 'good' : 'neutral'}>
+                          {client.openFinance ? 'Consentido' : 'Não consentido'}
+                        </StatusPill>
+                      </td>
+
+                      <td>
+                        {client.possuiInvestimentos == null
+                            ? '—'
+                            : client.possuiInvestimentos ? 'Sim' : 'Não'}
+                      </td>
+
+                      <td>
+                        <button
+                            className="row-open"
+                            onClick={() => onClient(client)}
+                            aria-label={'Abrir ' + clientIdentifier(client.idCliente)}
+                        >
+                          <Icon name="arrow" size={15} />
+                        </button>
+                      </td>
+
+                    </tr>
+                ))}
+
+                </tbody>
+
+              </table>
+
+            </div>}
+
       </DataState>
+
     </Panel>
+
   </>;
 }
 
@@ -463,12 +1097,19 @@ function Inteligencia({ cliente, filters, access, onBack, onChat, onUpdated }: {
   return <>
     <PageHeading eyebrow="PERFIL FINANCEIRO" title="Inteligência do cliente" description="Histórico, consentimento e indicadores em contexto individual."
       right={<><button className="button button-secondary" onClick={onBack}><Icon name="users" size={15} /> Lista de clientes</button>
-        {detail && <button className="button button-primary" onClick={() => onChat(detail)}><Icon name="chat" size={15} /> Conversar com o agente</button>}</>} />
+        {detail && <button className="button button-primary" onClick={() => onChat(detail)}><Icon name="chat" size={15} /> Conversar com o assistente virtual</button>}</>} />
     <DataState query={cadastro} empty="Cadastro do cliente não encontrado.">
       {detail && <div className="live-page">
-        <div className="customer-profile"><div className="customer-avatar">{initials(detail.nome)}</div>
-          <div className="customer-main"><div><h2>{detail.nome}</h2><StatusPill tone={consent ? 'good' : 'neutral'}>{consent ? 'Open Finance consentido' : 'Somente PagBank'}</StatusPill></div>
-            <p>Cliente #{detail.idCliente}{detail.idade != null && ' · ' + detail.idade + ' anos'} · {formatCount(displayAccounts?.length)} contas no recorte</p></div>
+        <div className="customer-profile"><div className="customer-avatar">
+          <Icon name="user" size={28} />
+        </div>
+          <div className="customer-main"><div><h2 className="client-identifier">
+            {clientIdentifier(detail.idCliente)}
+          </h2><StatusPill tone={consent ? 'good' : 'neutral'}>{consent ? 'Open Finance consentido' : 'Somente PagBank'}</StatusPill></div>
+            <p>
+              {detail.idade != null && detail.idade + ' anos · '}
+              {formatCount(displayAccounts?.length)} contas no recorte
+            </p></div>
           <div className="customer-investment"><span className="eyebrow">INVESTIMENTOS</span>
             <strong>{detail.possuiInvestimentos == null ? 'Não informado' : detail.possuiInvestimentos ? 'Possui' : 'Não possui'}</strong></div>
         </div>
@@ -543,9 +1184,10 @@ const clientQuestions = [
   'Quais evidências sustentam a avaliação deste cliente?',
 ];
 
-function Euboulia({ cliente, date, onBack }: { cliente: Cliente | null; date: string; onBack: () => void }) {
-  const greeting = cliente ? 'Posso ajudar a interpretar os resultados de ' + cliente.nome + '.'
-    : 'Olá, sou seu agente bancário virtual. Faça uma pergunta sobre os resultados da carteira.';
+function Assistente({ cliente, date, onBack }: { cliente: Cliente | null; date: string; onBack: () => void }) {
+  const greeting = cliente ? 'Posso ajudar a interpretar os resultados financeiros do cliente ' +
+      clientIdentifier(cliente.idCliente) + '.'
+    : 'Olá, sou seu assistente virtual. Faça uma pergunta sobre os resultados da carteira.';
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<{ author: 'assistant' | 'user'; text: string }[]>([]);
   const [conversationId, setConversationId] = useState(() => crypto.randomUUID());
@@ -562,25 +1204,25 @@ function Euboulia({ cliente, date, onBack }: { cliente: Cliente | null; date: st
     setError('');
     try {
       const { resposta } = await api.conversar(conversationId, question, date, cliente?.id);
-      if (typeof resposta !== 'string' || !resposta.trim()) throw new Error('O agente retornou uma resposta vazia.');
+      if (typeof resposta !== 'string' || !resposta.trim()) throw new Error('O assistente retornou uma resposta vazia.');
       setMessages((current) => [...current, { author: 'user', text: question }, { author: 'assistant', text: resposta }]);
       setInput('');
     } catch (reason) {
       setError(reason instanceof ApiError && reason.status === 404
-        ? 'O agente bancário não está disponível nesta versão da API. A mensagem foi preservada.' : apiMessage(reason));
+        ? 'O assistente virtual não está disponível nesta versão da API. A mensagem foi preservada.' : apiMessage(reason));
     } finally {
       setSending(false);
     }
   }
 
   return <>
-    <PageHeading eyebrow="COPILOTO ANALÍTICO" title="Converse com seus dados"
+    <PageHeading eyebrow="ASSISTENTE CONVERSACIONAL" title="Converse com seus dados"
       description="Interprete indicadores e avaliações do recorte PagBank."
       right={cliente && <button className="button button-secondary" onClick={onBack}>Voltar à ficha</button>} />
     <section className="chat-panel">
       <div className="chat-top">
         <div className="chat-assistant-mark"><Icon name="spark" size={20} /></div>
-        <div><b>Agente bancário virtual</b><small>{cliente ? cliente.nome + ' · Cliente #' + cliente.idCliente : 'Consulta geral'} · {dateLabel(date)}</small></div>
+        <div><b>Assistente virtual</b><small>{cliente ? clientIdentifier(cliente.idCliente) : 'Consulta geral'} · {dateLabel(date)}</small></div>
         <button className="text-button" disabled={sending} onClick={() => {
           setConversationId(crypto.randomUUID()); setMessages([]); setInput(''); setError('');
         }}>Nova conversa</button>
@@ -589,16 +1231,16 @@ function Euboulia({ cliente, date, onBack }: { cliente: Cliente | null; date: st
         {[{ author: 'assistant', text: greeting }, ...messages].map((message, index) =>
           <div className={'chat-message message-' + message.author} key={index}>
             <div className="chat-message-avatar">{message.author === 'assistant' ? <Icon name="spark" size={15} /> : <Icon name="user" size={15} />}</div>
-            <div className="chat-bubble"><div className="chat-author">{message.author === 'assistant' ? 'Agente' : 'Você'}</div><p>{message.text}</p></div>
+            <div className="chat-bubble"><div className="chat-author">{message.author === 'assistant' ? 'Assistente' : 'Você'}</div><p>{message.text}</p></div>
           </div>)}
-        {sending && <p role="status" className="live-caption">Consultando o agente…</p>}
+        {sending && <p role="status" className="live-caption">Consultando o assistente…</p>}
       </div>
       {cliente && <div className="chat-suggestions"><span>Perguntas sugeridas</span>
         {clientQuestions.map((suggestion) => <button key={suggestion} disabled={sending} onClick={() => setInput(suggestion)}>{suggestion}</button>)}
       </div>}
       {error && <ApiNotice>{error}</ApiNotice>}
       <form className="chat-input-row" onSubmit={send}>
-        <input value={input} onChange={(event) => setInput(event.target.value)} disabled={sending} placeholder="Escreva sua pergunta…" aria-label="Mensagem para o agente" />
+        <input value={input} onChange={(event) => setInput(event.target.value)} disabled={sending} placeholder="Escreva sua pergunta…" aria-label="Mensagem para o assistente" />
         <button className="button button-primary" type="submit" disabled={sending || !input.trim() || !date}><Icon name="send" size={15} /> Enviar</button>
       </form>
       <div className="chat-disclaimer">{date ? 'As respostas apoiam a análise da equipe.' : 'Selecione uma data de referência para enviar a mensagem.'}</div>

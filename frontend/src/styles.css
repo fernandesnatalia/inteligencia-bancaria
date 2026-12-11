@@ -419,3 +419,718 @@ button.reference-metric:hover { border-color: var(--mint); }
   .reference-resources { flex-wrap: wrap; }
   .reference-resources ul { gap: 10px; }
 }
+
+/* Hierarquia visual dos indicadores estratégicos */
+
+.reference-metrics.macro-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 12px;
+    margin-block: 16px;
+}
+
+.macro-metrics .reference-metric {
+    min-width: 0;
+    min-height: 138px;
+    padding: 18px 14px;
+    text-align: left;
+}
+
+.macro-metrics .reference-metric > span {
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.macro-metrics .reference-metric > strong {
+    display: block;
+    margin-block: 12px 8px;
+    font-size: clamp(19px, 1.7vw, 29px);
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.8px;
+    overflow-wrap: anywhere;
+}
+
+.macro-metrics .reference-metric > small {
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.reference-dashboard-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+
+.reference-dashboard-panels > * {
+    min-width: 0;
+}
+
+.reference-dashboard-panels .macro-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+}
+
+.reference-dashboard-panels .macro-metrics .reference-metric {
+    min-height: 118px;
+    padding: 14px 12px;
+}
+
+.reference-dashboard-panels .macro-metrics .reference-metric > strong {
+    font-size: clamp(23px, 2vw, 32px);
+}
+
+/* Legibilidade dos resultados analíticos */
+
+.live-page .metric-card strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.live-breakdown .breakdown-label {
+    gap: 12px;
+}
+
+.live-breakdown .breakdown-label b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.live-table td,
+.live-table th {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Navegação corporativa */
+
+.reference-sidebar .side-nav {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.reference-sidebar .nav-group {
+    margin-bottom: 16px;
+}
+
+.reference-sidebar .nav-item {
+    min-height: 39px;
+    height: auto;
+    padding-block: 9px;
+}
+
+.reference-sidebar .nav-item svg {
+    flex-shrink: 0;
+}
+
+.reference-sidebar .nav-item span {
+    line-height: 1.4;
+}
+
+.reference-sidebar-footer {
+    flex-shrink: 0;
+}
+
+/* Responsividade dos painéis estratégicos */
+
+@media (max-width: 1100px) {
+    .reference-dashboard-panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .reference-metrics.macro-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .macro-metrics .reference-metric {
+        min-height: 112px;
+        padding: 12px;
+    }
+
+    .macro-metrics .reference-metric > strong {
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 440px) {
+    .reference-metrics.macro-metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==================================================
+   SOREON — ANALYTICS DESIGN SYSTEM
+   ================================================== */
+
+/* Estrutura e navegação */
+
+.reference-shell {
+    font-size: 15px;
+}
+
+.reference-shell .reference-sidebar {
+    width: 265px;
+    flex: 0 0 265px;
+    padding: 0 16px 20px;
+}
+
+.reference-sidebar .sidebar-top {
+    padding: 28px 12px 0;
+}
+
+.reference-sidebar .side-nav {
+    margin-top: 32px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.reference-sidebar .nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: #a0afaa;
+    padding: 0 12px;
+    margin-bottom: 10px;
+    white-space: normal;
+}
+
+.reference-sidebar .nav-group {
+    margin-bottom: 22px;
+}
+
+.reference-shell .reference-sidebar .nav-item {
+    width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 12px;
+    font-size: 14px;
+    gap: 12px;
+    border-radius: 8px;
+    justify-content: flex-start;
+}
+
+.reference-sidebar .nav-item span {
+    display: block;
+    line-height: 1.5;
+}
+
+.reference-sidebar .nav-item svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+}
+
+.reference-sidebar .brand-name {
+    font-size: 32px;
+}
+
+.reference-sidebar .brand-caption {
+    font-size: 13px;
+}
+
+.reference-shell .reference-content {
+    width: 100%;
+    max-width: 1800px;
+    margin-inline: auto;
+    padding: 32px;
+}
+
+
+/* Títulos e hierarquia textual */
+
+.reference-shell .reference-heading,
+.reference-shell .page-heading h1 {
+    font-size: 30px;
+    line-height: 1.3;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.reference-shell .page-heading p,
+.reference-shell .live-caption {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #b0bfba;
+}
+
+.reference-shell .integration-context {
+    font-size: 12px;
+    color: #a6b1ae;
+    margin-bottom: 20px;
+}
+
+.reference-shell .eyebrow {
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.reference-shell .panel {
+    padding: 24px;
+    border-radius: 16px;
+}
+
+.reference-shell .panel-heading {
+    margin-bottom: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.reference-shell .panel-heading h2 {
+    font-size: 19px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.reference-shell .panel-heading p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #aebcb7;
+}
+
+.reference-shell .text-button {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.reference-shell .breakdown-empty {
+    font-size: 14px;
+    color: #aebcb7;
+}
+
+
+/* Filtros */
+
+.reference-shell .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block: 24px;
+}
+
+.reference-shell .filter-control {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    gap: 10px;
+    color: #b0bfba;
+    border-radius: 8px;
+}
+
+.reference-shell .filter-control input,
+.reference-shell .filter-control select {
+    font-size: 14px;
+    max-width: 260px;
+}
+
+.reference-shell .filter-control input[type="date"] {
+    width: auto;
+    min-width: 125px;
+}
+
+
+/* Indicadores estratégicos */
+
+.analytics-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 190px), 1fr)
+  );
+    gap: 18px;
+    margin-block: 20px;
+}
+
+.analytics-kpi {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 145px;
+    padding: 22px;
+    border: 1px solid #303938;
+    border-radius: 14px;
+    background: linear-gradient(
+            145deg,
+            #191e1f,
+            #111516
+    );
+}
+
+.analytics-kpi-label {
+    color: #b9c6c1;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.analytics-kpi-value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.analytics-kpi-value strong {
+    font-size: clamp(28px, 2.5vw, 40px);
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+}
+
+.analytics-kpi-value > span {
+    color: #aebcb7;
+    font-size: 14px;
+}
+
+.analytics-kpi-description {
+    color: #aebcb7;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 12px 0 0;
+}
+
+.kpi-mint .analytics-kpi-value strong {
+    color: #65bfc2;
+}
+
+.kpi-lime .analytics-kpi-value strong {
+    color: #dce35f;
+}
+
+.kpi-danger .analytics-kpi-value strong {
+    color: #ef7885;
+}
+
+.kpi-neutral .analytics-kpi-value strong {
+    color: #edf2ef;
+}
+
+
+/* Indicadores existentes */
+
+.reference-shell .reference-metric > span {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.reference-shell .reference-metric > strong {
+    font-size: clamp(25px, 2.4vw, 36px);
+    font-variant-numeric: tabular-nums;
+}
+
+.reference-shell .reference-metric > small {
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.reference-shell .metric-card {
+    min-height: 140px;
+    padding: 20px;
+}
+
+.reference-shell .metric-value {
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reference-shell .metric-top,
+.reference-shell .metric-muted {
+    font-size: 13px;
+}
+
+
+/* Painéis analíticos */
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-block: 24px;
+    align-items: start;
+}
+
+.analytics-grid-full {
+    grid-column: 1 / -1;
+}
+
+.analytics-chart-panel {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.analytics-chart-content {
+    width: 100%;
+    min-width: 0;
+}
+
+.analytics-chart-description {
+    color: #aebcb7;
+    font-size: 13px;
+    line-height: 1.7;
+    border-top: 1px solid #303938;
+    padding-top: 16px;
+    margin-top: 16px;
+}
+
+.reference-shell .reference-dashboard-panels {
+    gap: 24px;
+    margin-block: 24px;
+}
+
+
+/* Tabelas analíticas */
+
+.reference-shell table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: #aebcb7;
+    padding: 14px 12px;
+}
+
+.reference-shell table td {
+    font-size: 14px;
+    padding: 16px 12px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+.reference-shell .table-main {
+    font-size: 14px;
+}
+
+.reference-shell .table-secondary {
+    font-size: 12px;
+}
+
+.reference-shell .breakdown-label {
+    font-size: 14px;
+}
+
+.reference-shell .breakdown-track {
+    height: 10px;
+}
+
+.reference-shell .breakdown-list {
+    gap: 18px;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 1350px) {
+    .analytics-grid,
+    .reference-shell .reference-dashboard-panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1100px) {
+    .reference-shell .reference-sidebar {
+        width: 235px;
+        flex-basis: 235px;
+    }
+
+    .reference-shell .reference-content {
+        padding: 24px;
+    }
+}
+
+@media (max-width: 900px) {
+    .reference-shell .reference-sidebar {
+        width: 72px;
+        flex-basis: 72px;
+        padding-inline: 8px;
+    }
+
+    .reference-sidebar .nav-label,
+    .reference-sidebar .nav-item span {
+        display: none;
+    }
+
+    .reference-shell .reference-sidebar .nav-item {
+        justify-content: center;
+        padding: 12px 0;
+    }
+
+    .reference-sidebar .brand-name {
+        font-size: 0;
+    }
+
+    .reference-sidebar .brand-caption {
+        display: none;
+    }
+
+    .reference-sidebar .sidebar-top {
+        padding-inline: 0;
+    }
+
+    .reference-shell .reference-content {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .analytics-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .reference-shell .reference-content {
+        padding: 14px;
+    }
+
+    .reference-shell .panel {
+        padding: 16px;
+    }
+
+    .reference-shell .reference-heading,
+    .reference-shell .page-heading h1 {
+        font-size: 24px;
+    }
+}
+
+/* SOREON — Consolidação dos componentes analíticos */
+
+.analytics-kpi-button {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    border-radius: 14px;
+}
+
+.analytics-kpi-button:hover .analytics-kpi {
+    border-color: #65bfc2;
+    background: #1c2526;
+}
+
+.analytics-kpi-button:focus-visible {
+    outline: 2px solid #65bfc2;
+    outline-offset: 4px;
+}
+
+.analytics-kpi-grid > div,
+.analytics-kpi-grid > button {
+    min-width: 0;
+}
+
+.analytics-kpi-grid .analytics-kpi {
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.reference-shell .analytics-kpi-grid.macro-metrics {
+    grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 190px), 1fr)
+  );
+}
+
+.reference-shell
+.reference-dashboard-panels
+.analytics-kpi-grid {
+    grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 140px), 1fr)
+  );
+}
+
+.reference-shell
+.reference-dashboard-panels
+.analytics-kpi {
+    min-height: 135px;
+    padding: 18px;
+}
+
+.reference-shell
+.reference-dashboard-panels
+.analytics-kpi-value strong {
+    font-size: 32px;
+}
+
+.reference-shell .reference-dashboard-panels {
+    align-items: stretch;
+}
+
+.reference-shell .analytics-chart-panel {
+    min-height: 420px;
+}
+
+.reference-shell .analytics-chart-content {
+    margin-block: 16px;
+}
+
+.reference-shell .live-page {
+    gap: 24px;
+}
+
+.reference-shell .live-facts dt {
+    font-size: 13px;
+    color: #b0bfba;
+}
+
+.reference-shell .live-facts dd {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.reference-shell .chat-bubble p {
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.reference-shell .chat-author {
+    font-size: 13px;
+}
+
+.reference-shell .chat-input-row input {
+    font-size: 15px;
+}
+
+.reference-shell .chat-disclaimer {
+    font-size: 12px;
+}
+
+.reference-shell .status-pill {
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .reference-shell .analytics-kpi-grid,
+    .reference-shell .analytics-kpi-grid.macro-metrics,
+    .reference-shell
+    .reference-dashboard-panels
+    .analytics-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Identificação visual dos clientes */
+
+.client-identifier {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.client-avatar,
+.customer-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.client-avatar svg,
+.customer-avatar svg {
+    flex-shrink: 0;
+}
