@@ -87,7 +87,7 @@ interface LoginResponse {
   expiraEmSegundos: number;
 }
 
-export const authenticationRequired = import.meta.env.VITE_AUTH_MODE === 'jwt';
+export const authenticationRequired = true;
 
 export const api = {
   login: (usuario: string, senha: string) => send<LoginResponse>('POST', '/auth/login', { usuario, senha }),

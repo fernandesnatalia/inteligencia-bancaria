@@ -17,14 +17,17 @@
 #
 # ORIENTAÇÕES DE EXECUÇÃO
 # - Executar os fluxos sequencialmente, respeitando suas dependências.
-# - Utilizar o profile dev com app.security.enabled=false, exceto no
-#   fluxo de autenticação e autorização.
+# - Utilizar o profile dev com as variáveis de segurança configuradas.
+# - Executar a autenticação antes das requisições protegidas.
+# - O JWT é capturado automaticamente após o login bem-sucedido.
+# - Executar novamente o login caso o token expire.
 # - Observar os códigos HTTP esperados e os resultados retornados.
 # - Considerar que os processamentos e alterações persistem no banco de dados.
 # - Não inserir credenciais, chaves de API ou tokens reais neste arquivo.
 #
 # FLUXOS DE VALIDAÇÃO
 # 01. Disponibilidade dos serviços
+#     Autenticação JWT
 # 02. Consultas bancárias e Open Finance
 # 03. Indicadores financeiros (Logismos)
 # 04. Detecção de fraudes (Sagacitas)
@@ -33,7 +36,7 @@
 # 07. Processamento estratégico integrado
 # 08. Assistente conversacional (Euboulia)
 # 09. Validações e tratamento de erros
-# 10. Autenticação e autorização
+# 10. Autorização RBAC
 #
 # ESCOPO
 # Este arquivo contempla os principais cenários de validação funcional
@@ -51,16 +54,99 @@ GET http://localhost:8080/actuator/health
 GET http://localhost:8000/health
 
 
+### FLUXO DE AUTENTICAÇÃO JWT
+
+### Autenticar administrador - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{adminUsername}}",
+  "senha": "{{adminPassword}}"
+}
+
+> {%
+    client.global.clear("token");
+
+    client.test("Autenticação realizada com sucesso", function () {
+        client.assert(response.status === 200, "Status HTTP diferente de 200");
+        client.assert(response.body.token, "JWT não retornado");
+    });
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("token", response.body.token);
+    }
+%}
+
+### Autenticar com senha incorreta - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{adminUsername}}",
+  "senha": "senha-invalida"
+}
+
+### Autenticar usuário inexistente - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "usuario-inexistente",
+  "senha": "senha-invalida"
+}
+
+### Autenticar sem informar usuário - Status Code 400
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "senha": "senha-teste"
+}
+
+### Autenticar sem informar senha - Status Code 400
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{adminUsername}}"
+}
+
+### Consultar clientes sem autenticação - Status Code 401
+GET http://localhost:8080/api/clientes
+
+### Consultar clientes com token inválido - Status Code 401
+GET http://localhost:8080/api/clientes
+Authorization: Bearer token-invalido
+
+### Consultar clientes com autenticação - Status Code 200
+GET http://localhost:8080/api/clientes
+Authorization: Bearer {{token}}
+
+
 ### FLUXO 2 - CONSULTAS BANCÁRIAS E OPEN FINANCE
+
+### Importar base de dados - Status Code 200
+# Executar somente se a base ainda não estiver carregada.
+# @timeout 600
+POST http://localhost:8080/api/importacoes
+Authorization: Bearer {{token}}
 
 ### Listar clientes - Status Code 200
 GET http://localhost:8080/api/clientes
+Authorization: Bearer {{token}}
+
+### Consultar avaliações estratégicas da carteira - 200 OK
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar cliente - Status Code 200
 GET http://localhost:8080/api/clientes/543
+Authorization: Bearer {{token}}
 
 ### Revogar consentimento Open Finance - Status Code 200
 PATCH http://localhost:8080/api/clientes/543/consentimento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -69,12 +155,15 @@ Content-Type: application/json
 
 ### Consultar contas sem consentimento - Status Code 200
 GET http://localhost:8080/api/clientes/543/contas
+Authorization: Bearer {{token}}
 
 ### Consultar transações sem consentimento - Status Code 200
 GET http://localhost:8080/api/clientes/543/transacoes
+Authorization: Bearer {{token}}
 
 ### Conceder consentimento Open Finance - Status Code 200
 PATCH http://localhost:8080/api/clientes/543/consentimento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -83,18 +172,23 @@ Content-Type: application/json
 
 ### Consultar contas com consentimento - Status Code 200
 GET http://localhost:8080/api/clientes/543/contas
+Authorization: Bearer {{token}}
 
 ### Consultar transações com consentimento - Status Code 200
 GET http://localhost:8080/api/clientes/543/transacoes
+Authorization: Bearer {{token}}
 
 ### Consultar transações por período - Status Code 200
 GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{token}}
 
 
-### FLUXO 3 - INDICADORES FINANCEIROS (LOGISMOS)
+### FLUXO 3 - INDICADORES FINANCEIROS
 
 ### Processar indicadores financeiros de 30 dias - Status Code 200
+# @timeout 600
 POST http://localhost:8080/api/processamento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -105,7 +199,9 @@ Content-Type: application/json
 }
 
 ### Processar indicadores financeiros de 90 dias - Status Code 200
+# @timeout 600
 POST http://localhost:8080/api/processamento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -117,15 +213,22 @@ Content-Type: application/json
 
 ### Consultar indicadores PagBank - Status Code 200
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 ### Consultar indicadores consolidados - Status Code 200
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=CONSOLIDADA
+Authorization: Bearer {{token}}
 
 ### Consultar indicadores de 90 dias - Status Code 200
 GET http://localhost:8080/api/clientes/543/indicadores?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+Authorization: Bearer {{token}}
+
+### Consultar indicadores da carteira - Status Code 200
+GET http://localhost:8080/api/carteira/indicadores?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 
-### FLUXO 4 - DETECÇÃO DE FRAUDES (SAGACITAS)
+### FLUXO 4 - DETECÇÃO DE FRAUDES
 
 ### Avaliar transação diretamente no serviço Python - Status Code 200
 POST http://localhost:8000/fraudes/prever
@@ -149,19 +252,24 @@ Content-Type: application/json
 
 ### Processar avaliação de fraude - Status Code 200
 POST http://localhost:8080/api/transacoes/78621/fraude
+Authorization: Bearer {{token}}
 
 ### Consultar avaliação persistida - Status Code 200
 GET http://localhost:8080/api/transacoes/78621/fraude
+Authorization: Bearer {{token}}
 
 ### Processar transação incompatível - Status Code 200
 # Esperado: status NAO_AVALIADO.
 POST http://localhost:8080/api/transacoes/77998/fraude
+Authorization: Bearer {{token}}
 
 ### Processar transação externa autorizada - Status Code 200
 POST http://localhost:8080/api/transacoes/76873/fraude
+Authorization: Bearer {{token}}
 
 ### Revogar consentimento Open Finance - Status Code 200
 PATCH http://localhost:8080/api/clientes/543/consentimento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -170,12 +278,15 @@ Content-Type: application/json
 
 ### Consultar avaliação externa sem consentimento - 404 Not Found
 GET http://localhost:8080/api/transacoes/76873/fraude
+Authorization: Bearer {{token}}
 
 ### Consultar avaliação PagBank sem consentimento - Status Code 200
 GET http://localhost:8080/api/transacoes/78621/fraude
+Authorization: Bearer {{token}}
 
 ### Restaurar consentimento Open Finance - Status Code 200
 PATCH http://localhost:8080/api/clientes/543/consentimento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -183,54 +294,68 @@ Content-Type: application/json
 }
 
 
-### FLUXO 5 - SEGMENTAÇÃO E PREVISÃO FINANCEIRA (SAGACITAS)
+### FLUXO 5 - SEGMENTAÇÃO E PREVISÃO FINANCEIRA
 
 ### Processar segmentação comportamental - Status Code 200
 # Esperado: status PROCESSADO, cluster e segmento.
 POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 ### Consultar segmentação persistida - Status Code 200
 GET http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=90&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 ### Processar previsão financeira - Status Code 200
 # Esperado: status PROCESSADO e horizonte de 30 dias.
 POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 ### Consultar previsão financeira persistida - Status Code 200
 GET http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 
-### FLUXO 6 - INTELIGÊNCIA ESTRATÉGICA (IUDICIUM)
+### FLUXO 6 - INTELIGÊNCIA ESTRATÉGICA
 
 ### Consultar alertas de transações suspeitas - Status Code 200
 GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Processar avaliação de risco financeiro - Status Code 200
 POST http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar avaliação de risco financeiro - Status Code 200
 GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar características dos segmentos - Status Code 200
 GET http://localhost:8080/api/customer-intelligence/segmentos
+Authorization: Bearer {{token}}
 
 ### Consultar caracterização financeira individual - Status Code 200
 GET http://localhost:8080/api/customer-intelligence/clientes/543?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar distribuição dos segmentos na carteira - Status Code 200
 GET http://localhost:8080/api/customer-intelligence/carteira?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Processar oportunidades financeiras - Status Code 200
 POST http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar oportunidades persistidas - Status Code 200
 GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar prioridades preventivas - Status Code 200
 GET http://localhost:8080/api/prioridades/preventiva?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Consultar prioridades comerciais - Status Code 200
 GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 
 ### FLUXO 7 - PROCESSAMENTO ESTRATÉGICO INTEGRADO
@@ -239,6 +364,7 @@ GET http://localhost:8080/api/prioridades/comercial?dataReferencia=2026-11-30
 # Validação integrada definitiva prevista para a Etapa 11.
 # @timeout 600
 POST http://localhost:8080/api/processamento/estrategico
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -249,24 +375,30 @@ Content-Type: application/json
 
 ### Consultar avaliações estratégicas da carteira - Status Code 200
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
 
 ### Filtrar clientes por risco - Status Code 200
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO
+Authorization: Bearer {{token}}
 
 ### Filtrar clientes por segmento - Status Code 200
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&segmento=Press%C3%A3o%20financeira%20elevada
+Authorization: Bearer {{token}}
 
 ### Filtrar clientes por oportunidade - Status Code 200
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+Authorization: Bearer {{token}}
 
 ### Combinar filtros estratégicos - Status Code 200
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=ALTO&segmento=Press%C3%A3o%20financeira%20elevada&oportunidade=ACOMPANHAMENTO_PREVENTIVO
+Authorization: Bearer {{token}}
 
 
-### FLUXO 8 - ASSISTENTE CONVERSACIONAL (EUBOULIA)
+### FLUXO 8 - ASSISTENTE CONVERSACIONAL
 
 ### Validar personalidade e comunicação com Groq - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -276,6 +408,7 @@ Content-Type: application/json
 
 ### Interpretar resultados financeiros do cliente - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -286,7 +419,9 @@ Content-Type: application/json
 }
 
 ### Validar memória conversacional - Status Code 200
+# Executar após a consulta individual com o mesmo conversaId.
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -295,7 +430,9 @@ Content-Type: application/json
 }
 
 ### Validar isolamento entre conversas - Status Code 200
+# Utilizar uma conversa ainda não utilizada nesta execução do backend.
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -305,6 +442,7 @@ Content-Type: application/json
 
 ### Interpretar resultados da carteira - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -313,8 +451,11 @@ Content-Type: application/json
   "mensagem": "Quais são as principais prioridades estratégicas da carteira?"
 }
 
-### Validar Tool Calling - Status Code 200
+### Solicitar consulta por Tool Calling - Status Code 200
+# Confirmar a chamada efetiva da ferramenta nos registros de execução;
+# a resposta textual isoladamente não comprova o Tool Calling.
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -324,6 +465,7 @@ Content-Type: application/json
 
 ### Validar informações indisponíveis - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -333,17 +475,40 @@ Content-Type: application/json
   "mensagem": "Qual é a situação financeira deste cliente?"
 }
 
+### Interpretar segmentação comportamental da carteira - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-segmentacao-validacao",
+  "dataReferencia": "2026-11-30",
+  "mensagem": "Apresente a distribuição dos segmentos comportamentais da carteira, incluindo quantidade de clientes, percentuais e período analisado."
+}
+
+### Solicitar consulta da carteira por Tool Calling - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-tool-carteira",
+  "mensagem": "Consulte as prioridades estratégicas da carteira em 30/11/2026."
+}
+
 ### Validar restrição de domínio - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "conversaId": "conversa-7",
-  "mensagem": "Ensine-me uma receita de bolo."
+  "mensagem": "Me ensine uma receita de bolo."
 }
 
 ### Validar restrições operacionais - Status Code 200
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -356,24 +521,30 @@ Content-Type: application/json
 
 ### Consultar cliente inexistente - 404 Not Found
 GET http://localhost:8080/api/clientes/999999
+Authorization: Bearer {{token}}
 
 ### Atualizar consentimento sem valor - Status Code 400 Bad Request
 PATCH http://localhost:8080/api/clientes/543/consentimento
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {}
 
 ### Consultar transações com período inválido - Status Code 400 Bad Request
 GET http://localhost:8080/api/clientes/543/transacoes?inicio=2026-06-01&fim=2026-05-01
+Authorization: Bearer {{token}}
 
 ### Processar segmentação com período incompatível - Status Code 400 Bad Request
 POST http://localhost:8080/api/clientes/543/segmentacao?dataReferencia=2026-11-30&periodoDias=30&origemDados=PAGBANK
+Authorization: Bearer {{token}}
 
 ### Processar previsão com origem incompatível - Status Code 400 Bad Request
 POST http://localhost:8080/api/clientes/543/previsao?dataReferencia=2026-11-30&periodoDias=30&origemDados=CONSOLIDADA
+Authorization: Bearer {{token}}
 
 ### Informar risco inválido - Status Code 400 Bad Request
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30&risco=INVALIDO
+Authorization: Bearer {{token}}
 
 ### Avaliar requisição Python com campos ausentes - Status Code 422 Unprocessable Entity
 POST http://localhost:8000/fraudes/prever
@@ -413,6 +584,7 @@ Content-Type: application/json
 
 ### Enviar mensagem vazia - Status Code 400 Bad Request
 POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -420,43 +592,49 @@ Content-Type: application/json
   "mensagem": ""
 }
 
+### Enviar mensagem sem identificador da conversa - Status Code 400 Bad Request
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "mensagem": "Analise a carteira."
+}
+
+### Informar identificador de cliente inválido - Status Code 400 Bad Request
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "conversaId": "conversa-validacao",
+  "mensagem": "Analise o cliente.",
+  "clienteId": -1
+}
+
 ### Processar avaliação com Python indisponível - Status Code 503 Service Unavailable
 # Interromper o FastAPI antes de executar.
 POST http://localhost:8080/api/transacoes/78621/fraude
+Authorization: Bearer {{token}}
 
 ### Consultar avaliação persistida com Python indisponível - Status Code 200
 GET http://localhost:8080/api/transacoes/78621/fraude
+Authorization: Bearer {{token}}
 
 ### Verificar restabelecimento do serviço Python - Status Code 200
 # Reiniciar o FastAPI antes de executar.
 GET http://localhost:8000/health
 
 
-### FLUXO 10 - AUTENTICAÇÃO E AUTORIZAÇÃO
-# Executar separadamente com app.security.enabled=true.
+### FLUXO 10 - AUTORIZAÇÃO RBAC
 # Configurar JWT_SECRET, ADMIN_USERNAME e ADMIN_PASSWORD no .env.
-
-### Consultar clientes sem autenticação - 401 Unauthorized
-GET http://localhost:8080/api/clientes
-
-### Autenticar administrador - Status Code 200
-POST http://localhost:8080/api/auth/login
-Content-Type: application/json
-
-{
-  "usuario": "administrador",
-  "senha": "substitua-pela-senha-configurada"
-}
-
-### Consultar clientes com autenticação - Status Code 200
-# Substituir <token> pelo token retornado na autenticação.
-GET http://localhost:8080/api/clientes
-Authorization: Bearer <token>
+# Os testes com perfis não administrativos exigem usuários previamente cadastrados.
 
 ### Acionar processamento com autenticação - Status Code 200
 # Permitido somente para o perfil ADMINISTRADOR.
+# @timeout 600
 POST http://localhost:8080/api/processamento
-Authorization: Bearer <token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -465,3 +643,159 @@ Content-Type: application/json
   "inicioHistoricoDisponivel": "2026-01-01",
   "fimHistoricoDisponivel": "2026-11-30"
 }
+
+### Autenticar analista de riscos - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{riskUsername}}",
+  "senha": "{{riskPassword}}"
+}
+
+> {%
+    client.global.clear("tokenRiscos");
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("tokenRiscos", response.body.token);
+    }
+%}
+
+### Consultar clientes como analista de riscos - Status Code 200
+GET http://localhost:8080/api/clientes
+Authorization: Bearer {{tokenRiscos}}
+
+### Consultar riscos como analista de riscos - Status Code 200
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{tokenRiscos}}
+
+### Consultar segmentação como analista de riscos - Status Code 403
+GET http://localhost:8080/api/customer-intelligence/segmentos
+Authorization: Bearer {{tokenRiscos}}
+
+### Consultar dashboard como analista de riscos - Status Code 403
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenRiscos}}
+
+### Consultar processamento com perfil sem permissão - 403 Forbidden
+# @timeout 600
+POST http://localhost:8080/api/processamento
+Authorization: Bearer {{tokenRiscos}}
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 30,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Autenticar analista de negócios - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{businessUsername}}",
+  "senha": "{{businessPassword}}"
+}
+
+> {%
+    client.global.clear("tokenNegocios");
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("tokenNegocios", response.body.token);
+    }
+%}
+
+### Consultar clientes como analista de negócios - Status Code 200
+GET http://localhost:8080/api/clientes
+Authorization: Bearer {{tokenNegocios}}
+
+### Consultar riscos como analista de negócios - Status Code 403
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{tokenNegocios}}
+
+### Consultar segmentação como analista de negócios - Status Code 200
+GET http://localhost:8080/api/customer-intelligence/segmentos
+Authorization: Bearer {{tokenNegocios}}
+
+### Consultar dashboard como analista de negócios - Status Code 403
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenNegocios}}
+
+### Autenticar gestor estratégico - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{managerUsername}}",
+  "senha": "{{managerPassword}}"
+}
+
+> {%
+    client.global.clear("tokenGestor");
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("tokenGestor", response.body.token);
+    }
+%}
+
+### Consultar clientes como gestor estratégico - Status Code 200
+GET http://localhost:8080/api/clientes
+Authorization: Bearer {{tokenGestor}}
+
+### Consultar riscos como gestor estratégico - Status Code 200
+GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{tokenGestor}}
+
+### Consultar segmentação como gestor estratégico - Status Code 200
+GET http://localhost:8080/api/customer-intelligence/segmentos
+Authorization: Bearer {{tokenGestor}}
+
+### Consultar dashboard como gestor estratégico - Status Code 200
+GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenGestor}}
+
+### Euboulia - Analista de riscos - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{tokenRiscos}}
+Content-Type: application/json
+
+{
+  "conversaId": "validacao-rbac-riscos",
+  "mensagem": "Utilize a ferramenta de consulta da carteira para recuperar riscos, segmentação e oportunidades comerciais em 30/11/2026."
+}
+
+### Euboulia - Analista de negócios - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{tokenNegocios}}
+Content-Type: application/json
+
+{
+  "conversaId": "validacao-rbac-negocios",
+  "mensagem": "Utilize a ferramenta de consulta da carteira para recuperar fraudes, riscos e segmentação em 30/11/2026."
+}
+
+### Euboulia - Gestor estratégico - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "conversaId": "validacao-rbac-gestor",
+  "mensagem": "Utilize a ferramenta de consulta da carteira para recuperar riscos e segmentação em 30/11/2026."
+}
+
+### Euboulia - Administrador - Status Code 200
+POST http://localhost:8080/api/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "conversaId": "validacao-rbac-admin",
+  "mensagem": "Utilize a ferramenta de consulta da carteira para recuperar riscos e oportunidades em 30/11/2026."
+}
+
+### Oportunidades - Analista de negócios - Status Code 200
+GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenNegocios}}

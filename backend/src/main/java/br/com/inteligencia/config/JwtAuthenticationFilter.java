@@ -1,5 +1,5 @@
 package br.com.inteligencia.config;
-/*
+
 import br.com.inteligencia.service.JwtService;
 import br.com.inteligencia.service.UsuarioDetailsService;
 import io.jsonwebtoken.Claims;
@@ -13,7 +13,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -55,4 +54,3 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
-*/
