@@ -4,6 +4,7 @@ import br.com.inteligencia.model.PerfilAcesso;
 import br.com.inteligencia.repository.RegistroAuditoriaRepository;
 import br.com.inteligencia.service.JwtService;
 import br.com.inteligencia.service.UsuarioDetailsService;
+import jakarta.servlet.DispatcherType;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -78,6 +79,7 @@ public class SecurityConfig {
                                     Map.of("message", "Seu perfil não pode acessar este recurso."));
                         }))
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET,

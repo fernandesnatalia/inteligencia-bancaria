@@ -1482,28 +1482,117 @@ button.reference-metric:hover { border-color: var(--mint); }
     }
 }
 
-/* Acesso ao assistente */
+/* começa aqio */
 
-.assistant-access-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    align-self: flex-end;
-    gap: 9px;
-    width: fit-content;
-    margin: 8px 0 0 auto;
-    padding: 11px 18px;
-    border: 1px solid #56603a;
-    border-radius: 8px;
-    background: #1b241e;
-    color: var(--lime);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
+.reference-shell .chat-markdown {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-.assistant-access-button:hover {
-    background: #293529;
-    border-color: var(--lime);
+.reference-shell .chat-markdown table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.reference-shell .chat-markdown th,
+.reference-shell .chat-markdown td {
+    padding: 8px 10px;
+    border: 1px solid #35403c;
+    text-align: left;
+    white-space: normal;
+}
+
+.reference-shell .chat-markdown th {
+    color: var(--lime);
+    background: #202723;
+}
+
+.reference-shell .chat-markdown ul,
+.reference-shell .chat-markdown ol {
+    padding-left: 22px;
+    margin: 8px 0;
+}
+
+.reference-shell .chat-markdown li {
+    margin: 5px 0;
+}
+
+.reference-shell .chat-markdown p {
+    margin: 7px 0;
+}
+
+.reference-shell .chat-input-row button:disabled {
+    cursor: default;
+}
+
+/* formatação markdown
+Evita que conteúdos extensos ultrapassem a largura da mensagem. */
+.reference-shell .chat-markdown {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Permite rolagem horizontal quando uma tabela exceder o espaço disponível. */
+.reference-shell .chat-markdown table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+/* Define espaçamento e separação visual entre células da tabela. */
+.reference-shell .chat-markdown th,
+.reference-shell .chat-markdown td {
+    padding: 8px 10px;
+    border: 1px solid #35403c;
+    text-align: left;
+    white-space: normal;
+}
+
+/* Destaca o cabeçalho das tabelas. */
+.reference-shell .chat-markdown th {
+    color: var(--lime);
+    background: #202723;
+}
+
+/* Ajusta o recuo das listas numeradas e não numeradas. */
+.reference-shell .chat-markdown ul,
+.reference-shell .chat-markdown ol {
+    padding-left: 22px;
+    margin: 8px 0;
+}
+
+/* Mantém espaçamento entre os itens das listas. */
+.reference-shell .chat-markdown li {
+    margin: 5px 0;
+}
+
+/* Evita espaçamento excessivo entre parágrafos. */
+.reference-shell .chat-markdown p {
+    margin: 7px 0;
+}
+
+/* Estiliza tabelas, listas, blocos de código e demais
+elementos renderizados pelo remark-gfm.*/
+.chat-markdown {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.chat-markdown table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    white-space: nowrap;
 }

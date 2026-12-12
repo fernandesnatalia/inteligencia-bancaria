@@ -61,14 +61,12 @@ POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
 {
-  "usuario": "{{adminUsername}}",
-  "senha": "{{adminPassword}}"
+  "usuario": "admin-username",
+  "senha": "admin-password"
 }
 
 > {%
-    client.global.clear("token");
-
-    client.test("Autenticação realizada com sucesso", function () {
+    client.test("Autenticação do administrador", function () {
         client.assert(response.status === 200, "Status HTTP diferente de 200");
         client.assert(response.body.token, "JWT não retornado");
     });
@@ -78,12 +76,99 @@ Content-Type: application/json
     }
 %}
 
-### Autenticar com senha incorreta - Status Code 401
+### Autenticar analista de riscos - Status Code 200
 POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
 {
-  "usuario": "{{adminUsername}}",
+  "usuario": "{{RISK_USERNAME}}",
+  "senha": "{{RISK_PASSWORD}}"
+}
+
+> {%
+    client.test("Autenticação do analista de riscos", function () {
+        client.assert(response.status === 200, "Status HTTP diferente de 200");
+        client.assert(response.body.token, "JWT não retornado");
+    });
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("token", response.body.token);
+    }
+%}
+
+### Autenticar analista de negócios - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{BUSINESS_USERNAME}}",
+  "senha": "{{BUSINESS_PASSWORD}}"
+}
+
+> {%
+    client.test("Autenticação do analista de negócios", function () {
+        client.assert(response.status === 200, "Status HTTP diferente de 200");
+        client.assert(response.body.token, "JWT não retornado");
+    });
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("token", response.body.token);
+    }
+%}
+
+### Autenticar gestor estratégico - Status Code 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{MANAGER_USERNAME}}",
+  "senha": "{{MANAGER_PASSWORD}}"
+}
+
+> {%
+    client.test("Autenticação do gestor estratégico", function () {
+        client.assert(response.status === 200, "Status HTTP diferente de 200");
+        client.assert(response.body.token, "JWT não retornado");
+    });
+
+    if (response.status === 200 && response.body.token) {
+        client.global.set("token", response.body.token);
+    }
+%}
+
+### Autenticar administrador com senha incorreta - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{ADMIN_USERNAME}}",
+  "senha": "senha-invalida"
+}
+
+### Autenticar analista de riscos com senha incorreta - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{RISK_USERNAME}}",
+  "senha": "senha-invalida"
+}
+
+### Autenticar analista de negócios com senha incorreta - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{BUSINESS_USERNAME}}",
+  "senha": "senha-invalida"
+}
+
+### Autenticar gestor estratégico com senha incorreta - Status Code 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{MANAGER_USERNAME}}",
   "senha": "senha-invalida"
 }
 
@@ -109,7 +194,7 @@ POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
 {
-  "usuario": "{{adminUsername}}"
+  "usuario": "{{ADMIN_USERNAME}}"
 }
 
 ### Consultar clientes sem autenticação - Status Code 401
@@ -207,6 +292,19 @@ Content-Type: application/json
 {
   "dataReferencia": "2026-11-30",
   "periodoDias": 90,
+  "inicioHistoricoDisponivel": "2026-01-01",
+  "fimHistoricoDisponivel": "2026-11-30"
+}
+
+### Processar indicadores financeiros de 180 dias - Status Code 200
+# @timeout 600
+POST http://localhost:8080/api/processamento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dataReferencia": "2026-11-30",
+  "periodoDias": 180,
   "inicioHistoricoDisponivel": "2026-01-01",
   "fimHistoricoDisponivel": "2026-11-30"
 }
@@ -330,15 +428,19 @@ GET http://localhost:8080/api/clientes/543/risco?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Consultar características dos segmentos - Status Code 200
-GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
+GET http://localhost:8080/api/inteligencia-clientes/segmentos
 Authorization: Bearer {{token}}
 
 ### Consultar caracterização financeira individual - Status Code 200
-GET http://localhost:8080/api/segmentacao/analise-segmentos/clientes/543?dataReferencia=2026-11-30
+GET http://localhost:8080/api/inteligencia-clientes/clientes/543?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Consultar distribuição dos segmentos na carteira - Status Code 200
-GET http://localhost:8080/api/segmentacao/analise-segmentos/carteira?dataReferencia=2026-11-30
+GET http://localhost:8080/api/inteligencia-clientes/carteira?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
+
+### Consultar análise consolidada dos segmentos - Status Code 200
+GET http://localhost:8080/api/segmentacao/analise-segmentos?dataReferencia=2026-11-30
 Authorization: Bearer {{token}}
 
 ### Processar oportunidades financeiras - Status Code 200
@@ -669,12 +771,20 @@ Authorization: Bearer {{tokenRiscos}}
 GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30
 Authorization: Bearer {{tokenRiscos}}
 
+### Consultar análise dos segmentos como analista de riscos - Status Code 403
+GET http://localhost:8080/api/segmentacao/analise-segmentos?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenRiscos}}
+
 ### Consultar segmentação como analista de riscos - Status Code 403
-GET http://localhost:8080/api/segmentacao/segmentos
+GET http://localhost:8080/api/inteligencia-clientes/segmentos
 Authorization: Bearer {{tokenRiscos}}
 
 ### Consultar dashboard como analista de riscos - Status Code 403
 GET http://localhost:8080/api/avaliacoes/clientes?dataReferencia=2026-11-30
+Authorization: Bearer {{tokenRiscos}}
+
+### Consultar análise dos segmentos como analista de riscos - Status Code 403
+GET http://localhost:8080/api/segmentacao/analise-segmentos?dataReferencia=2026-11-30
 Authorization: Bearer {{tokenRiscos}}
 
 ### Consultar processamento com perfil sem permissão - 403 Forbidden
@@ -716,7 +826,11 @@ GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11
 Authorization: Bearer {{tokenNegocios}}
 
 ### Consultar segmentação como analista de negócios - Status Code 200
-GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
+GET http://localhost:8080/api/inteligencia-clientes/segmentos
+Authorization: Bearer {{tokenNegocios}}
+
+### Consultar análise dos segmentos como analista de negócios - Status Code 200
+GET http://localhost:8080/api/segmentacao/analise-segmentos?dataReferencia=2026-11-30
 Authorization: Bearer {{tokenNegocios}}
 
 ### Consultar dashboard como analista de negócios - Status Code 403
@@ -749,7 +863,11 @@ GET http://localhost:8080/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11
 Authorization: Bearer {{tokenGestor}}
 
 ### Consultar segmentação como gestor estratégico - Status Code 200
-GET http://localhost:8080/api/segmentacao/analise-segmentos/segmentos
+GET http://localhost:8080/api/inteligencia-clientes/segmentos
+Authorization: Bearer {{tokenGestor}}
+
+### Consultar análise dos segmentos como gestor estratégico - Status Code 200
+GET http://localhost:8080/api/segmentacao/analise-segmentos?dataReferencia=2026-11-30
 Authorization: Bearer {{tokenGestor}}
 
 ### Consultar dashboard como gestor estratégico - Status Code 200
@@ -799,3 +917,7 @@ Content-Type: application/json
 ### Oportunidades - Analista de negócios - Status Code 200
 GET http://localhost:8080/api/clientes/543/oportunidades?dataReferencia=2026-11-30
 Authorization: Bearer {{tokenNegocios}}
+
+### Analise financeira
+GET http://localhost:8080/api/carteira/analise-financeira?dataReferencia=2026-11-30
+Authorization: Bearer {{token}}
