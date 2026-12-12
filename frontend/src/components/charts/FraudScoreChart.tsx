@@ -1,0 +1,135 @@
+import { BaseChart, chartColors } from './BaseChart';
+
+type FraudAlert = {
+    score: number | null;
+};
+
+type FraudScoreChartProps = {
+    alerts: FraudAlert[];
+};
+
+export function FraudScoreChart({
+                                    alerts,
+                                }: FraudScoreChartProps) {
+    const labels = [
+        '0–20%',
+        '20–40%',
+        '40–60%',
+        '60–80%',
+        '80–100%',
+    ];
+
+    const counts = [0, 0, 0, 0, 0];
+
+    const colors = [
+        chartColors.mint,
+        chartColors.lime,
+        chartColors.yellow,
+        '#e99a60',
+        chartColors.danger,
+    ];
+
+    let valid = 0;
+
+    for (const alert of alerts) {
+        const score = alert.score;
+
+        if (
+            score == null ||
+            !Number.isFinite(score) ||
+            score < 0 ||
+            score > 1
+        ) {
+            continue;
+        }
+
+        const index = Math.min(
+            4,
+            Math.floor(score * 5)
+        );
+
+        counts[index]++;
+        valid++;
+    }
+
+    if (!valid) {
+        return <p className="breakdown-empty">
+            Nenhum score disponível para análise.
+        </p>;
+    }
+
+    return <BaseChart
+        height={350}
+        option={{
+            aria: {
+                enabled: true,
+            },
+
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow',
+                },
+                backgroundColor: '#1b2223',
+                textStyle: {
+                    color: chartColors.text,
+                },
+            },
+
+            grid: {
+                top: 30,
+                bottom: 35,
+                left: 20,
+                right: 25,
+                containLabel: true,
+            },
+
+            xAxis: {
+                type: 'category',
+                data: labels,
+                axisLabel: {
+                    color: chartColors.muted,
+                    fontSize: 13,
+                },
+            },
+
+            yAxis: {
+                type: 'value',
+                min: 0,
+                minInterval: 1,
+                axisLabel: {
+                    color: chartColors.muted,
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: chartColors.grid,
+                        type: 'dashed',
+                    },
+                },
+            },
+
+            series: [
+                {
+                    name: 'Alertas',
+                    type: 'bar',
+                    barMaxWidth: 65,
+
+                    data: counts.map((value, index) => ({
+                        value,
+                        itemStyle: {
+                            color: colors[index],
+                            borderRadius: [5, 5, 0, 0],
+                        },
+                    })),
+
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: chartColors.text,
+                        fontSize: 14,
+                    },
+                },
+            ],
+        }}
+    />;
+}
