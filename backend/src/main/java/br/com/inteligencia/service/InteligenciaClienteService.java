@@ -19,7 +19,7 @@ import java.util.TreeMap;
 
 @Service
 @Transactional(readOnly = true)
-public class CustomerIntelligenceService {
+public class InteligenciaClienteService {
 
     private static final int PERIODO = 90;
     private static final OrigemDados ORIGEM = OrigemDados.PAGBANK;
@@ -28,7 +28,7 @@ public class CustomerIntelligenceService {
     private final IndicadorFinanceiroService indicadorFinanceiroService;
     private final SegmentacaoClienteRepository segmentacaoClienteRepository;
 
-    public CustomerIntelligenceService(
+    public InteligenciaClienteService(
             SegmentacaoClienteService segmentacaoClienteService,
             IndicadorFinanceiroService indicadorFinanceiroService,
             SegmentacaoClienteRepository segmentacaoClienteRepository

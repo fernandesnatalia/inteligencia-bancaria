@@ -40,6 +40,12 @@ async function request<T>(route: string, params: Record<string, string> | undefi
       || (!message && error?.status === 404 && error?.path === path)
     );
     if (response.status === 401 && sentToken && sentToken === token) {
+      console.error('[Sessão encerrada]', {
+        endpoint: path,
+        status: response.status,
+        mensagem: message
+      });
+
       window.dispatchEvent(new Event(sessionExpiredEvent));
     }
     if (missingRoute) throw new ApiError('Rota indisponível nesta versão da API (' + path + ').', 404, true);

@@ -38,6 +38,7 @@ dist/
 !.env.example
 *.pem
 *.key
+http-client.private.env.json
 
 # Logs
 *.log
