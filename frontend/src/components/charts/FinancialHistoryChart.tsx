@@ -300,7 +300,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                         name: 'Entradas',
                         type: 'bar',
                         barMaxWidth: 36,
-                        data: points.map(point => point.entradas),
+                        data: points.map(point => point.entradas ?? '-'),
 
                         itemStyle: {
                             color: chartColors.lime,
@@ -311,7 +311,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                         name: 'Saídas',
                         type: 'bar',
                         barMaxWidth: 36,
-                        data: points.map(point => point.saidas),
+                        data: points.map(point => point.saidas ?? '-'),
 
                         itemStyle: {
                             color: chartColors.mint,
@@ -323,7 +323,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                         type: 'line',
                         connectNulls: false,
                         symbolSize: 9,
-                        data: points.map(point => point.resultado),
+                        data: points.map(point => point.resultado ?? '-'),
 
                         lineStyle: {
                             color: chartColors.yellow,
@@ -397,22 +397,6 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                     },
                 },
 
-                visualMap: {
-                    show: false,
-                    dimension: 1,
-
-                    pieces: [
-                        {
-                            lt: 0,
-                            color: chartColors.danger,
-                        },
-                        {
-                            gte: 0,
-                            color: chartColors.mint,
-                        },
-                    ],
-                },
-
                 series: [{
                     name: 'Saldo financeiro',
                     type: 'line',
@@ -420,29 +404,26 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                     symbol: 'circle',
                     symbolSize: 8,
 
-                    data: points.map(point => point.saldo),
+                    data: points.map(point =>
+                        point.saldo == null
+                            ? '-'
+                            : {
+                                value: point.saldo,
+                                itemStyle: {
+                                    color: point.saldo < 0
+                                        ? chartColors.danger
+                                        : chartColors.mint,
+                                },
+                            }
+                    ),
 
                     lineStyle: {
+                        color: chartColors.mint,
                         width: 3,
                     },
 
-                    areaStyle: {
-                        opacity: 0.15,
-                    },
-
-                    markLine: {
-                        silent: true,
-                        symbol: 'none',
-
-                        data: [{
-                            yAxis: 0,
-                            name: 'Saldo zero',
-                        }],
-
-                        lineStyle: {
-                            color: chartColors.neutral,
-                            type: 'dashed',
-                        },
+                    itemStyle: {
+                        color: chartColors.mint,
                     },
                 }],
             }}
@@ -453,8 +434,9 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
             <table>
                 <thead>
                 <tr>
-                    <th>Referência</th>
-                    <th>Entradas</th>
+                    <th>Referência</th>0216
+3,
+                     96+opl´0=,<th>Entradas</th>
                     <th>Saídas</th>
                     <th>Resultado</th>
                     <th>Saldo</th>

@@ -4,6 +4,7 @@ import type { Cliente, OrigemDados, Perfil, Periodo, Transacao } from './api';
 import { AdminPanel } from './AdminPanel';
 import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
+import ReactMarkdown from 'react-markdown';
 import {
   ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
   Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
@@ -908,9 +909,9 @@ function ReferenceDashboard({ filters, onChat, onNavigate }: {
       </DataState>
     </Panel>
 
-    <button className="reference-button" onClick={onChat}>
+    <button className="assistant-access-button" onClick={onChat}>
       <Icon name="chat" size={17} />
-      Converse com o assistente inteligente
+      Consultar assistente
     </button>
 
   </div>;
@@ -1312,18 +1313,40 @@ function Assistente({ cliente, date, onBack }: { cliente: Cliente | null; date: 
 
   async function send(event: FormEvent) {
     event.preventDefault();
+
     const question = input.trim();
+
     if (!question || !date || sending) return;
+
     setSending(true);
     setError('');
+    setInput('');
+
+    setMessages(current => [
+      ...current,
+      { author: 'user', text: question }
+    ]);
+
     try {
       const { resposta } = await api.conversar(conversationId, question, date, cliente?.id);
-      if (typeof resposta !== 'string' || !resposta.trim()) throw new Error('O assistente retornou uma resposta vazia.');
-      setMessages((current) => [...current, { author: 'user', text: question }, { author: 'assistant', text: resposta }]);
-      setInput('');
+
+      if (typeof resposta !== 'string' || !resposta.trim()) {
+        throw new Error('O assistente retornou uma resposta vazia.');
+      }
+
+      setMessages(current => [
+        ...current,
+        { author: 'assistant', text: resposta }
+      ]);
+
     } catch (reason) {
+      setMessages(current => current.slice(0, -1));
+      setInput(question);
+
       setError(reason instanceof ApiError && reason.status === 404
-        ? 'O assistente virtual não está disponível nesta versão da API. A mensagem foi preservada.' : apiMessage(reason));
+          ? 'O assistente virtual não está disponível nesta versão da API. A mensagem foi preservada.'
+          : apiMessage(reason));
+
     } finally {
       setSending(false);
     }
@@ -1345,7 +1368,13 @@ function Assistente({ cliente, date, onBack }: { cliente: Cliente | null; date: 
         {[{ author: 'assistant', text: greeting }, ...messages].map((message, index) =>
           <div className={'chat-message message-' + message.author} key={index}>
             <div className="chat-message-avatar">{message.author === 'assistant' ? <Icon name="spark" size={15} /> : <Icon name="user" size={15} />}</div>
-            <div className="chat-bubble"><div className="chat-author">{message.author === 'assistant' ? 'Assistente' : 'Você'}</div><p>{message.text}</p></div>
+            <div className="chat-bubble">
+              <div className="chat-author">{message.author === 'assistant' ? 'Assistente' : 'Você'}</div>{message.author === 'assistant' ? (
+                  <div className="chat-markdown"><ReactMarkdown>{message.text}</ReactMarkdown></div>
+              ) : (
+                  <p>{message.text}</p>
+              )}
+            </div>
           </div>)}
         {sending && <p role="status" className="live-caption">Consultando o assistente…</p>}
       </div>

@@ -1390,3 +1390,120 @@ button.reference-metric:hover { border-color: var(--mint); }
 .table-scroll td strong {
     font-variant-numeric: tabular-nums;
 }
+
+/* Assistente conversacional */
+
+.reference-shell .chat-panel {
+    width: 100%;
+    max-width: none;
+    min-height: 65vh;
+    margin: 20px 0 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.reference-shell .chat-messages {
+    flex: 1;
+    min-height: 45vh;
+    max-height: 60vh;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.reference-shell .chat-bubble {
+    max-width: 85%;
+    padding: 14px 16px;
+}
+
+.reference-shell .chat-input-row {
+    min-height: 54px;
+    margin: 12px 20px;
+}
+
+.reference-shell .chat-markdown {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #c1c9c3;
+    overflow-wrap: anywhere;
+}
+
+.reference-shell .chat-markdown p {
+    margin: 8px 0;
+    white-space: normal;
+}
+
+.reference-shell .chat-markdown strong {
+    color: #e7ece9;
+    font-weight: 600;
+}
+
+.reference-shell .chat-markdown ul,
+.reference-shell .chat-markdown ol {
+    padding-left: 22px;
+    margin: 10px 0;
+}
+
+.reference-shell .chat-markdown li {
+    margin: 5px 0;
+}
+
+.reference-shell .chat-markdown h1,
+.reference-shell .chat-markdown h2,
+.reference-shell .chat-markdown h3 {
+    font-size: 16px;
+    color: var(--lime);
+    margin: 14px 0 8px;
+}
+
+.reference-shell .chat-markdown code {
+    background: #222a28;
+    border-radius: 4px;
+    padding: 2px 5px;
+}
+
+.reference-shell .chat-markdown pre {
+    overflow-x: auto;
+    padding: 12px;
+    background: #101514;
+    border-radius: 6px;
+}
+
+@media (max-width: 700px) {
+    .reference-shell .chat-messages {
+        padding: 14px;
+    }
+
+    .reference-shell .chat-bubble {
+        max-width: 90%;
+    }
+
+    .reference-shell .chat-input-row {
+        margin: 10px;
+    }
+}
+
+/* Acesso ao assistente */
+
+.assistant-access-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    gap: 9px;
+    width: fit-content;
+    margin: 8px 0 0 auto;
+    padding: 11px 18px;
+    border: 1px solid #56603a;
+    border-radius: 8px;
+    background: #1b241e;
+    color: var(--lime);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.assistant-access-button:hover {
+    background: #293529;
+    border-color: var(--lime);
+}

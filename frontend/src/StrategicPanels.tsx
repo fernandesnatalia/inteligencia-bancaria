@@ -4,7 +4,7 @@ import {
   strategicApi, type CategoriaRisco, type Oportunidade,
   type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,
 } from './strategicApi';
-import { ApiNotice, EmptyState, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
+import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
 import { BaseChart, chartColors } from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';

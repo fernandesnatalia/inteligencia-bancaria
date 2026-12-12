@@ -25,6 +25,7 @@ interface Segmentacao extends RecorteProcessado {
 }
 
 interface SegmentacaoCarteira {
+  totalClientesProcessados: number;
   clientesSegmentados: number;
   clientesSemSegmentacao: number;
   distribuicaoSegmentos: Record<string, number>;
@@ -162,7 +163,7 @@ export const strategicApi = {
     );
   },
   segmentacaoCarteira: (dataReferencia: string) =>
-    get<SegmentacaoCarteira>('/segmentacao/carteira', { dataReferencia }),
+    get<SegmentacaoCarteira>('/inteligencia-clientes/carteira', { dataReferencia }),
   avaliacoes: (dataReferencia: string) => get<AvaliacaoEstrategica[]>('/avaliacoes/clientes', { dataReferencia }),
   alertasFraude: (inicio: string, fim: string) => verificar(
     cookbookGet<AlertaFraude[]>('/riscos', { inicio, fim }, '/riscos/transacionais'),
