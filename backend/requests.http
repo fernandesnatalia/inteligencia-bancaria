@@ -463,7 +463,6 @@ Authorization: Bearer {{token}}
 ### FLUXO 7 - PROCESSAMENTO ESTRATÉGICO INTEGRADO
 
 ### Executar processamento estratégico da carteira - Status Code 200
-# Validação integrada definitiva prevista para a Etapa 11.
 # @timeout 600
 POST http://localhost:8080/api/processamento/estrategico
 Authorization: Bearer {{token}}

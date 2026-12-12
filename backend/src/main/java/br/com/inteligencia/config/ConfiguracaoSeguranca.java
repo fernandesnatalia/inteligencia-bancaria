@@ -3,8 +3,7 @@ package br.com.inteligencia.config;
 import br.com.inteligencia.model.PerfilAcesso;
 import br.com.inteligencia.repository.RegistroAuditoriaRepository;
 import br.com.inteligencia.service.JwtService;
-import br.com.inteligencia.service.UsuarioDetailsService;
-import jakarta.servlet.DispatcherType;
+import br.com.inteligencia.service.ServicoDetalhesUsuario;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -20,68 +19,92 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 @Configuration
 @ConditionalOnProperty(name = "app.security.enabled", havingValue = "true", matchIfMissing = true)
-public class SecurityConfig {
+public class ConfiguracaoSeguranca {
+
+    private static final String ORIGEM_FRONTEND = "https://soreon-frontend.onrender.com";
 
     @Bean
-    JwtAuthenticationFilter jwtAuthenticationFilter(
-            JwtService jwtService,
-            UsuarioDetailsService usuarioDetailsService
+    CorsConfigurationSource configuracaoCors() {
+        CorsConfiguration configuracao = new CorsConfiguration();
+        configuracao.setAllowedOrigins(List.of(ORIGEM_FRONTEND));
+        configuracao.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuracao.setAllowedHeaders(List.of("*"));
+        configuracao.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource origemConfiguracao = new UrlBasedCorsConfigurationSource();
+
+        origemConfiguracao.registerCorsConfiguration("/**", configuracao);
+
+        return origemConfiguracao;
+    }
+
+    @Bean
+    FiltroAutenticacaoJwt filtroAutenticacaoJwt(
+            JwtService servicoJwt,
+            ServicoDetalhesUsuario servicoDetalhesUsuario
     ) {
-        return new JwtAuthenticationFilter(jwtService, usuarioDetailsService);
+        return new FiltroAutenticacaoJwt(servicoJwt, servicoDetalhesUsuario);
     }
 
     @Bean
-    AuditoriaFilter auditoriaFilter(RegistroAuditoriaRepository repository) {
-        return new AuditoriaFilter(repository);
+    FiltroAuditoria filtroAuditoria(RegistroAuditoriaRepository repositorio) {
+        return new FiltroAuditoria(repositorio);
     }
 
     @Bean
-    PasswordEncoder passwordEncoder() {
+    PasswordEncoder codificadorSenha() {
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration
+    AuthenticationManager gerenciadorAutenticacao(
+            AuthenticationConfiguration configuracao
     ) throws Exception {
-        return configuration.getAuthenticationManager();
+        return configuracao.getAuthenticationManager();
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(
+    SecurityFilterChain cadeiaFiltrosSeguranca(
             HttpSecurity http,
-            JwtAuthenticationFilter jwtFilter,
-            AuditoriaFilter auditoriaFilter,
+            FiltroAutenticacaoJwt filtroJwt,
+            FiltroAuditoria filtroAuditoria,
             ObjectMapper objectMapper
     ) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(configuracaoCors()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session
+                .sessionManagement(sessao -> sessao
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, exception) -> {
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                            response.setContentType("application/json");
-                            objectMapper.writeValue(response.getOutputStream(),
+                .exceptionHandling(excecoes -> excecoes
+                        .authenticationEntryPoint((requisicao, resposta, excecao) -> {
+                            resposta.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            resposta.setContentType("application/json");
+                            objectMapper.writeValue(resposta.getOutputStream(),
                                     Map.of("message", "Autenticação necessária ou token inválido."));
                         })
-                        .accessDeniedHandler((request, response, exception) -> {
-                            response.setStatus(HttpStatus.FORBIDDEN.value());
-                            response.setContentType("application/json");
-                            objectMapper.writeValue(response.getOutputStream(),
-                                    Map.of("message", "Seu perfil não pode acessar este recurso."));
+                        .accessDeniedHandler((requisicao, resposta, excecao) -> {
+                            resposta.setStatus(HttpStatus.FORBIDDEN.value());
+                            resposta.setContentType("application/json");
+                            objectMapper.writeValue(resposta.getOutputStream(), Map.of("message", "Seu perfil não pode acessar este recurso."));
                         }))
-                .authorizeHttpRequests(authorize -> authorize
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                .authorizeHttpRequests(autorizacao -> autorizacao
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/clientes",
                                 "/api/clientes/*",
@@ -128,14 +151,13 @@ public class SecurityConfig {
                                 "/api/clientes/*/previsao",
                                 "/api/clientes/*/oportunidades")
                         .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
-                        .requestMatchers(HttpMethod.PATCH,
-                                "/api/clientes/*/consentimento")
+                        .requestMatchers(HttpMethod.PATCH, "/api/clientes/*/consentimento")
                         .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
                         .requestMatchers(HttpMethod.POST, "/api/chat")
                         .hasAnyAuthority(autoridadesDeConsulta())
                         .anyRequest().denyAll())
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(auditoriaFilter, JwtAuthenticationFilter.class);
+                .addFilterBefore(filtroJwt, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(filtroAuditoria, FiltroAutenticacaoJwt.class);
         return http.build();
     }
 
@@ -148,7 +170,7 @@ public class SecurityConfig {
     }
 
     private String[] autoridades(PerfilAcesso... perfis) {
-        return java.util.Arrays.stream(perfis)
+        return Arrays.stream(perfis)
                 .map(PerfilAcesso::autoridade)
                 .toArray(String[]::new);
     }
