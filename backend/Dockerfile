@@ -20,7 +20,6 @@ COPY --from=build /app/target/*.jar app.jar
 COPY ml/data/historico_financeiro.csv /app/data/historico_financeiro.csv
 
 ENV DATASET_PATH=/app/data/historico_financeiro.csv
-COPY ml/data/historico_financeiro.csv /app/data/historico_financeiro.csv
 
 EXPOSE 8080
 

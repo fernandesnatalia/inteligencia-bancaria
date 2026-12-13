@@ -74,10 +74,6 @@ def _balances(
     period_days: int,
 ) -> tuple[pd.Series, pd.Series]:
     reference = reference_date.normalize()
-    if period_days == 0:
-        history_start = history["data_hora"].dt.normalize().min()
-    else:
-        history_start = reference - pd.Timedelta(days=period_days - 1)
     history = frame.loc[
         frame["data_hora"].dt.normalize().le(reference)
     ].copy()
@@ -91,6 +87,11 @@ def _balances(
 
     if history.empty:
         return empty_consolidated, empty_average
+
+    if period_days == 0:
+        history_start = history["data_hora"].dt.normalize().min()
+    else:
+        history_start = reference - pd.Timedelta(days=period_days - 1)
 
     history["_dia"] = history["data_hora"].dt.normalize()
     days = pd.date_range(history_start, reference, freq="D")
