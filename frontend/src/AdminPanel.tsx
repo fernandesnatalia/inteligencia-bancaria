@@ -50,7 +50,7 @@ export function AdminPanel({ date, period, onProcess }: {
         ? await strategicApi.processarEstrategia(historico)
         : await api.processar(historico, periodo);
       setSummary(result);
-      onProcess(result.dataReferencia, 'periodoDias' in result ? result.periodoDias : 30);
+      onProcess(result.dataReferencia, 'periodoDias' in result ? result.periodoDias : periodo);
     } catch (error) {
       setFailure(apiMessage(error));
     } finally {

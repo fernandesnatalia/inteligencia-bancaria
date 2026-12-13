@@ -1,4 +1,3 @@
-
 import { get, send } from './http';
 
 export type OrigemDados = 'PAGBANK' | 'CONSOLIDADA';
@@ -13,7 +12,7 @@ export interface Cliente {
   nome: string;
   idade: number | null;
   openFinance: boolean;
-  possuiInvestimentos: boolean | null;
+  possuiInvestimentos: boolean;
 }
 
 export interface Conta {
@@ -30,12 +29,19 @@ export interface Transacao {
   contaBancariaId: number;
   instituicaoOrigem: InstituicaoFinanceira;
   dataHora: string;
+  contaOrigem: string | null;
+  contaDestino: string | null;
   tipoTransacao: string;
   modalidade: string;
   categoria: string;
   direcao: 'ENTRADA' | 'SAIDA';
   valor: number;
+  saldoAntes: number | null;
+  saldoDepois: number | null;
   transferenciaMesmoTitular: boolean;
+  destinoNovo: string | null;
+  idadeContaDestinoDias: number | null;
+  transacoes24h: number | null;
 }
 
 export interface Indicadores {
@@ -47,15 +53,18 @@ export interface Indicadores {
   saidas: number | null;
   resultadoFinanceiro: number | null;
   saldoConsolidado: number | null;
+  saldoMedio: number | null;
   comprometimentoEntradas: number | null;
   variacaoEntradas: number | null;
   variacaoSaidas: number | null;
   capacidadePoupanca: number | null;
   ticketMedio: number | null;
+  frequenciaTransacional: number | null;
   distribuicaoDespesas: Record<string, number> | null;
   distribuicaoRecursosInstituicao: Record<string, number> | null;
   frequenciaRecebimentosRecorrentes: number | null;
   coeficienteVariacaoRecebimentos: number | null;
+  totalPagamentosParcelas: number | null;
   comprometimentoParcelas: number | null;
 }
 
@@ -91,20 +100,36 @@ export const authenticationRequired = true;
 
 export const api = {
   login: (usuario: string, senha: string) => send<LoginResponse>('POST', '/auth/login', { usuario, senha }),
+
   clientes: () => get<Cliente[]>('/clientes'),
+
   cliente: (id: number) => get<Cliente>('/clientes/' + id),
+
   contas: (id: number) => get<Conta[]>('/clientes/' + id + '/contas'),
-  transacoes: (id: number, inicio: string, fim: string) =>
-    get<Transacao[]>('/clientes/' + id + '/transacoes', { inicio, fim }),
+
+  transacoes: (id: number, inicio?: string, fim?: string) => {
+    const parametros: Record<string, string> = {};
+
+    if (inicio) parametros.inicio = inicio;
+    if (fim) parametros.fim = fim;
+
+    return get<Transacao[]>('/clientes/' + id + '/transacoes', parametros,);
+  },
+
   consentimento: (id: number, openFinance: boolean) =>
     send<Cliente>('PATCH', '/clientes/' + id + '/consentimento', { openFinance }),
+
   indicadoresCliente: (id: number, dataReferencia: string, periodo: Periodo, origemDados: OrigemDados) =>
     get<IndicadoresCliente>('/clientes/' + id + '/indicadores', { dataReferencia, periodoDias: String(periodo), origemDados }),
+
   carteira: (dataReferencia: string, periodo: Periodo, origemDados: OrigemDados) =>
     get<IndicadoresCarteira>('/carteira/indicadores', { dataReferencia, periodoDias: String(periodo), origemDados }),
+
   importar: () => send<{ registrosProcessados: number }>('POST', '/importacoes'),
+
   processar: (historico: Historico, periodoDias: Periodo) =>
     send<Processamento>('POST', '/processamento', { ...historico, periodoDias }),
+
   conversar: (conversaId: string, mensagem: string, dataReferencia: string, clienteId?: number) =>
     send<{ resposta: string }>('POST', '/chat', { conversaId, mensagem, dataReferencia, clienteId }),
 };

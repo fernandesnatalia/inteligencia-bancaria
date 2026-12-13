@@ -85,34 +85,87 @@ public class ConfiguracaoSeguranca {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .sessionManagement(sessao -> sessao
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(excecoes -> excecoes
-                        .authenticationEntryPoint((requisicao, resposta, excecao) -> {
+                .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(excecoes -> excecoes.authenticationEntryPoint((requisicao, resposta, excecao) -> {
                             resposta.setStatus(HttpStatus.UNAUTHORIZED.value());
                             resposta.setContentType("application/json");
                             objectMapper.writeValue(resposta.getOutputStream(),
-                                    Map.of("message", "Autenticação necessária ou token inválido."));
-                        })
+                                    Map.of("message", "Autenticação necessária ou token inválido."));})
+
                         .accessDeniedHandler((requisicao, resposta, excecao) -> {
                             resposta.setStatus(HttpStatus.FORBIDDEN.value());
                             resposta.setContentType("application/json");
-                            objectMapper.writeValue(resposta.getOutputStream(), Map.of("message", "Seu perfil não pode acessar este recurso."));
-                        }))
+                            objectMapper.writeValue(resposta.getOutputStream(),
+                                    Map.of("message", "Seu perfil não pode acessar este recurso."));}))
+
+
                 .authorizeHttpRequests(autorizacao -> autorizacao
+
+                        // Recursos públicos
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/actuator/health"
-                        ).permitAll()
+
+                        // Consultas disponíveis a todos os perfis autenticados
                         .requestMatchers(HttpMethod.GET,
                                 "/api/clientes",
                                 "/api/clientes/*",
                                 "/api/clientes/*/contas",
                                 "/api/clientes/*/transacoes",
                                 "/api/clientes/*/indicadores",
+                                "/api/clientes/*/previsao",
+                                "/api/carteira/indicadores")
+                        .hasAnyAuthority(autoridades(
+                                PerfilAcesso.ADMINISTRADOR,
+                                PerfilAcesso.ANALISTA_DE_RISCOS,
+                                PerfilAcesso.ANALISTA_DE_NEGOCIOS,
+                                PerfilAcesso.GESTOR_ESTRATEGICO))
+
+                        // Assistente: todos os perfis autenticados
+                        .requestMatchers(HttpMethod.POST, "/api/chat")
+                        .hasAnyAuthority(autoridades(
+                                PerfilAcesso.ADMINISTRADOR,
+                                PerfilAcesso.ANALISTA_DE_RISCOS,
+                                PerfilAcesso.ANALISTA_DE_NEGOCIOS,
+                                PerfilAcesso.GESTOR_ESTRATEGICO))
+
+                        // Operações exclusivas do administrador
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/importacoes",
+                                "/api/processamento",
+                                "/api/processamento/estrategico",
                                 "/api/clientes/*/previsao")
-                        .hasAnyAuthority(autoridadesDeConsulta())
+                        .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
+
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/clientes/*/consentimento")
+                        .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
+
+                        // Execução de análises de risco e fraude
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/transacoes/*/fraude",
+                                "/api/clientes/*/risco")
+                        .hasAnyAuthority(autoridades(
+                                PerfilAcesso.ADMINISTRADOR,
+                                PerfilAcesso.ANALISTA_DE_RISCOS))
+
+                        // Execução de segmentação e oportunidades
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/clientes/*/segmentacao",
+                                "/api/clientes/*/oportunidades")
+                        .hasAnyAuthority(autoridades(
+                                PerfilAcesso.ADMINISTRADOR,
+                                PerfilAcesso.ANALISTA_DE_NEGOCIOS))
+
+                        // Dashboard e inteligência estratégica
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/carteira/analise-financeira",
+                                "/api/avaliacoes/clientes")
+                        .hasAnyAuthority(autoridades(
+                                PerfilAcesso.ADMINISTRADOR,
+                                PerfilAcesso.GESTOR_ESTRATEGICO))
+
+                        // Consultas de riscos e fraudes
                         .requestMatchers(HttpMethod.GET,
                                 "/api/transacoes/*/fraude",
                                 "/api/riscos/transacionais",
@@ -122,6 +175,8 @@ public class ConfiguracaoSeguranca {
                                 PerfilAcesso.ADMINISTRADOR,
                                 PerfilAcesso.ANALISTA_DE_RISCOS,
                                 PerfilAcesso.GESTOR_ESTRATEGICO))
+
+                        // Consultas de segmentação e oportunidades
                         .requestMatchers(HttpMethod.GET,
                                 "/api/clientes/*/segmentacao",
                                 "/api/inteligencia-clientes/clientes/*",
@@ -134,39 +189,13 @@ public class ConfiguracaoSeguranca {
                                 PerfilAcesso.ADMINISTRADOR,
                                 PerfilAcesso.ANALISTA_DE_NEGOCIOS,
                                 PerfilAcesso.GESTOR_ESTRATEGICO))
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/carteira/indicadores",
-                                "/api/carteira/analise-financeira",
-                                "/api/avaliacoes/clientes")
-                        .hasAnyAuthority(autoridades(
-                                PerfilAcesso.ADMINISTRADOR,
-                                PerfilAcesso.GESTOR_ESTRATEGICO))
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/importacoes",
-                                "/api/processamento",
-                                "/api/processamento/estrategico",
-                                "/api/transacoes/*/fraude",
-                                "/api/clientes/*/risco",
-                                "/api/clientes/*/segmentacao",
-                                "/api/clientes/*/previsao",
-                                "/api/clientes/*/oportunidades")
-                        .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
-                        .requestMatchers(HttpMethod.PATCH, "/api/clientes/*/consentimento")
-                        .hasAuthority(PerfilAcesso.ADMINISTRADOR.autoridade())
-                        .requestMatchers(HttpMethod.POST, "/api/chat")
-                        .hasAnyAuthority(autoridadesDeConsulta())
+
+                        // Bloqueia qualquer rota não autorizada explicitamente
                         .anyRequest().denyAll())
+
                 .addFilterBefore(filtroJwt, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(filtroAuditoria, FiltroAutenticacaoJwt.class);
         return http.build();
-    }
-
-    private String[] autoridadesDeConsulta() {
-        return autoridades(
-                PerfilAcesso.ADMINISTRADOR,
-                PerfilAcesso.ANALISTA_DE_RISCOS,
-                PerfilAcesso.ANALISTA_DE_NEGOCIOS,
-                PerfilAcesso.GESTOR_ESTRATEGICO);
     }
 
     private String[] autoridades(PerfilAcesso... perfis) {

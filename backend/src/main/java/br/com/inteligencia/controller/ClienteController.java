@@ -70,5 +70,4 @@ public class ClienteController {
     ) {
         return clienteService.atualizarConsentimento(id, request);
     }
-
 }

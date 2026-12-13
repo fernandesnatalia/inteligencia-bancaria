@@ -18,11 +18,7 @@ type BaseChartProps = {
     loading?: boolean;
 };
 
-export function BaseChart({
-                              option,
-                              height = 340,
-                              loading = false,
-                          }: BaseChartProps) {
+export function BaseChart({option, height = 340, loading = false,}: BaseChartProps) {
     return (
         <ReactECharts
             option={{

@@ -2,9 +2,7 @@ import { BaseChart, chartColors } from './BaseChart';
 import type { PortfolioAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
-export function FinancialExposureChart({
-                                           data,
-                                       }: {
+export function FinancialExposureChart({data,}: {
     data: PortfolioAnalysis;
 }) {
 

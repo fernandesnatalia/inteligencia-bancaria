@@ -9,13 +9,7 @@ type ChartPanelProps = {
     description?: string;
 };
 
-export function ChartPanel({
-                               title,
-                               subtitle,
-                               children,
-                               action,
-                               description,
-                           }: ChartPanelProps) {
+export function ChartPanel({title, subtitle, children, action, description,}: ChartPanelProps) {
     return <Panel
         title={title}
         subtitle={subtitle}

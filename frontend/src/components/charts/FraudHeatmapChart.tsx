@@ -1,10 +1,6 @@
 import { BaseChart, chartColors } from './BaseChart';
 
-type FraudHeatmapChartProps = {
-    alerts: {
-        dataHoraTransacao: string;
-    }[];
-};
+type FraudHeatmapChartProps = { alerts: { dataHoraTransacao: string; }[]; };
 
 export function FraudHeatmapChart({
                                       alerts,

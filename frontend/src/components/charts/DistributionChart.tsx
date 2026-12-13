@@ -7,12 +7,7 @@ type DistributionChartProps = {
     unit?: string;
 };
 
-export function DistributionChart({
-                                      values,
-                                      colors,
-                                      height = 350,
-                                      unit = 'clientes',
-                                  }: DistributionChartProps) {
+export function DistributionChart({values, colors, height = 350, unit = 'clientes',}: DistributionChartProps) {
     const entries = Object.entries(values ?? {})
         .filter(([, value]) => Number.isFinite(value) && value >= 0);
 

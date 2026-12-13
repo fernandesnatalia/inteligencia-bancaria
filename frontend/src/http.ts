@@ -68,6 +68,13 @@ export const get = <T>(path: string, params?: Record<string, string>) => request
 export const send = <T>(method: 'POST' | 'PATCH', path: string, body?: object) =>
   request<T>(path, undefined, method, body);
 
+export const sendWithParams = <T>(
+    method: 'POST' | 'PATCH',
+    path: string,
+    params: Record<string, string>,
+    body?: object,
+) => request<T>(path, params, method, body);
+
 export async function cookbookGet<T>(
   preferred: string, params: Record<string, string>, developPath: string, developParams = params,
 ): Promise<T> {

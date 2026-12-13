@@ -6,13 +6,7 @@ type KpiCardProps = {
     accent?: 'mint' | 'lime' | 'danger' | 'neutral';
 };
 
-export function KpiCard({
-                            label,
-                            value,
-                            description,
-                            unit,
-                            accent = 'neutral',
-                        }: KpiCardProps) {
+export function KpiCard({label, value, description, unit, accent = 'neutral',}: KpiCardProps) {
     return <article className={`analytics-kpi kpi-${accent}`}>
 
     <span className="analytics-kpi-label">
