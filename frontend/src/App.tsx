@@ -396,7 +396,24 @@ function Workspace({
                   [tela]: {...updated[tela], date: referencia,},}), { ...current },);});
         })
         .catch((error: unknown) => {
-          console.error('Não foi possível carregar a referência mais recente:', error,);
+          if (!ativo) return;
+
+          console.error('Não foi possível carregar a referência mais recente:', error);
+
+          const referencia = import.meta.env.VITE_DATA_REFERENCIA;
+          if (!referencia) return;
+
+          setScreenFilters((current) => {
+            const updated = { ...current };
+
+            for (const tela of Object.keys(updated) as Tela[]) {
+              if (tela !== 'admin') {
+                updated[tela] = { ...updated[tela], date: referencia };
+              }
+            }
+
+            return updated;
+          });
         });
 
     return () => {ativo = false;};
