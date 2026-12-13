@@ -1,4 +1,3 @@
-
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const contract = import.meta.env.VITE_API_CONTRACT || 'auto';
 

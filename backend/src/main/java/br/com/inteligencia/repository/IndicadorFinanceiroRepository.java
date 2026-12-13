@@ -2,6 +2,7 @@ package br.com.inteligencia.repository;
 
 import br.com.inteligencia.model.IndicadorFinanceiro;
 import br.com.inteligencia.model.OrigemDados;
+import br.com.inteligencia.model.StatusResultado;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -38,5 +39,12 @@ public interface IndicadorFinanceiroRepository
             OrigemDados origemDados,
             Integer periodoDias,
             LocalDate dataReferencia
+    );
+
+    Optional<IndicadorFinanceiro>
+    findTopByPeriodoDiasAndOrigemDadosAndStatusInOrderByDataReferenciaDesc(
+            Integer periodoDias,
+            OrigemDados origemDados,
+            List<StatusResultado> status
     );
 }

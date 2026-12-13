@@ -30,12 +30,10 @@ import java.util.Map;
 @ConditionalOnProperty(name = "app.security.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfiguracaoSeguranca {
 
-    private static final String ORIGEM_FRONTEND = "https://soreon-frontend.onrender.com";
-
     @Bean
     CorsConfigurationSource configuracaoCors() {
         CorsConfiguration configuracao = new CorsConfiguration();
-        configuracao.setAllowedOrigins(List.of(ORIGEM_FRONTEND));
+        configuracao.setAllowedOrigins((ORIGENS));
         configuracao.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuracao.setAllowedHeaders(List.of("*"));
         configuracao.setAllowCredentials(false);
@@ -114,7 +112,8 @@ public class ConfiguracaoSeguranca {
                                 "/api/clientes/*/transacoes",
                                 "/api/clientes/*/indicadores",
                                 "/api/clientes/*/previsao",
-                                "/api/carteira/indicadores")
+                                "/api/carteira/indicadores",
+                                "/api/carteira/indicadores/referencia-mais-recente")
                         .hasAnyAuthority(autoridades(
                                 PerfilAcesso.ADMINISTRADOR,
                                 PerfilAcesso.ANALISTA_DE_RISCOS,
@@ -203,4 +202,10 @@ public class ConfiguracaoSeguranca {
                 .map(PerfilAcesso::autoridade)
                 .toArray(String[]::new);
     }
+
+    private static final List<String> ORIGENS = List.of(
+            "https://soreon-frontend.onrender.com",
+            "http://127.0.0.1:5173",
+            "http://localhost:5173"
+    );
 }

@@ -58,15 +58,19 @@ public class ProcessamentoEstrategicoService {
 
         int indicadoresAtualizados = 0;
 
-        indicadoresAtualizados += calcularIndicadores(
-                request, referencia.minusDays(periodoFinanceiro),
-                periodoFinanceiro);
+        // Histórico completo
+        indicadoresAtualizados += calcularIndicadores(request, referencia, 0);
 
-        indicadoresAtualizados += calcularIndicadores(
-                request, referencia, periodoFinanceiro);
+        // Janela financeira atual
+        indicadoresAtualizados += calcularIndicadores(request, referencia, periodoFinanceiro);
 
+        // Janela financeira anterior
         indicadoresAtualizados += calcularIndicadores(
-                request, referencia, periodoHistorico);
+                request, referencia.minusDays(periodoFinanceiro), periodoFinanceiro
+        );
+
+        // Janela de instabilidade
+        indicadoresAtualizados += calcularIndicadores(request, referencia, periodoHistorico);
 
         List<Transacao> transacoes = transacaoRepository
                 .findByInstituicaoOrigemAndDataHoraGreaterThanEqualAndDataHoraLessThan(
@@ -82,9 +86,7 @@ public class ProcessamentoEstrategicoService {
 
         for (int i = 0; i < transacaoIds.size(); i += tamanhoLote) {
             avaliacaoFraudeService.processarLote(
-                    transacaoIds.subList(
-                            i, Math.min(i + tamanhoLote, transacaoIds.size())
-                    )
+                    transacaoIds.subList(i, Math.min(i + tamanhoLote, transacaoIds.size()))
             );
         }
 

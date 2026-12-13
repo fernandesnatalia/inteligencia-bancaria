@@ -1,7 +1,7 @@
 import { get, send } from './http';
 
 export type OrigemDados = 'PAGBANK' | 'CONSOLIDADA';
-export type Periodo = 30 | 90 | 180;
+export type Periodo = 0 | 30 | 90 | 180;
 export type InstituicaoFinanceira = 'PAGBANK' | 'BANCO2' | 'BANCO3' | 'BANCO4';
 export type StatusResultado = 'PROCESSADO' | 'DADOS_INSUFICIENTES' | 'NAO_AVALIADO' | 'FALHA';
 export type Perfil = 'ADMINISTRADOR' | 'ANALISTA_DE_RISCOS' | 'ANALISTA_DE_NEGOCIOS' | 'GESTOR_ESTRATEGICO';
@@ -132,20 +132,14 @@ export const api = {
 
   conversar: (conversaId: string, mensagem: string, dataReferencia: string, clienteId?: number) =>
     send<{ resposta: string }>('POST', '/chat', { conversaId, mensagem, dataReferencia, clienteId }),
+
+  referenciaMaisRecente: (periodo: Periodo, origem: OrigemDados,) =>
+      get<string>('/carteira/indicadores/referencia-mais-recente', {periodoDias: String(periodo), origemDados: origem,}),
 };
 
 export function localDateToday() {
   const today = new Date();
   return new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-}
-
-export function initialReferenceDate() {
-  const configured = import.meta.env.VITE_DATA_REFERENCIA;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(configured ?? '')) {
-    const date = new Date(configured + 'T00:00:00Z');
-    if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === configured) return configured;
-  }
-  return localDateToday();
 }
 
 export function inicioDoPeriodo(fim: string, dias: number) {

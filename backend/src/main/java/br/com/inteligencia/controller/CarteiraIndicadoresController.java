@@ -24,9 +24,19 @@ public class CarteiraIndicadoresController {
     public CarteiraIndicadoresResponse consultar(
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataReferencia,
-            @RequestParam(defaultValue = "30") Integer periodoDias,
+            @RequestParam(defaultValue = "0") Integer periodoDias,
             @RequestParam(defaultValue = "PAGBANK") OrigemDados origemDados
     ) {
         return indicadorFinanceiroService.consultarCarteira(dataReferencia, periodoDias, origemDados);
+    }
+
+    @GetMapping("/referencia-mais-recente")
+    public LocalDate buscarUltimaDataReferencia(
+            @RequestParam(defaultValue = "0") Integer periodoDias,
+            @RequestParam(defaultValue = "PAGBANK") OrigemDados origemDados
+    ) {
+        return indicadorFinanceiroService.buscarUltimaDataReferencia(
+                periodoDias, origemDados
+        );
     }
 }

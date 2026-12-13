@@ -31,7 +31,7 @@ import java.util.function.Function;
 @Service
 public class IndicadorFinanceiroService {
 
-    public static final List<Integer> PERIODOS_VALIDOS = List.of(30, 90, 180);
+    public static final List<Integer> PERIODOS_VALIDOS = List.of(0, 30, 90, 180);
 
     private final IndicadorFinanceiroRepository indicadorFinanceiroRepository;
     private final ClienteService clienteService;
@@ -114,7 +114,7 @@ public class IndicadorFinanceiroService {
             OrigemDados origemDados
     ) {
         if (periodoDias == null || !PERIODOS_VALIDOS.contains(periodoDias)) {
-            throw new RequisicaoInvalidaException("O período deve ser de 30, 90 ou 180 dias.");
+            throw new RequisicaoInvalidaException("O período deve ser 0 (histórico completo), 30, 90 ou 180 dias.");
         }
 
         List<IndicadorFinanceiro> indicadores = indicadorFinanceiroRepository
@@ -336,7 +336,21 @@ public class IndicadorFinanceiroService {
         return indicadorFinanceiroRepository.save(indicador);
     }
 
+    @Transactional(readOnly = true)
+    public LocalDate buscarUltimaDataReferencia(
+            Integer periodoDias,
+            OrigemDados origemDados
+    ) {
+        return indicadorFinanceiroRepository
+                .findTopByPeriodoDiasAndOrigemDadosAndStatusInOrderByDataReferenciaDesc(periodoDias, origemDados,
+                        List.of(StatusResultado.PROCESSADO, StatusResultado.DADOS_INSUFICIENTES))
+                .map(IndicadorFinanceiro::getDataReferencia)
+                .orElseThrow(() -> new NaoEncontradoException("Nenhuma referência encontrada para os filtros informados.")
+                );
+    }
+
     private <K, V> Map<K, V> copiarMapa(Map<K, V> mapa) {
         return mapa == null ? new HashMap<>() : new HashMap<>(mapa);
     }
+
 }

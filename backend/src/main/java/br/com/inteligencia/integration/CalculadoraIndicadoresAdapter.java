@@ -3,6 +3,8 @@ package br.com.inteligencia.integration;
 import br.com.inteligencia.dto.integration.IndicadoresRequest;
 import br.com.inteligencia.dto.integration.IndicadoresResponse;
 import br.com.inteligencia.exception.ServicoIndisponivelException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -13,6 +15,8 @@ import java.util.List;
 public class CalculadoraIndicadoresAdapter {
 
     private final RestClient pythonRestClient;
+
+    private static final Logger logger = LoggerFactory.getLogger(CalculadoraIndicadoresAdapter.class);
 
     public CalculadoraIndicadoresAdapter(RestClient pythonRestClient) {
         this.pythonRestClient = pythonRestClient;
@@ -56,6 +60,11 @@ public class CalculadoraIndicadoresAdapter {
             return List.of(response);
 
         } catch (RestClientException e) {
+            logger.error(
+                    "Falha ao calcular indicadores em lote no serviço Python. Quantidade de requisições: {}",
+                    requests.size(), e
+            );
+
             throw new ServicoIndisponivelException("Não foi possível calcular os indicadores financeiros em lote.");
         }
     }
