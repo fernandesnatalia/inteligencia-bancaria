@@ -204,6 +204,7 @@ public class ConfiguracaoSeguranca {
     }
 
     private static final List<String> ORIGENS = List.of(
+            "https://soreon-inteligencia-bancaria.onrender.com",
             "https://soreon-frontend.onrender.com",
             "http://127.0.0.1:5173",
             "http://localhost:5173"
