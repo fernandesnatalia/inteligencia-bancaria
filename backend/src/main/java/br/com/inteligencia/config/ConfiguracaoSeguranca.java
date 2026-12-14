@@ -5,6 +5,7 @@ import br.com.inteligencia.repository.RegistroAuditoriaRepository;
 import br.com.inteligencia.service.JwtService;
 import br.com.inteligencia.service.ServicoDetalhesUsuario;
 import tools.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,6 +19,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -29,6 +33,9 @@ import java.util.Map;
 @Configuration
 @ConditionalOnProperty(name = "app.security.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfiguracaoSeguranca {
+
+    @Value("${app.demo-mode:false}")
+    private boolean modoDemonstracao;
 
     @Bean
     CorsConfigurationSource configuracaoCors() {
@@ -77,6 +84,7 @@ public class ConfiguracaoSeguranca {
             FiltroAuditoria filtroAuditoria,
             ObjectMapper objectMapper
     ) throws Exception {
+
         http
                 .cors(cors -> cors.configurationSource(configuracaoCors()))
                 .csrf(AbstractHttpConfigurer::disable)
@@ -93,11 +101,23 @@ public class ConfiguracaoSeguranca {
                         .accessDeniedHandler((requisicao, resposta, excecao) -> {
                             resposta.setStatus(HttpStatus.FORBIDDEN.value());
                             resposta.setContentType("application/json");
-                            objectMapper.writeValue(resposta.getOutputStream(),
-                                    Map.of("message", "Seu perfil não pode acessar este recurso."));}))
 
+                            String mensagem = "Seu perfil não pode acessar este recurso.";
 
-                .authorizeHttpRequests(autorizacao -> autorizacao
+                            if (modoDemonstracao && operacoesProtegidas.matches(requisicao)) {
+                                mensagem = "Esta operação está protegida no ambiente público para preservar a integridade dos dados compartilhados.";
+                            }
+
+                            objectMapper.writeValue(resposta.getOutputStream(), Map.of("message", mensagem));
+                        }))
+
+                .authorizeHttpRequests(autorizacao -> {
+
+                    if (modoDemonstracao) {
+                        autorizacao.requestMatchers(operacoesProtegidas).denyAll();
+                    }
+
+                    autorizacao
 
                         // Recursos públicos
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
@@ -190,7 +210,7 @@ public class ConfiguracaoSeguranca {
                                 PerfilAcesso.GESTOR_ESTRATEGICO))
 
                         // Bloqueia qualquer rota não autorizada explicitamente
-                        .anyRequest().denyAll())
+                        .anyRequest().denyAll();})
 
                 .addFilterBefore(filtroJwt, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(filtroAuditoria, FiltroAutenticacaoJwt.class);
@@ -205,8 +225,19 @@ public class ConfiguracaoSeguranca {
 
     private static final List<String> ORIGENS = List.of(
             "https://soreon-inteligencia-bancaria.onrender.com",
-            "https://soreon-frontend.onrender.com",
             "http://127.0.0.1:5173",
             "http://localhost:5173"
+    );
+
+    private final RequestMatcher operacoesProtegidas = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/importacoes"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/processamento"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/processamento/estrategico"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/clientes/*/previsao"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/transacoes/*/fraude"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/clientes/*/risco"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/clientes/*/segmentacao"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/clientes/*/oportunidades"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.PATCH, "/api/clientes/*/consentimento")
     );
 }
