@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { api, authenticationRequired, initialReferenceDate, inicioDoPeriodo, perfilDoToken } from './api';
+import { api, authenticationRequired, inicioDoPeriodo, localDateToday, perfilDoToken } from './api';
 import type { Cliente, OrigemDados, Perfil, Periodo, Transacao } from './api';
 import { AdminPanel } from './AdminPanel';
 import { clientIdentifier } from './clientIdentifier';
@@ -36,11 +36,19 @@ type Tela =
     | 'admin';
 
 type Session = { perfil: Perfil; expiraEm: number | null };
-type Recorte = { date: string; period: Periodo; origin: OrigemDados };
+type Recorte = {
+  date: string;
+  period: Periodo;
+  origin: OrigemDados;
+  inicio: string;
+  fim: string;
+};
 type FiltersProps = Recorte & {
   setDate: (date: string) => void;
   setPeriod: (period: Periodo) => void;
   setOrigin: (origin: OrigemDados) => void;
+  setInicio: (inicio: string) => void;
+  setFim: (fim: string) => void;
 };
 type Permissions = { admin: boolean; dashboard: boolean; risk: boolean; business: boolean };
 
@@ -292,56 +300,124 @@ function Workspace({
   // Assim, nenhuma tela acessa filtros que não foram inicializados.
   const [screenFilters, setScreenFilters] = useState<Record<Tela, Recorte>>(() => ({
     dashboard: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     analises: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     clientes: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     inteligencia: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     riscos: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     segmentacao: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     previsoes: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     oportunidades: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     assistente: {
-      date: initialReferenceDate(),
+      date: '',
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
     admin: {
-      date: initialReferenceDate(),
+      date: localDateToday(),
       period: 30,
       origin: 'PAGBANK',
+      inicio: '',
+      fim: '',
     },
   }));
+
+  useEffect(() => {
+    let ativo = true;
+
+    api.referenciaMaisRecente(30, 'PAGBANK')
+        .then((referencia) => {
+          if (!ativo) return;
+
+          setScreenFilters((current) => {
+            const telasComReferencia: Tela[] = [
+              'dashboard',
+              'analises',
+              'clientes',
+              'inteligencia',
+              'riscos',
+              'segmentacao',
+              'previsoes',
+              'oportunidades',
+              'assistente',
+            ];
+
+            return telasComReferencia.reduce(
+                (updated, tela) => ({...updated,
+                  [tela]: {...updated[tela], date: referencia,},}), { ...current },);});
+        })
+        .catch((error: unknown) => {
+          if (!ativo) return;
+
+          console.error('Não foi possível carregar a referência mais recente:', error);
+
+          const referencia = import.meta.env.VITE_DATA_REFERENCIA;
+          if (!referencia) return;
+
+          setScreenFilters((current) => {
+            const updated = { ...current };
+
+            for (const tela of Object.keys(updated) as Tela[]) {
+              if (tela !== 'admin') {
+                updated[tela] = { ...updated[tela], date: referencia };
+              }
+            }
+
+            return updated;
+          });
+        });
+
+    return () => {ativo = false;};
+  }, []);
 
   const currentFilters = screenFilters[screen];
 
@@ -350,6 +426,8 @@ function Workspace({
     setDate: (value) => updateScreenFilter('date', value),
     setPeriod: (value) => updateScreenFilter('period', value),
     setOrigin: (value) => updateScreenFilter('origin', value),
+    setInicio: (value) => updateScreenFilter('inicio', value),
+    setFim: (value) => updateScreenFilter('fim', value),
   };
 
   function updateScreenFilter<K extends keyof Recorte>(
@@ -501,11 +579,39 @@ function Workspace({
                   <ReferenceHeading icon="settings">Administração</ReferenceHeading>
 
                   <AdminPanel
-                      date={date}
                       period={currentFilters.period}
                       onProcess={(value, days) => {
-                        updateScreenFilter('date', value);
-                        if (days) updateScreenFilter('period', days);
+                        setScreenFilters((current) => {
+                          const updated = { ...current };
+
+                          const telas = [
+                            'dashboard',
+                            'analises',
+                            'clientes',
+                            'inteligencia',
+                            'riscos',
+                            'segmentacao',
+                            'previsoes',
+                            'oportunidades',
+                            'assistente',
+                          ] as const;
+
+                          telas.forEach((tela) => {
+                            updated[tela] = {
+                              ...updated[tela],
+                              date: value,
+                              ...(days ? { period: days } : {}),
+                            };
+                          });
+
+                          updated.admin = {
+                            ...updated.admin,
+                            date: value,
+                            ...(days ? { period: days } : {}),
+                          };
+
+                          return updated;
+                        });
                       }}
                   />
                 </>
@@ -596,17 +702,11 @@ function ReferenceDate({
 }
 
 function Filters({
-                   date,
-                   setDate,
-                   period,
-                   setPeriod,
-                   origin,
-                   setOrigin,
-                   allowConsolidated = true,
+                   period, setPeriod, origin, setOrigin, inicio, fim,
+                   setInicio, setFim, allowConsolidated = true,
                  }: FiltersProps & { allowConsolidated?: boolean }) {
   return (
       <div className="filters">
-        <ReferenceDate date={date} setDate={setDate} />
 
         <label className="filter-control">
           <Icon name="filter" size={15} />
@@ -616,13 +716,51 @@ function Filters({
               value={period}
               onChange={(event) => setPeriod(Number(event.target.value) as Periodo)}
           >
-            {[30, 90, 180].map((days) => (
-                <option key={days} value={days}>
-                  {days} dias
-                </option>
+            {[
+              { value: 0, label: 'Histórico completo' },
+              { value: 30, label: 'Últimos 30 dias' },
+              { value: 90, label: 'Últimos 90 dias' },
+              { value: 180, label: 'Últimos 180 dias' },
+            ].map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </label>
+
+        <label className="filter-control">
+          <Icon name="calendar" size={15} />
+          <span>Data inicial</span>
+          <input
+              type="date"
+              aria-label="Data inicial do filtro"
+              value={inicio}
+              max={fim || undefined}
+              onChange={(event) => setInicio(event.target.value)}
+          />
+        </label>
+
+        <label className="filter-control">
+          <Icon name="calendar" size={15} />
+          <span>Data final</span>
+          <input
+              type="date"
+              aria-label="Data final do filtro"
+              value={fim}
+              min={inicio || undefined}
+              onChange={(event) => setFim(event.target.value)}
+          />
+        </label>
+
+        <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setInicio('');
+              setFim('');
+            }}
+        >
+          Limpar datas
+        </button>
 
         <label className="filter-control">
           <Icon name="bank" size={15} />
@@ -650,10 +788,7 @@ type ReferenceMetric = {
   onClick?: () => void;
 };
 
-function ReferenceMetrics({
-                            items,
-                            className,
-                          }: {
+function ReferenceMetrics({items, className,}: {
   items: ReferenceMetric[];
   className: string;
 }) {
@@ -1200,18 +1335,13 @@ function ReferenceDashboard({
   );
 }
 
-function Analises({
-                    filters,
-                    access,
-                    onClient,
-                    onNavigate,
-                  }: {
+function Analises({filters, access, onClient, onNavigate,}: {
   filters: FiltersProps;
   access: Permissions;
   onClient: (cliente: Cliente) => void;
   onNavigate: (tela: Tela) => void;
 }) {
-  const { date, period, origin } = filters;
+  const { date, period, origin, inicio, fim } = filters;
   const [selected, setSelected] = useState(0);
 
   const clients = useQuery(api.clientes);
@@ -1219,27 +1349,18 @@ function Analises({
   const effectiveOrigin = client?.openFinance ? origin : 'PAGBANK';
 
   const wallet = useQuery(
-      date && access.dashboard ? api.carteira : null,
-      date,
-      period,
-      origin,
+      date && access.dashboard ? api.carteira : null, date, period, origin,
   );
 
   const individual = useQuery(
       date && client && !access.dashboard ? api.indicadoresCliente : null,
-      selected,
-      date,
-      period,
-      effectiveOrigin,
+      selected, date, period, effectiveOrigin,
   );
 
   const indicators = access.dashboard ? wallet : individual;
 
   const transactions = useQuery(
-      date && client ? api.transacoes : null,
-      selected,
-      date ? inicioDoPeriodo(date, period) : '',
-      date,
+      client ? api.transacoes : null, selected, inicio, fim,
   );
 
   const data = indicators.data;
@@ -1603,14 +1724,7 @@ function Clientes({ onClient }: { onClient: (cliente: Cliente) => void }) {
   );
 }
 
-function Inteligencia({
-                        cliente,
-                        filters,
-                        access,
-                        onBack,
-                        onChat,
-                        onUpdated,
-                      }: {
+function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
   cliente: Cliente;
   filters: FiltersProps;
   access: Permissions;
@@ -1618,7 +1732,7 @@ function Inteligencia({
   onChat: (cliente: Cliente) => void;
   onUpdated: (cliente: Cliente) => void;
 }) {
-  const { date, period } = filters;
+  const { date, period, inicio, fim } = filters;
   const id = cliente.id;
 
   const cadastro = useQuery(api.cliente, id);
@@ -1629,38 +1743,38 @@ function Inteligencia({
   const consent = detail?.openFinance === true;
   const origin = consent ? filters.origin : 'PAGBANK';
 
-  const accounts = useQuery(detail ? api.contas : null, id);
-  const transactions = useQuery(
-      detail && date ? api.transacoes : null,
-      id,
-      date ? inicioDoPeriodo(date, period) : '',
-      date,
-  );
-  const indicators = useQuery(
-      detail && date ? api.indicadoresCliente : null,
-      id,
-      date,
-      period,
-      origin,
-  );
-  const segment = useQuery(
-      detail && date && access.business ? strategicApi.segmentacao : null,
-      id,
-      date,
-  );
-  const forecast = useQuery(detail && date ? strategicApi.previsao : null, id, date);
-  const risk = useQuery(
-      detail && date && access.risk ? strategicApi.riscoFinanceiro : null,
-      id,
-      date,
-  );
-  const opportunities = useQuery(
-      detail && date && access.business ? strategicApi.oportunidades : null,
-      id,
-      date,
+  const accounts = useQuery(
+      detail ? api.contas : null, id
   );
 
-  const [updating, setUpdating] = useState(false);
+  const transactions = useQuery(
+      detail ? api.transacoes : null, id, inicio, fim,
+  );
+
+  const indicators = useQuery(
+      detail && date ? api.indicadoresCliente : null, id, date, period, origin,
+  );
+
+  const segment = useQuery(
+      detail && date && access.business ? strategicApi.segmentacao : null, id, date,
+  );
+
+  const forecast = useQuery(
+      detail && date ? strategicApi.previsao : null, id, date
+  );
+
+  const risk = useQuery(
+      detail && date && access.risk ? strategicApi.riscoFinanceiro : null, id, date,
+  );
+
+  const opportunities = useQuery(
+      detail && date && access.business ? strategicApi.oportunidades : null, id, date,
+  );
+
+  const [updating, setUpdating] = useState(
+      false
+  );
+
   const [updateError, setUpdateError] = useState('');
 
   const displayAccounts = accounts.data?.filter(

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 
-PERIODOS_VALIDOS = {30, 90, 180}
+PERIODOS_VALIDOS = {0, 30, 90, 180}
 
 
 def _reindex(values: pd.Series, clients: pd.Index) -> pd.Series:
@@ -50,7 +50,10 @@ def _period_totals(
     reference_date: pd.Timestamp,
     period_days: int,
 ) -> tuple[pd.DataFrame, pd.Index, pd.Series, pd.Series, pd.Series]:
-    start = reference_date.normalize() - pd.Timedelta(days=period_days - 1)
+    if period_days == 0:
+        start = frame["data_hora"].dt.normalize().min()
+    else:
+        start = reference_date.normalize() - pd.Timedelta(days=period_days - 1)
     period = frame.loc[
         frame["data_hora"].dt.normalize().between(start, reference_date.normalize())
     ].copy()
@@ -71,7 +74,6 @@ def _balances(
     period_days: int,
 ) -> tuple[pd.Series, pd.Series]:
     reference = reference_date.normalize()
-    start = reference - pd.Timedelta(days=period_days - 1)
     history = frame.loc[
         frame["data_hora"].dt.normalize().le(reference)
     ].copy()
@@ -86,15 +88,20 @@ def _balances(
     if history.empty:
         return empty_consolidated, empty_average
 
+    if period_days == 0:
+        history_start = history["data_hora"].dt.normalize().min()
+    else:
+        history_start = reference - pd.Timedelta(days=period_days - 1)
+
     history["_dia"] = history["data_hora"].dt.normalize()
-    days = pd.date_range(start, reference, freq="D")
+    days = pd.date_range(history_start, reference, freq="D")
     account_keys = ["id_cliente", "instituicao", "numero_conta"]
     daily_accounts = []
 
     for (client, _, _), account in history.groupby(account_keys, sort=False):
         account = account.sort_values("data_hora")
 
-        before_period = account.loc[account["_dia"].lt(start)]
+        before_period = account.loc[account["_dia"].lt(history_start)]
         if before_period.empty:
             initial_balance = account.iloc[0]["saldo_antes"]
         else:
@@ -103,7 +110,7 @@ def _balances(
         daily_balance = pd.Series(initial_balance, index=days, dtype=float)
 
         movements = (
-            account.loc[account["_dia"].between(start, reference)]
+            account.loc[account["_dia"].between(history_start, reference)]
             .groupby("_dia")["saldo_depois"]
             .last()
         )
@@ -133,7 +140,11 @@ def _receipt_stability(
     period_days: int,
 ) -> tuple[pd.Series, pd.Series]:
     reference = reference_date.normalize()
-    start = reference - pd.Timedelta(days=period_days - 1)
+    if period_days == 0:
+        start = period["data_hora"].dt.normalize().min()
+    else:
+        start = reference - pd.Timedelta(days=period_days - 1)
+
     months = pd.period_range(
         start.to_period("M"),
         reference.to_period("M"),
@@ -181,7 +192,7 @@ def calcular_indicadores(
 ) -> pd.DataFrame:
     """Calcula os indicadores individuais para um periodo valido."""
     if periodo_dias not in PERIODOS_VALIDOS:
-        raise ValueError("O periodo deve ser 30, 90 ou 180 dias.")
+        raise ValueError("O periodo deve ser 0, 30, 90 ou 180 dias.")
 
     reference = pd.Timestamp(data_referencia)
     frame = frame.loc[
@@ -254,9 +265,16 @@ def calcular_variacoes(
     data_referencia: str | pd.Timestamp,
     periodo_dias: int,
 ) -> pd.DataFrame:
-    """Compara entradas e saidas com o periodo anterior equivalente."""
+    """Calcula indicadores e compara com o periodo anterior equivalente."""
     reference = pd.Timestamp(data_referencia)
-    current = calcular_indicadores(frame, reference, periodo_dias).set_index("id_cliente")
+    current = calcular_indicadores(
+        frame, reference, periodo_dias
+    ).set_index("id_cliente")
+    if periodo_dias == 0:
+        current["variacao_entradas"] = np.nan
+        current["variacao_saidas"] = np.nan
+        return current.reset_index()
+
     previous = calcular_indicadores(
         frame, reference - pd.Timedelta(days=periodo_dias), periodo_dias
     ).set_index("id_cliente")

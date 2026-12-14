@@ -5,8 +5,7 @@ import { strategicApi, type ProcessamentoEstrategico } from './strategicApi';
 import { dateLabel, formatCount } from './StrategicPanels';
 import { ApiNotice, Panel } from './ui';
 
-export function AdminPanel({ date, period, onProcess }: {
-  date: string;
+export function AdminPanel({ period, onProcess }: {
   period: Periodo;
   onProcess: (date: string, period?: Periodo) => void;
 }) {
@@ -14,11 +13,13 @@ export function AdminPanel({ date, period, onProcess }: {
   const [failure, setFailure] = useState('');
   const [imported, setImported] = useState<number | null>(null);
   const [summary, setSummary] = useState<Processamento | ProcessamentoEstrategico | null>(null);
+
   const [historico, setHistorico] = useState<Historico>({
-    dataReferencia: date,
-    inicioHistoricoDisponivel: '',
-    fimHistoricoDisponivel: '',
+    dataReferencia: '2026-11-30',
+    inicioHistoricoDisponivel: '2026-01-01',
+    fimHistoricoDisponivel: '2026-12-31',
   });
+
   const [periodo, setPeriodo] = useState(period);
   const { dataReferencia, inicioHistoricoDisponivel, fimHistoricoDisponivel } = historico;
 
@@ -50,7 +51,7 @@ export function AdminPanel({ date, period, onProcess }: {
         ? await strategicApi.processarEstrategia(historico)
         : await api.processar(historico, periodo);
       setSummary(result);
-      onProcess(result.dataReferencia, 'periodoDias' in result ? result.periodoDias : 30);
+      onProcess(result.dataReferencia, 'periodoDias' in result ? result.periodoDias : periodo);
     } catch (error) {
       setFailure(apiMessage(error));
     } finally {

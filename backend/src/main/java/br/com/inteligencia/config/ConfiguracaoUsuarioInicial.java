@@ -20,10 +20,10 @@ import org.springframework.util.StringUtils;
         havingValue = "true",
         matchIfMissing = true
 )
-public class UsuarioInicialConfig {
+public class ConfiguracaoUsuarioInicial {
 
     private static final Logger log =
-            LoggerFactory.getLogger(UsuarioInicialConfig.class);
+            LoggerFactory.getLogger(ConfiguracaoUsuarioInicial.class);
 
     @Bean
     CommandLineRunner criarUsuariosIniciais(

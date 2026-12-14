@@ -7,17 +7,17 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
-public class UsuarioDetailsService implements UserDetailsService {
+public class ServicoDetalhesUsuario implements UserDetailsService {
 
-    private final UsuarioRepository usuarioRepository;
+    private final UsuarioRepository repositorioUsuario;
 
-    public UsuarioDetailsService(UsuarioRepository usuarioRepository) {
-        this.usuarioRepository = usuarioRepository;
+    public ServicoDetalhesUsuario(UsuarioRepository usuarioRepository) {
+        this.repositorioUsuario = usuarioRepository;
     }
 
     @Override
     public UserDetails loadUserByUsername(String usuario) {
-        return usuarioRepository.findByUsuario(usuario)
+        return repositorioUsuario.findByUsuario(usuario)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado."));
     }
 }

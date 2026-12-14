@@ -23,6 +23,11 @@ const riskLabels: Record<CategoriaRisco, string> = {
   ALTO: 'Alto', MODERADO: 'Moderado', BAIXO: 'Baixo', INDETERMINADO: 'Indeterminado',
 };
 
+function getRecordLabel<K extends string>(labels: Record<K, string>, value: string, fallback = value
+): string {
+  return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value as K] : fallback;
+}
+
 const opportunityLabels: Record<TipoOportunidade, string> = {
   ORGANIZACAO_FINANCEIRA: 'Organização financeira',
   CENTRALIZACAO_BANCARIA: 'Centralização bancária',
@@ -469,7 +474,7 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
           value={formatCount(alerts.data?.length)}
           icon="shield"
           accent="yellow"
-          footnote="Últimos 30 dias · PagBank"
+          footnote="Últimos 30 dias · Transações sinalizadas"
       />
 
       <MetricCard
@@ -620,7 +625,7 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
 
 export function RiskResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.riscoFinanceiro>> }) {
   return <div className="live-result">
-    <div className="live-result-heading"><strong>Risco {(riskLabels[data.classificacao] ?? 'Indeterminado').toLowerCase()}</strong>
+    <div className="live-result-heading"><strong>Risco {getRecordLabel(riskLabels, data.classificacao, 'Indeterminado').toLowerCase()}</strong>
       <ResultStatus status={data.status} /></div>
     <p>{data.periodoDias} dias · {originLabel(data.origemDados)} · {dateLabel(data.dataReferencia)}</p>
     <Evidence items={data.evidencias} />
@@ -749,7 +754,7 @@ export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
   return <ul className="live-opportunities">
     {items.map((item) => <li key={item.id}>
       <div className="live-result-heading">
-        <strong>{opportunityLabels[item.categoria] ?? item.categoria}</strong>
+        <strong>{getRecordLabel(opportunityLabels, item.categoria)}</strong>
         <StatusPill tone={item.statusCriterio === 'CONFIRMADO' ? 'good' : item.statusCriterio === 'INDETERMINADO' ? 'warning' : 'neutral'}>
           {criterionLabels[item.statusCriterio]}
         </StatusPill>
