@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -28,8 +27,7 @@ class ProcessamentoServiceTest {
         TransacaoService transacaoService = mock(TransacaoService.class);
         CalculadoraIndicadoresAdapter adapter = mock(CalculadoraIndicadoresAdapter.class);
         IndicadorFinanceiroService indicadorService = mock(IndicadorFinanceiroService.class);
-        IndicadorFinanceiroRepository indicadorRepository =
-                mock(IndicadorFinanceiroRepository.class);
+        IndicadorFinanceiroRepository indicadorRepository = mock(IndicadorFinanceiroRepository.class);
         Cliente cliente = mock(Cliente.class);
         when(cliente.getId()).thenReturn(10L);
         when(cliente.isOpenFinance()).thenReturn(true);
@@ -65,7 +63,7 @@ class ProcessamentoServiceTest {
     }
 
     @Test
-    void rejeitaPeriodoForaDaListaDoCookbook() {
+    void rejeitaPeriodoForaDaLista() {
         ClienteService clienteService = mock(ClienteService.class);
         ProcessamentoService service = new ProcessamentoService(
                 clienteService,

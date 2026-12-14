@@ -7,12 +7,7 @@ type ComparisonChartProps = {
     height?: number;
 };
 
-export function ComparisonChart({
-                                    values,
-                                    unit = 'count',
-                                    color = chartColors.mint,
-                                    height,
-                                }: ComparisonChartProps) {
+export function ComparisonChart({values, unit = 'count', color = chartColors.mint, height,}: ComparisonChartProps) {
     const entries = Object.entries(values ?? {})
         .filter(([, value]) => Number.isFinite(value))
         .sort((a, b) => b[1] - a[1]);

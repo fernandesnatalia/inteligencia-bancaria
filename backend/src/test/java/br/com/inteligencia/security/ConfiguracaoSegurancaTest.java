@@ -5,7 +5,6 @@ import br.com.inteligencia.model.Usuario;
 import br.com.inteligencia.repository.UsuarioRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class SecurityTest {
+class ConfiguracaoSegurancaTest {
 
     private static final String SENHA = "senha-de-teste-123";
 
@@ -48,8 +47,7 @@ class SecurityTest {
     void prepararUsuarios() {
         usuarioRepository.deleteAll();
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
-            usuarioRepository.save(new Usuario(perfil.name().toLowerCase(),
-                    passwordEncoder.encode(SENHA), perfil));
+            usuarioRepository.save(new Usuario(perfil.name().toLowerCase(), passwordEncoder.encode(SENHA), perfil));
         }
     }
 
@@ -110,7 +108,6 @@ class SecurityTest {
     }
 
     @Test
-    @Disabled("Aguardando adequação da matriz RBAC na Etapa 3")
     void todosOsPerfisPodemConsultarClientes() throws Exception {
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
             mockMvc.perform(get("/api/clientes")
@@ -120,8 +117,7 @@ class SecurityTest {
     }
 
     @Test
-    @Disabled("Aguardando adequação da matriz RBAC na Etapa 3")
-    void consultasDeRiscoRespeitamAMatrizDoCookbook() throws Exception {
+    void consultasDeRiscoRespeitamAMatriz() throws Exception {
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
             int status = mockMvc.perform(get("/api/riscos/transacionais?inicio=2026-11-01&fim=2026-11-30")
                             .header("Authorization", "Bearer " + token(perfil)))
@@ -145,7 +141,6 @@ class SecurityTest {
     }
 
     @Test
-    @Disabled("Aguardando adequação da matriz RBAC na Etapa 3")
     void somenteAdministradorPodeAcionarProcessamento() throws Exception {
         String corpo = """
                 {"dataReferencia":"2026-12-08","periodoDias":30,
@@ -164,7 +159,6 @@ class SecurityTest {
     }
 
     @Test
-    @Disabled("Aguardando adequação da matriz RBAC na Etapa 3")
     void somenteAdministradorPodeAlterarConsentimento() throws Exception {
         String caminho = "/api/clientes/999999/consentimento";
         String corpo = "{\"openFinance\":true}";
@@ -174,7 +168,6 @@ class SecurityTest {
                         .contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isForbidden());
 
-        // O 404 confirma que o administrador passou pela regra de autorização.
         mockMvc.perform(patch(caminho)
                         .header("Authorization", "Bearer " + token(PerfilAcesso.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON).content(corpo))
@@ -222,16 +215,14 @@ class SecurityTest {
 
     @Test
     void senhaPersistidaDeveEstarProtegidaComBCrypt() {
-        Usuario usuario = usuarioRepository.findByUsuario("administrador")
-                .orElseThrow();
-
+        Usuario usuario = usuarioRepository.findByUsuario("administrador").orElseThrow();
         assertNotEquals(SENHA, usuario.getPassword());
         assertTrue(passwordEncoder.matches(SENHA, usuario.getPassword()));
         assertFalse(passwordEncoder.matches("senha-incorreta", usuario.getPassword()));
     }
 
     @Test
-    void segmentacaoRespeitaAMatrizDoCookbook() throws Exception {
+    void segmentacaoRespeitaAMatriz() throws Exception {
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
             mockMvc.perform(get("/api/inteligencia-clientes/segmentos")
                             .header("Authorization", "Bearer " + token(perfil)))
@@ -240,7 +231,7 @@ class SecurityTest {
     }
 
     @Test
-    void dashboardRespeitaAMatrizDoCookbook() throws Exception {
+    void dashboardRespeitaAMatriz() throws Exception {
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
             boolean autorizado = perfil == PerfilAcesso.ADMINISTRADOR
                     || perfil == PerfilAcesso.GESTOR_ESTRATEGICO;
@@ -278,8 +269,7 @@ class SecurityTest {
     private String token(PerfilAcesso perfil) throws Exception {
         var resultado = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuario\":\"" + perfil.name().toLowerCase()
-                                + "\",\"senha\":\"" + SENHA + "\"}"))
+                        .content("{\"usuario\":\"" + perfil.name().toLowerCase() + "\",\"senha\":\"" + SENHA + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return com.fasterxml.jackson.databind.json.JsonMapper.builder().build()

@@ -73,7 +73,7 @@ class TransacaoIndicadoresRequest(ModeloCamelCase):
 class IndicadoresRequest(ModeloCamelCase):
     cliente_id: int = Field(alias="clienteId", gt=0)
     data_referencia: date
-    periodo_dias: Literal[30, 90, 180]
+    periodo_dias: Literal[0, 30, 90, 180]
     inicio_historico_disponivel: date | None = None
     fim_historico_disponivel: date | None = None
     transacoes: list[TransacaoIndicadoresRequest] = Field(default_factory=list)
@@ -352,18 +352,22 @@ def calcular_indicadores_endpoint(
     if not requisicao.transacoes:
         return _resposta_indisponivel(requisicao)
 
-    inicio_necessario = (
-            requisicao.data_referencia
-            - timedelta(days=2 * requisicao.periodo_dias - 1)
-    )
-
     if (
             requisicao.inicio_historico_disponivel is None
             or requisicao.fim_historico_disponivel is None
-            or requisicao.inicio_historico_disponivel > inicio_necessario
+            or requisicao.inicio_historico_disponivel > requisicao.data_referencia
             or requisicao.fim_historico_disponivel < requisicao.data_referencia
     ):
         return _resposta_indisponivel(requisicao)
+
+    if requisicao.periodo_dias > 0:
+        inicio_necessario = (
+                requisicao.data_referencia
+                - timedelta(days=2 * requisicao.periodo_dias - 1)
+        )
+
+        if requisicao.inicio_historico_disponivel > inicio_necessario:
+            return _resposta_indisponivel(requisicao)
 
     preparado = _preparar_transacoes(requisicao)
 

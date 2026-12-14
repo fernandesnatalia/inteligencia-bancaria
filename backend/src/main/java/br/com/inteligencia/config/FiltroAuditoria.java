@@ -17,9 +17,9 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-public class AuditoriaFilter extends OncePerRequestFilter {
+public class FiltroAuditoria extends OncePerRequestFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(AuditoriaFilter.class);
+    private static final Logger log = LoggerFactory.getLogger(FiltroAuditoria.class);
     private static final Set<String> OPERACOES_RELEVANTES = Set.of(
             HttpMethod.POST.name(), HttpMethod.PUT.name(), HttpMethod.PATCH.name(),
             HttpMethod.DELETE.name()
@@ -27,7 +27,7 @@ public class AuditoriaFilter extends OncePerRequestFilter {
 
     private final RegistroAuditoriaRepository registroAuditoriaRepository;
 
-    public AuditoriaFilter(RegistroAuditoriaRepository registroAuditoriaRepository) {
+    public FiltroAuditoria(RegistroAuditoriaRepository registroAuditoriaRepository) {
         this.registroAuditoriaRepository = registroAuditoriaRepository;
     }
 

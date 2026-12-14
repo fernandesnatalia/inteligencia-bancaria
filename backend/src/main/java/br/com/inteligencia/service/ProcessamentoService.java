@@ -19,7 +19,7 @@ import java.util.Objects;
 @Service
 public class ProcessamentoService {
 
-    private static final List<Integer> PERIODOS_PERMITIDOS = List.of(30, 90, 180);
+    private static final List<Integer> PERIODOS_PERMITIDOS = List.of(0, 30, 90, 180);
     private static final int TAMANHO_LOTE = 10;
 
     private final ClienteService clienteService;
@@ -138,7 +138,7 @@ public class ProcessamentoService {
 
     private void validarPeriodo(Integer periodoDias) {
         if (!PERIODOS_PERMITIDOS.contains(periodoDias)) {
-            throw new RequisicaoInvalidaException("O período deve ser 30, 90 ou 180 dias.");
+            throw new RequisicaoInvalidaException("O período deve ser 0 (histórico completo), 30, 90 ou 180 dias.");
         }
     }
 }

@@ -63,10 +63,10 @@ class ProcessamentoEstrategicoServiceTest {
                         referencia));
 
         assertEquals(1, resultado.clientesProcessados());
-        assertEquals(3, resultado.indicadoresAtualizados());
+        assertEquals(4, resultado.indicadoresAtualizados());
         assertEquals(1, resultado.transacoesProcessadas());
 
-        verify(processamento, times(3)).processar(any());
+        verify(processamento, times(4)).processar(any());
         verify(fraudes).processarLote(List.of(1L));
 
         verify(segmentacao).processarLote(

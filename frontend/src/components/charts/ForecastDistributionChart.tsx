@@ -2,11 +2,7 @@ import { BaseChart, chartColors } from './BaseChart';
 import type { PortfolioAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
-export function ForecastDistributionChart({
-                                              data,
-                                          }: {
-    data: PortfolioAnalysis;
-}) {
+export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; }) {
 
     const values = data.previsoes
         .map(item => item.resultadoPrevisto)
