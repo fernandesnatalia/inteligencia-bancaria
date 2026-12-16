@@ -56,8 +56,18 @@ export function FraudHeatmapChart({
         </p>;
     }
 
+    const activeHours = hours
+        .map((_, index) => index)
+        .filter(index => matrix.some(row => row[index] > 0));
+
+    const firstHour = activeHours[0];
+    const lastHour = activeHours[activeHours.length - 1];
+
+    const visibleHours = hours.slice(firstHour, lastHour + 1);
+
     const data = matrix.flatMap((row, day) =>
-        row.map((value, hour) => [hour, day, value])
+        row.slice(firstHour, lastHour + 1)
+            .map((value, hour) => [hour, day, value])
     );
 
     const maximum = Math.max(...data.map(item => item[2]));
@@ -71,7 +81,7 @@ export function FraudHeatmapChart({
     return <>
 
         <BaseChart
-            height={430}
+            height={300}
             option={{
                 aria: {
                     enabled: true,
@@ -90,7 +100,7 @@ export function FraudHeatmapChart({
 
                         return [
                             days[day],
-                            hours[hour],
+                            visibleHours[hour],
                             count + ' alertas',
                             (count / validAlerts * 100)
                                 .toFixed(2) + '% dos alertas válidos',
@@ -99,22 +109,22 @@ export function FraudHeatmapChart({
                 },
 
                 grid: {
-                    top: 25,
-                    bottom: 115,
-                    left: 20,
-                    right: 25,
+                    top: 15,
+                    bottom: 65,
+                    left: 10,
+                    right: 15,
                     containLabel: true,
                 },
 
                 xAxis: {
                     type: 'category',
-                    data: hours,
+                    data: visibleHours,
 
                     axisLabel: {
                         color: chartColors.muted,
-                        fontSize: 12,
+                        fontSize: 11,
                         interval: 0,
-                        rotate: 35,
+                        rotate: 10,
                     },
 
                     splitArea: {
@@ -130,16 +140,19 @@ export function FraudHeatmapChart({
                     axisLabel: {
                         color: chartColors.text,
                         fontSize: 14,
+                        interval: 0,
                     },
                 },
 
                 visualMap: {
                     min: 0,
                     max: maximum,
-                    calculable: true,
+                    calculable: false,
                     orient: 'horizontal',
                     left: 'center',
-                    bottom: 15,
+                    bottom: 5,
+                    itemWidth: 12,
+                    itemHeight: 160,
 
                     text: [
                         'Maior concentração',
@@ -153,12 +166,11 @@ export function FraudHeatmapChart({
 
                     inRange: {
                         color: [
-                            '#202829',
-                            '#355557',
-                            '#65bfc2',
-                            '#dce35f',
-                            '#e4bb59',
-                            '#ef7885',
+                            '#152527',
+                            '#1b4347',
+                            '#1c575c',
+                            '#2a7177',
+                            '#6aacaf',
                         ],
                     },
                 },
@@ -170,7 +182,7 @@ export function FraudHeatmapChart({
 
                     label: {
                         show: true,
-                        fontSize: 12,
+                        fontSize: 11,
                         color: '#ffffff',
 
                         formatter: params => {
@@ -184,9 +196,9 @@ export function FraudHeatmapChart({
                     },
 
                     itemStyle: {
-                        borderWidth: 3,
+                        borderWidth: 2,
                         borderColor: '#141819',
-                        borderRadius: 5,
+                        borderRadius: 3,
                     },
 
                     emphasis: {
@@ -206,7 +218,7 @@ export function FraudHeatmapChart({
 
                 <strong className="analysis-category">
                     {peaks.length === 1
-                        ? days[peak[1]] + ' · ' + hours[peak[0]]
+                        ? days[peak[1]] + ' · ' + visibleHours[peak[0]]
                         : peaks.length + ' faixas empatadas'}
                 </strong>
             </div>

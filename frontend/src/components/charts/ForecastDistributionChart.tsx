@@ -97,7 +97,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
         </div>
 
         <BaseChart
-            height={430}
+            height={260}
             option={{
                 aria: { enabled: true },
 
@@ -120,10 +120,10 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                 },
 
                 grid: {
-                    top: 35,
-                    bottom: 75,
-                    left: 25,
-                    right: 25,
+                    top: 25,
+                    bottom: 50,
+                    left: 10,
+                    right: 15,
                     containLabel: true,
                 },
 
@@ -137,12 +137,13 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                     axisLabel: {
                         color: chartColors.muted,
                         interval: 0,
-                        rotate: 30,
+                        rotate: 0,
+                        fontSize: 10,
                     },
 
                     name: 'Limite inferior da faixa',
                     nameLocation: 'middle',
-                    nameGap: 65,
+                    nameGap: 40,
                 },
 
                 yAxis: {
@@ -164,7 +165,8 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                 series: [{
                     type: 'bar',
                     name: 'Clientes',
-                    barCategoryGap: '5%',
+                    barCategoryGap: '15%',
+                    barMaxWidth: 40,
 
                     data: bins.map(bin => ({
                         value: bin.count,

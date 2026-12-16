@@ -6,7 +6,7 @@ import {
 } from './strategicApi';
 import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
-import { BaseChart, chartColors } from './components/charts/BaseChart';
+import { BaseChart, chartColors, priorityColors } from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
 import { DistributionChart } from './components/charts/DistributionChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
@@ -77,14 +77,11 @@ export function DataState({ query, empty, children }: { query: QueryResult<unkno
   return children;
 }
 
-export function HorizontalBreakdown({
-                                      values,
-                                      unit = 'percent',
-                                      emptyLabel = 'Sem distribuição disponível',
-                                    }: {
+export function HorizontalBreakdown({values, unit = 'percent', emptyLabel = 'Sem distribuição disponível', colors}: {
   values?: Record<string, number> | null;
   unit?: 'percent' | 'count';
   emptyLabel?: string;
+  colors?: Record<string, string>;
 }) {
   const entries = Object.entries(values ?? {})
       .filter(([, value]) => Number.isFinite(value));
@@ -97,6 +94,7 @@ export function HorizontalBreakdown({
       values={Object.fromEntries(entries)}
       unit={unit}
       color={chartColors.mint}
+      colors={colors}
   />;
 }
 
@@ -418,6 +416,7 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
       >
         <HorizontalBreakdown
             values={distribution}
+            colors={priorityColors}
             emptyLabel="Nenhum cliente retornado para esta avaliação."
         />
       </DataState>
@@ -851,6 +850,7 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
         >
           <HorizontalBreakdown
               values={distribution}
+              colors={priorityColors}
               emptyLabel="Nenhum cliente retornado para esta avaliação."
           />
         </DataState>
@@ -951,12 +951,10 @@ export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelec
   </div>;
 }
 
-export function MovementComparison({
-                                     entradas,
-                                     saidas,
-                                   }: {
+export function MovementComparison({entradas, saidas, showSummary = true,}: {
   entradas?: number | null;
   saidas?: number | null;
+  showSummary?: boolean;
 }) {
   if (entradas == null || saidas == null) {
     return <p className="breakdown-empty">
@@ -980,14 +978,14 @@ export function MovementComparison({
       start: 0,
       end: entradas,
       value: entradas,
-      color: chartColors.lime,
+      color: chartColors.mint,
     },
     {
       name: 'Saídas',
       start: entradas,
       end: resultado,
       value: -saidas,
-      color: chartColors.mint,
+      color: chartColors.lime,
     },
     {
       name: 'Resultado',
@@ -996,14 +994,14 @@ export function MovementComparison({
       value: resultado,
       color: resultado < 0
           ? chartColors.danger
-          : chartColors.lime,
+          : chartColors.mint,
     },
   ];
 
   return <>
 
     <BaseChart
-        height={400}
+        height={240}
         option={{
           aria: {
             enabled: true,
@@ -1025,8 +1023,8 @@ export function MovementComparison({
           },
 
           grid: {
-            top: 55,
-            bottom: 45,
+            top: 35,
+            bottom: 25,
             left: 25,
             right: 30,
             containLabel: true,
@@ -1037,7 +1035,7 @@ export function MovementComparison({
             data: movements.map(item => item.name),
             axisLabel: {
               color: chartColors.text,
-              fontSize: 16,
+              fontSize: 11,
               interval: 0,
               margin: 16,
             },
@@ -1047,7 +1045,7 @@ export function MovementComparison({
             type: 'value',
             axisLabel: {
               color: chartColors.muted,
-              fontSize: 13,
+              fontSize: 10,
               formatter: value => money(Number(value), true),
             },
             splitLine: {
@@ -1092,7 +1090,7 @@ export function MovementComparison({
                       (chart.size([1, 0]) as number[])[0]
                   ) * 0.48
                       : 100,
-                  150
+                  65
               );
 
               const top = Math.min(start[1], end[1]);
@@ -1121,7 +1119,7 @@ export function MovementComparison({
                       y: top - 14,
                       text: money(movement.value),
                       fill: chartColors.text,
-                      fontSize: 15,
+                      fontSize: 11,
                       fontWeight: 600,
                       align: 'center',
                       verticalAlign: 'bottom',
@@ -1134,7 +1132,7 @@ export function MovementComparison({
         }}
     />
 
-    <div className="financial-analysis-summary">
+    {showSummary && <div className="financial-analysis-summary">
 
       <div>
         <span>Saídas em relação às entradas</span>
@@ -1158,7 +1156,7 @@ export function MovementComparison({
         </strong>
       </div>
 
-    </div>
+    </div>}
 
   </>;
 }

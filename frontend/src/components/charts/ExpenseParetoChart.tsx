@@ -37,7 +37,7 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
     return <>
 
         <BaseChart
-            height={420}
+            height={260}
             option={{
                 aria: {
                     enabled: true,
@@ -60,10 +60,10 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                 },
 
                 grid: {
-                    top: 55,
-                    bottom: 90,
-                    left: 20,
-                    right: 25,
+                    top: 35,
+                    bottom: 45,
+                    left: 10,
+                    right: 15,
                     containLabel: true,
                 },
 
@@ -74,7 +74,7 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                     ),
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: 10,
                         interval: 0,
                         rotate: 35,
                     },
@@ -114,9 +114,14 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                     {
                         name: 'Participação',
                         type: 'bar',
-                        barMaxWidth: 45,
-                        data: entries.map(([, value]) => value),
-                        itemStyle: {
+                        barMaxWidth: 28,
+                        data: entries.map(([, value], index) => ({
+                            value,
+                            itemStyle: {
+                                color: chartColors.mint,
+                                opacity: Math.max(0.45, 1 - index * 0.08),
+                            },
+                        })),                        itemStyle: {
                             color: chartColors.mint,
                             borderRadius: [4, 4, 0, 0],
                         },
@@ -134,9 +139,9 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                         yAxisIndex: 1,
                         data: accumulated,
                         symbol: 'circle',
-                        symbolSize: 7,
+                        symbolSize: 4,
                         lineStyle: {
-                            width: 3,
+                            width: 2,
                             color: chartColors.lime,
                         },
                         itemStyle: {

@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, evidenceColors } from './BaseChart';
 import type { Priorizacao } from '../../strategicApi';
 
 type RiskFactorsChartProps = {
@@ -74,7 +74,7 @@ export function RiskFactorsChart({
     return <>
 
         <BaseChart
-            height={Math.max(420, entries.length * 65 + 120)}
+            height={Math.max(300, entries.length * 36 + 100)}
             option={{
                 aria: {
                     enabled: true,
@@ -157,14 +157,14 @@ export function RiskFactorsChart({
                         name: 'Confirmado',
                         type: 'bar',
                         stack: 'evidences',
-                        barMaxWidth: 32,
+                        barMaxWidth: 12,
 
                         data: entries.map(
                             ([, factor]) => factor.confirmed
                         ),
 
                         itemStyle: {
-                            color: chartColors.danger,
+                            color: evidenceColors.confirmed,
                         },
                     },
                     {
@@ -177,7 +177,7 @@ export function RiskFactorsChart({
                         ),
 
                         itemStyle: {
-                            color: chartColors.mint,
+                            color: evidenceColors.notConfirmed,
                         },
                     },
                     {
@@ -190,7 +190,7 @@ export function RiskFactorsChart({
                         ),
 
                         itemStyle: {
-                            color: chartColors.yellow,
+                            color: evidenceColors.undetermined,
                         },
                     },
                     {
@@ -206,7 +206,7 @@ export function RiskFactorsChart({
                         ),
 
                         itemStyle: {
-                            color: chartColors.neutral,
+                            color: evidenceColors.missing,
                         },
                     },
                 ],

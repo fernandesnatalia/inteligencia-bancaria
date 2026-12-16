@@ -4,10 +4,11 @@ type ComparisonChartProps = {
     values?: Record<string, number> | null;
     unit?: 'count' | 'percent' | 'currency';
     color?: string;
+    colors?: Record<string, string>;
     height?: number;
 };
 
-export function ComparisonChart({values, unit = 'count', color = chartColors.mint, height,}: ComparisonChartProps) {
+export function ComparisonChart({values, unit = 'count', color = chartColors.mint, colors, height,}: ComparisonChartProps) {
     const entries = Object.entries(values ?? {})
         .filter(([, value]) => Number.isFinite(value))
         .sort((a, b) => b[1] - a[1]);
@@ -97,8 +98,10 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
             series: [
                 {
                     type: 'bar',
-                    barMaxWidth: 30,
-                    data: entries.map(([, value]) => value),
+                    barMaxWidth: 12,
+                    data: entries.map(([label, value]) => ({
+                        value, itemStyle: {color: colors?.[label.split(' (')[0]] ?? color,},
+                    })),
                     itemStyle: {
                         color,
                         borderRadius: [0, 5, 5, 0],

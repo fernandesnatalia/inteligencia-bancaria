@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import {chartColors, segmentationColors, evidenceColors,} from './BaseChart';
 import type { SegmentAnalysis } from '../../strategicApi';
 
 type Props = {
@@ -36,26 +36,6 @@ export function OpportunityMatrixChart({ data }: Props) {
         }) + '%';
     }
 
-    const cells = segments.flatMap((segment, row) =>
-        categories.flatMap((category, column) => {
-
-            const criterion = segment.oportunidades[category.key];
-
-            if (!criterion || !segment.clientes) return [];
-
-            const evaluated =
-                criterion.confirmados + criterion.naoConfirmados;
-
-            if (!evaluated) return [];
-
-            return [[
-                column,
-                row,
-                criterion.confirmados / segment.clientes * 100,
-            ]];
-        })
-    );
-
     const totals = categories.map(category => {
 
         const result = {
@@ -86,222 +66,124 @@ export function OpportunityMatrixChart({ data }: Props) {
 
     return <>
 
-        {cells.length > 0 ? <BaseChart
-            height={Math.max(360, segments.length * 85 + 150)}
-            option={{
-                aria: {
-                    enabled: true,
-                },
+        <details className="matrix-details">
+            <summary>Detalhamento das avaliações por segmento</summary>
+            <div className="table-scroll">
+                <table className="opportunity-matrix">
+                    <thead>
+                    <tr>
+                        <th>Segmento</th>
+                        {categories.map(category => (
+                            <th key={category.key}>
+                                {category.label}
+                            </th>
+                        ))}
+                    </tr>
+                    </thead>
 
-                tooltip: {
-                    formatter: params => {
+                    <tbody>
+                    {segments.map(segment => (
+                        <tr key={segment.segmento}>
+                            <td>
+                                <strong>{segment.segmento}</strong>
+                                <small>{segment.clientes} clientes</small>
+                            </td>
 
-                        const item = Array.isArray(params)
-                            ? params[0]
-                            : params;
+                            {categories.map(category => {
+                                const criterion =
+                                    segment.oportunidades[category.key];
 
-                        const [column, row, value] =
-                            item.value as number[];
+                                const evaluated = criterion
+                                    ? criterion.confirmados + criterion.naoConfirmados
+                                    : 0;
 
-                        const segment = segments[row];
-                        const category = categories[column];
-                        const criterion = segment.oportunidades[category.key];
+                                const value = criterion && evaluated && segment.clientes
+                                    ? criterion.confirmados / segment.clientes * 100
+                                    : null;
 
-                        return [
-                            segment.segmento,
-                            category.label,
-                            'Incidência confirmada: ' + format(value),
-                            'Confirmados: ' + criterion.confirmados,
-                            'Não confirmados: ' + criterion.naoConfirmados,
-                            'Indeterminados: ' + criterion.indeterminados,
-                            'Indisponíveis: ' + criterion.indisponiveis,
-                            'Clientes no segmento: ' + segment.clientes,
-                        ].join('<br/>');
-                    },
-                },
-
-                grid: {
-                    top: 30,
-                    bottom: 100,
-                    left: 25,
-                    right: 20,
-                    containLabel: true,
-                },
-
-                xAxis: {
-                    type: 'category',
-                    data: categories.map(category => category.label),
-
-                    axisLabel: {
-                        interval: 0,
-                        color: chartColors.text,
-                        fontSize: 13,
-                        width: 110,
-                        overflow: 'break',
-                    },
-                },
-
-                yAxis: {
-                    type: 'category',
-                    inverse: true,
-                    data: segments.map(segment => segment.segmento),
-
-                    axisLabel: {
-                        color: chartColors.text,
-                        fontSize: 13,
-                        width: 155,
-                        overflow: 'break',
-                    },
-                },
-
-                visualMap: {
-                    min: 0,
-                    max: 100,
-                    calculable: true,
-                    orient: 'horizontal',
-                    bottom: 10,
-                    left: 'center',
-
-                    textStyle: {
-                        color: chartColors.muted,
-                    },
-
-                    inRange: {
-                        color: [
-                            '#253233',
-                            '#38696b',
-                            '#65bfc2',
-                            '#dce35f',
-                        ],
-                    },
-                },
-
-                series: [{
-                    type: 'heatmap',
-                    data: cells,
-
-                    label: {
-                        show: true,
-                        color: '#ffffff',
-                        fontSize: 15,
-                        fontWeight: 600,
-
-                        formatter: params =>
-                            format((params.value as number[])[2]),
-                    },
-
-                    itemStyle: {
-                        borderColor: '#141819',
-                        borderWidth: 4,
-                        borderRadius: 5,
-                    },
-                }],
-            }}
-        /> : <p className="breakdown-empty">
-            Nenhum critério comercial possui avaliação determinada
-            nos segmentos recuperados.
-        </p>}
+                                return (
+                                    <td key={category.key}>
+                                        {value === null ? '—' : (
+                                            <>
+                                                <strong>{format(value)}</strong>
+                                                <div className="matrix-track">
+                                                    <div
+                                                        className="matrix-fill"
+                                                        style={{
+                                                            width: `${value}%`,
+                                                            backgroundColor:
+                                                                segmentationColors[segment.segmento]
+                                                                ?? chartColors.neutral,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </>
+                                        )}
+                                    </td>
+                                );
+                            })}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+        </details>
 
         <p className="live-caption">
-            Cada célula representa a proporção de clientes com
+            Cada percentual representa a proporção de clientes com
             oportunidade confirmada sobre o total do segmento.
-            Células sem avaliação determinada permanecem vazias.
+            O símbolo — indica ausência de avaliação determinada.
         </p>
 
         <h3 className="history-chart-heading">
             Cobertura da avaliação por oportunidade
         </h3>
 
-        <BaseChart
-            height={360}
-            option={{
-                aria: {
-                    enabled: true,
-                },
+        <div className="opportunity-coverage">
+            {totals.map(item => {
+                const parts = [
+                    { label: 'Confirmados', value: item.confirmados, color: evidenceColors.confirmed },
+                    { label: 'Não confirmados', value: item.naoConfirmados, color: evidenceColors.notConfirmed },
+                    { label: 'Indeterminados', value: item.indeterminados, color: evidenceColors.undetermined },
+                    { label: 'Indisponíveis', value: item.indisponiveis, color: evidenceColors.missing },
+                ];
 
-                tooltip: {
-                    trigger: 'axis',
-                    axisPointer: {
-                        type: 'shadow',
-                    },
-                },
+                const total = parts.reduce((sum, part) => sum + part.value, 0);
 
-                legend: {
-                    top: 0,
-                    textStyle: {
-                        color: chartColors.text,
-                        fontSize: 12,
-                    },
-                },
+                return (
+                    <div key={item.name}>
+                        <span>{item.name}</span>
 
-                grid: {
-                    top: 75,
-                    bottom: 30,
-                    left: 20,
-                    right: 30,
-                    containLabel: true,
-                },
+                        <div className="coverage-track">
+                            {parts.map(part => (
+                                <div
+                                    key={part.label}
+                                    title={`${part.label}: ${part.value}`}
+                                    style={{
+                                        width: `${total ? part.value / total * 100 : 0}%`,
+                                        backgroundColor: part.color,
+                                    }}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                );
+            })}
 
-                xAxis: {
-                    type: 'value',
-                    minInterval: 1,
-
-                    axisLabel: {
-                        color: chartColors.muted,
-                    },
-
-                    splitLine: {
-                        lineStyle: {
-                            color: chartColors.grid,
-                            type: 'dashed',
-                        },
-                    },
-                },
-
-                yAxis: {
-                    type: 'category',
-                    inverse: true,
-                    data: totals.map(item => item.name),
-
-                    axisLabel: {
-                        color: chartColors.text,
-                        width: 150,
-                        overflow: 'break',
-                    },
-                },
-
-                series: [
-                    {
-                        name: 'Confirmados',
-                        type: 'bar',
-                        stack: 'coverage',
-                        data: totals.map(item => item.confirmados),
-                        itemStyle: { color: chartColors.lime },
-                    },
-                    {
-                        name: 'Não confirmados',
-                        type: 'bar',
-                        stack: 'coverage',
-                        data: totals.map(item => item.naoConfirmados),
-                        itemStyle: { color: chartColors.mint },
-                    },
-                    {
-                        name: 'Indeterminados',
-                        type: 'bar',
-                        stack: 'coverage',
-                        data: totals.map(item => item.indeterminados),
-                        itemStyle: { color: chartColors.yellow },
-                    },
-                    {
-                        name: 'Indisponíveis',
-                        type: 'bar',
-                        stack: 'coverage',
-                        data: totals.map(item => item.indisponiveis),
-                        itemStyle: { color: chartColors.neutral },
-                    },
-                ],
-            }}
-        />
+            <div className="coverage-legend">
+                {Object.entries({
+                    'Confirmados': evidenceColors.confirmed,
+                    'Não confirmados': evidenceColors.notConfirmed,
+                    'Indeterminados': evidenceColors.undetermined,
+                    'Indisponíveis': evidenceColors.missing,
+                }).map(([label, color]) => (
+                    <span key={label}>
+                <i style={{ backgroundColor: color }} />
+                        {label}
+            </span>
+                ))}
+            </div>
+        </div>
 
         <div className="table-scroll">
             <table>

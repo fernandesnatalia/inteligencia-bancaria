@@ -23,9 +23,9 @@ export function FraudScoreChart({
 
     const colors = [
         chartColors.mint,
-        chartColors.lime,
-        chartColors.yellow,
-        '#e99a60',
+        chartColors.mint,
+        chartColors.mint,
+        chartColors.mint,
         chartColors.danger,
     ];
 
@@ -59,7 +59,7 @@ export function FraudScoreChart({
     }
 
     return <BaseChart
-        height={350}
+        height={220}
         option={{
             aria: {
                 enabled: true,
@@ -77,10 +77,10 @@ export function FraudScoreChart({
             },
 
             grid: {
-                top: 30,
-                bottom: 35,
-                left: 20,
-                right: 25,
+                top: 25,
+                bottom: 25,
+                left: 10,
+                right: 10,
                 containLabel: true,
             },
 
@@ -89,7 +89,7 @@ export function FraudScoreChart({
                 data: labels,
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 13,
+                    fontSize: 10,
                 },
             },
 
@@ -112,7 +112,7 @@ export function FraudScoreChart({
                 {
                     name: 'Alertas',
                     type: 'bar',
-                    barMaxWidth: 65,
+                    barMaxWidth: 28,
 
                     data: counts.map((value, index) => ({
                         value,
@@ -126,7 +126,7 @@ export function FraudScoreChart({
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: 11,
                     },
                 },
             ],

@@ -6,22 +6,18 @@ import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
-  Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
-} from './StrategicPanels';
+import { ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison,
+  OpportunityDetails,  Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading,
+  dateLabel, formatCount, originLabel,} from './StrategicPanels';
 import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
 import { KpiCard } from './components/analytics/KpiCard';
+import {chartColors, segmentationColors, priorityColors,} from './components/charts/BaseChart';
 import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
+import { ResourceDistributionChart } from './components/charts/ResourceDistributionChart';
 import { DistributionChart } from './components/charts/DistributionChart';
-import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
-import { ComparisonChart } from './components/charts/ComparisonChart';
-import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
-import { ForecastDistributionChart } from './components/charts/ForecastDistributionChart';
-import { FinancialExposureChart } from './components/charts/FinancialExposureChart';
 
 type Tela =
     | 'dashboard'
@@ -106,10 +102,7 @@ function PagBankLogo() {
   );
 }
 
-function Login({
-                 onEnter,
-                 expired,
-               }: {
+function Login({onEnter, expired,}: {
   onEnter: (session: Session, token: string | null) => void;
   expired: boolean;
 }) {
@@ -282,10 +275,7 @@ function App() {
   );
 }
 
-function Workspace({
-                     access,
-                     onLogout,
-                   }: {
+function Workspace({access, onLogout,}: {
   access: Permissions;
   onLogout: () => void;
 }) {
@@ -683,10 +673,7 @@ function Workspace({
   );
 }
 
-function ReferenceDate({
-                         date,
-                         setDate,
-                       }: Pick<FiltersProps, 'date' | 'setDate'>) {
+function ReferenceDate({date, setDate,}: Pick<FiltersProps, 'date' | 'setDate'>) {
   return (
       <label className="filter-control">
         <Icon name="clock" size={15} />
@@ -837,62 +824,84 @@ const institutions: Record<string, string> = {
   BANCO4: 'Banco 4',
 };
 
-const shareColors = ['#dce35f', '#a0d6d8', '#627d83', '#414b4e'];
-
-function ResourceShares({ values }: { values?: Record<string, number> | null }) {
-  const shares = Object.entries(values ?? {}).filter(
-      ([, value]) => Number.isFinite(value) && value > 0,
-  );
-
-  const total = shares.reduce((sum, [, share]) => sum + share, 0);
-
-  if (!total) {
-    return <p className="breakdown-empty">Sem distribuição disponível.</p>;
-  }
-
-  let offset = 0;
-
-  const gradient = shares
-      .map(([, share], index) => {
-        const stop = offset + (share / total) * 100;
-        const color = shareColors[index % shareColors.length] + ' ' + offset + '% ' + stop + '%';
-        offset = stop;
-        return color;
-      })
-      .join(', ');
-
-  const pagbank = shares.find(([name]) => name.toUpperCase() === 'PAGBANK')?.[1];
-
+function StrategicInsight({title, paragraphs,}: {
+  title: string;
+  paragraphs: string[];
+}) {
   return (
-      <div className="reference-resources">
-        <div
-            className="reference-donut"
-            style={{ background: 'conic-gradient(' + gradient + ')' }}
-            aria-hidden="true"
-        >
-          <div>
-            <strong>{percent(pagbank, 2)}</strong>
-            <span>PagBank</span>
-          </div>
-        </div>
+      <div className="strategic-insight">
+        <h3>
+          <Icon name="lightbulb" size={20} />
+          {title}
+        </h3>
 
-        <ul>
-          {shares.map(([name, value], index) => (
-              <li key={name}>
-                <i style={{ background: shareColors[index % shareColors.length] }} />
-                {institutions[name] ?? name} {percent(value, 2)}
-              </li>
-          ))}
-        </ul>
+        {paragraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+        ))}
       </div>
   );
 }
 
-function ReferenceDashboard({
-                              filters,
-                              onChat,
-                              onNavigate,
-                            }: {
+function CompositionBar({items,}: {
+  items: {
+    label: string;
+    value: number;
+    color: string;
+  }[];
+}) {
+  const total = items.reduce(
+      (sum, item) => sum + item.value, 0
+  );
+
+  if (!total) {
+    return (
+        <p className="breakdown-empty">
+          Sem distribuição disponível.
+        </p>
+    );
+  }
+
+  return (
+      <div className="composition-bar">
+        <div className="composition-bar-track">
+          {items.map(item => (
+              <div
+                  key={item.label}
+                  style={{
+                    width: `${item.value / total * 100}%`,
+                    backgroundColor: item.color,
+                  }}
+                  title={`${item.label}: ${formatCount(item.value)}`}
+              />
+          ))}
+        </div>
+
+        <div className="distribution-legend">
+          {items.map(item => (
+              <div
+                  className="distribution-legend-row"
+                  key={item.label}
+              >
+                <span
+                    className="distribution-legend-marker"
+                    style={{ backgroundColor: item.color }}
+                />
+
+                <span>{item.label}</span>
+
+                <strong>{formatCount(item.value)}</strong>
+
+                <span className="distribution-legend-percent">
+                  {percent(item.value / total * 100)}
+                </span>
+              </div>
+          ))}
+        </div>
+      </div>
+  );
+}
+
+function ReferenceDashboard({filters, onChat, onNavigate,}: {
   filters: FiltersProps;
   onChat: () => void;
   onNavigate: (tela: Tela) => void;
@@ -912,10 +921,7 @@ function ReferenceDashboard({
 
   const data = indicators.data;
 
-  const recorte =
-      period +
-      ' dias · ' +
-      (origin === 'PAGBANK'
+  const recorte = period + ' dias · ' + (origin === 'PAGBANK'
           ? 'Relacionamento PagBank'
           : 'Visão integrada — Open Finance');
 
@@ -930,37 +936,8 @@ function ReferenceDashboard({
     };
   }
 
-  function distributionPercentages(values?: Record<string, number>) {
-    if (!values) return undefined;
-
-    const total = Object.values(values).reduce((sum, value) => sum + value, 0);
-
-    if (!total) return undefined;
-
-    return Object.fromEntries(
-        Object.entries(values).map(([label, value]) => [
-          label + ' (' + formatCount(value) + ')',
-          (value / total) * 100,
-        ]),
-    );
-  }
-
   const preventiveDistribution = distribution(preventive.data);
   const commercialDistribution = distribution(commercial.data);
-
-  const commercialColors = {
-    Alta: '#dce35f',
-    Média: '#65bfc2',
-    Baixa: '#e4bb59',
-    Indeterminada: '#829398',
-  };
-
-  const segmentationColors = {
-    'Baixa movimentação financeira': '#65bfc2',
-    'Alta atividade transacional': '#dce35f',
-    'Pressão financeira elevada': '#e4bb59',
-    'Sem segmentação': '#829398',
-  };
 
   const totalPreventive = preventive.data
       ? preventive.data.determinados.length + preventive.data.indeterminados.length
@@ -970,9 +947,91 @@ function ReferenceDashboard({
       ? commercial.data.determinados.length + commercial.data.indeterminados.length
       : undefined;
 
+  const preventiveCoverage =
+      totalPreventive && preventiveDistribution
+          ? ((totalPreventive - preventiveDistribution.Indeterminada)
+          / totalPreventive) * 100
+          : undefined;
+
+  const commercialDetermined =
+      commercial.data?.determinados.length;
+
+  const commercialCoverage =
+      totalCommercial && commercialDetermined != null
+          ? (commercialDetermined / totalCommercial) * 100
+          : undefined;
+
+  const segmentEntries = Object.entries(
+      segmentation.data?.distribuicaoSegmentos ?? {}
+  ).sort((a, b) => b[1] - a[1]);
+
+  const dominantSegment = segmentEntries[0];
+
+  const segmentedClients =
+      segmentation.data?.clientesSegmentados;
+
+  const financialPressure = segmentEntries.find(
+      ([name]) => name === 'Pressão financeira elevada'
+  );
+
+  const alertedClients = alerts.data
+      ? new Set(alerts.data.map(item => item.clienteId)).size
+      : undefined;
+
+  const forecastValues = portfolioAnalysis.data?.previsoes
+      .map(item => item.resultadoPrevisto)
+      .filter(Number.isFinite) ?? [];
+
+  const forecastTotal = forecastValues.length;
+
+  const forecastNegative = forecastValues.filter(
+      value => value < 0
+  ).length;
+
+  const forecastPositive = forecastValues.filter(
+      value => value > 0
+  ).length;
+
+  const forecastNeutral =
+      forecastTotal - forecastNegative - forecastPositive;
+
+  const forecastAverage = forecastTotal
+      ? forecastValues.reduce((sum, value) => sum + value, 0)
+      / forecastTotal
+      : undefined;
+
+  const exposureComplete = portfolioAnalysis.data?.exposicoes.filter(
+      item =>
+          item.comprometimento != null &&
+          Number.isFinite(item.comprometimento) &&
+          item.resultadoFinanceiro != null &&
+          Number.isFinite(item.resultadoFinanceiro)
+  ) ?? [];
+
+  const exposureAttention = exposureComplete.filter(
+      item => item.comprometimento! >= 100 && item.resultadoFinanceiro! < 0
+  ).length;
+
+  const exposureCoverage = portfolioAnalysis.data?.registrosIndicadores
+      ? exposureComplete.length /
+      portfolioAnalysis.data.registrosIndicadores * 100
+      : undefined;
+
   return (
       <div className="reference-page">
-        <ReferenceHeading icon="home">Panorama executivo</ReferenceHeading>
+        <div className="page-heading-row">
+          <ReferenceHeading icon="home">
+            Panorama executivo
+          </ReferenceHeading>
+
+          <button
+              className="assistant-access-button"
+              onClick={onChat}
+          >
+            <Icon name="chat" size={17} />
+            Consultar assistente
+          </button>
+        </div>
 
         <p className="live-caption">
           Desempenho financeiro, exposição a riscos e potencial comercial da carteira.
@@ -1005,14 +1064,6 @@ function ReferenceDashboard({
                                 : 'lime',
                   },
                   {
-                    label: 'Entradas efetivas',
-                    value: money(data?.entradas),
-                  },
-                  {
-                    label: 'Saídas efetivas',
-                    value: money(data?.saidas),
-                  },
-                  {
                     label: 'Resultado financeiro',
                     value: money(data?.resultadoFinanceiro),
                     note: 'Entradas menos saídas',
@@ -1027,7 +1078,103 @@ function ReferenceDashboard({
                 ]}
             />
 
-            <MovementComparison entradas={data?.entradas} saidas={data?.saidas} />
+            <div className="financial-movement-bars">
+              <h3>Movimentação financeira</h3>
+
+              {data?.entradas != null && data?.saidas != null ? (
+                  <>
+                    {[
+                      {
+                        label: 'Entradas efetivas',
+                        value: data.entradas,
+                        color: chartColors.mint,
+                      },
+                      {
+                        label: 'Saídas efetivas',
+                        value: data.saidas,
+                        color: chartColors.lime,
+                      },
+                    ].map((item) => (
+                        <div key={item.label}>
+                          <div className="overview-movement-label">
+                            <span>{item.label}</span>
+                            <strong>{money(item.value)}</strong>
+                          </div>
+
+                          <div className="movement-track">
+                            <div
+                                style={{
+                                  width: `${item.value / Math.max(
+                                      data.entradas ?? 0,
+                                      data.saidas ?? 0,
+                                      1
+                                  ) * 100}%`,
+                                  backgroundColor: item.color,
+                                }}
+                            />
+                          </div>
+                        </div>
+                    ))}
+
+                    <dl className="reference-volume-summary">
+                      <div>
+                        <dt>Saídas em relação às entradas</dt>
+                        <dd>{percent(data.comprometimentoEntradas)}</dd>
+                      </div>
+                      <div>
+                        <dt>Margem financeira</dt>
+                        <dd>{percent(data.capacidadePoupanca)}</dd>
+                      </div>
+                    </dl>
+                  </>
+              ) : (
+                  <p>Movimentação financeira indisponível.</p>
+              )}
+            </div>
+
+            <div className="financial-insight">
+              <h3>
+                <Icon name="lightbulb" size={22} />
+                Leitura do desempenho financeiro
+              </h3>
+
+              <div className="financial-insight-content">
+                <p>
+                  {data?.resultadoFinanceiro == null
+                      ? 'Não há informações suficientes para interpretar o resultado financeiro do período.'
+                      : data.resultadoFinanceiro < 0
+                          ? `As saídas superaram as entradas, resultando em um déficit de ${money(Math.abs(data.resultadoFinanceiro))} no período.`
+                          : data.resultadoFinanceiro > 0
+                              ? `As entradas superaram as saídas, resultando em um superávit de ${money(data.resultadoFinanceiro)} no período.`
+                              : 'As entradas e saídas apresentaram valores equivalentes, resultando em equilíbrio financeiro no período.'}
+
+                  {' '}
+
+                  {data?.capacidadePoupanca == null
+                      ? 'A margem financeira não está disponível para este recorte.'
+                      : data.capacidadePoupanca < 0
+                          ? `A margem financeira negativa de ${percent(data.capacidadePoupanca)} indica que os recursos recebidos não foram suficientes para cobrir as saídas registradas.`
+                          : data.capacidadePoupanca > 0
+                              ? `A margem financeira positiva de ${percent(data.capacidadePoupanca)} indica que parte dos recursos recebidos permaneceu disponível após as saídas registradas.`
+                              : 'A margem financeira nula indica ausência de excedente financeiro em relação às entradas.'}
+                </p>
+
+                <p>
+                  {data?.saldoConsolidado == null
+                      ? 'O saldo da carteira não está disponível para complementar a análise.'
+                      : data.saldoConsolidado < 0
+                          ? `O saldo negativo de ${money(data.saldoConsolidado)} reforça a importância de acompanhar a disponibilidade de recursos e a evolução financeira da carteira.`
+                          : data.saldoConsolidado > 0
+                              ? `A carteira apresenta saldo positivo de ${money(data.saldoConsolidado)}. Esse indicador complementa a análise da movimentação, permitindo distinguir os recursos acumulados do resultado financeiro do período.`
+                              : 'O saldo da carteira encontra-se zerado no recorte analisado.'}
+
+                  {' '}
+
+                  {data?.comprometimentoEntradas != null &&
+                      `Para cada R$ 100,00 recebidos, foram registrados ${money(data.comprometimentoEntradas)} em saídas efetivas.`}
+                </p>
+              </div>
+            </div>
 
             {origin === 'CONSOLIDADA' && (
                 <p className="live-caption">
@@ -1037,16 +1184,11 @@ function ReferenceDashboard({
           </DataState>
         </Panel>
 
-        <div className="reference-dashboard-panels">
+        <div className="reference-dashboard-panels strategic-overview">
           <Panel
               title="Inteligência preventiva"
               subtitle="30 dias · Relacionamento PagBank"
               className="reference-panel"
-              action={
-                <button className="text-button" onClick={() => onNavigate('riscos')}>
-                  Explorar riscos <Icon name="arrow" size={15} />
-                </button>
-              }
           >
             <DataState query={preventive} empty="Sem priorização preventiva disponível.">
               <ReferenceMetrics
@@ -1061,47 +1203,46 @@ function ReferenceDashboard({
                       value: formatCount(preventiveDistribution?.Alta),
                       accent: 'danger',
                     },
-                    {
-                      label: 'Prioridade indeterminada',
-                      value: formatCount(preventiveDistribution?.Indeterminada),
-                    },
                   ]}
               />
 
-              <ComparisonChart
-                  values={distributionPercentages(preventiveDistribution)}
-                  unit="percent"
-                  color="#ef7885"
-                  height={320}
-              />
+              <PriorityBars values={preventiveDistribution} />
 
-              <div className="financial-analysis-summary">
-                <div>
-                  <span>Prioridade alta</span>
-                  <strong className="financial-negative">
-                    {totalPreventive && preventiveDistribution
-                        ? percent((preventiveDistribution.Alta / totalPreventive) * 100)
-                        : '—'}
-                  </strong>
-                </div>
+              <div className="classification-coverage">
+                <span>Cobertura da classificação</span>
+                <strong>{percent(preventiveCoverage)}</strong>
 
-                <div>
-                  <span>Cobertura da classificação</span>
-                  <strong>
-                    {totalPreventive && preventiveDistribution
-                        ? percent(
-                            ((totalPreventive - preventiveDistribution.Indeterminada) /
-                                totalPreventive) *
-                            100,
-                        )
-                        : '—'}
-                  </strong>
-                </div>
+                <p>
+                  {formatCount(preventiveDistribution?.Indeterminada)}
+                  {' clientes com prioridade indeterminada.'}
+                </p>
               </div>
 
-              <p className="live-caption">
-                Distribuição percentual sobre o total de clientes avaliados.
-              </p>
+              <StrategicInsight
+                  title="Leitura preventiva"
+                  paragraphs={[
+                    totalPreventive && preventiveDistribution
+                        ? `${formatCount(preventiveDistribution.Alta)} clientes apresentam prioridade alta de acompanhamento preventivo, correspondendo a ${percent(preventiveDistribution.Alta / totalPreventive * 100)} da população avaliada. Essa representatividade permite dimensionar a concentração de clientes que demandam maior atenção quanto à sua condição financeira.`
+                        : 'Não há informações suficientes para interpretar as prioridades preventivas.',
+
+                    preventiveDistribution
+                        ? `As prioridades média e baixa abrangem, respectivamente, ${formatCount(preventiveDistribution.Média)} e ${formatCount(preventiveDistribution.Baixa)} clientes. Essa diferenciação permite organizar o acompanhamento da carteira conforme os distintos níveis de atenção identificados.`
+                        : 'A distribuição complementar das prioridades está indisponível.',
+
+                    preventiveCoverage != null
+                        ? `A cobertura de ${percent(preventiveCoverage)} indica a abrangência das classificações determinadas. Os clientes com prioridade indeterminada devem ser considerados separadamente, pois a insuficiência de evidências não permite concluir que estejam livres de risco financeiro.`
+                        : 'A cobertura da classificação não está disponível.',
+                  ]}
+              />
+
+              <div className="panel-navigation">
+                <button
+                    className="text-button"
+                    onClick={() => onNavigate('riscos')}
+                >
+                  Explorar riscos <Icon name="arrow" size={15} />
+                </button>
+              </div>
             </DataState>
           </Panel>
 
@@ -1109,11 +1250,6 @@ function ReferenceDashboard({
               title="Inteligência comercial"
               subtitle="30 dias · Relacionamento PagBank"
               className="reference-panel"
-              action={
-                <button className="text-button" onClick={() => onNavigate('oportunidades')}>
-                  Explorar oportunidades <Icon name="arrow" size={15} />
-                </button>
-              }
           >
             <DataState query={commercial} empty="Sem priorização comercial disponível.">
               <ReferenceMetrics
@@ -1128,81 +1264,58 @@ function ReferenceDashboard({
                       value: formatCount(commercialDistribution?.Alta),
                       accent: 'lime',
                     },
-                    {
-                      label: 'Prioridade indeterminada',
-                      value: formatCount(commercialDistribution?.Indeterminada),
-                    },
                   ]}
               />
 
-              <DistributionChart
-                  values={commercialDistribution}
-                  colors={commercialColors}
-                  height={300}
-              />
+              <PriorityBars values={commercialDistribution} />
 
-              <div className="financial-analysis-summary">
-                <div>
-                  <span>Prioridades determinadas</span>
-                  <strong>
-                    {totalCommercial && commercialDistribution
-                        ? percent(
-                            ((totalCommercial - commercialDistribution.Indeterminada) /
-                                totalCommercial) *
-                            100,
-                        )
-                        : '—'}
-                  </strong>
-                </div>
+              <div className="classification-coverage">
+                <span>Cobertura da classificação</span>
+                <strong>{percent(commercialCoverage)}</strong>
 
-                <div>
-                  <span>Prioridades indeterminadas</span>
-                  <strong className="financial-warning">
-                    {totalCommercial && commercialDistribution
-                        ? percent(
-                            (commercialDistribution.Indeterminada / totalCommercial) * 100,
-                        )
-                        : '—'}
-                  </strong>
-                </div>
+                <p>
+                  {formatCount(commercialDistribution?.Indeterminada)}
+                  {' clientes com prioridade indeterminada.'}
+                </p>
               </div>
 
-              <p className="live-caption">
-                Prioridades indeterminadas indicam insuficiência de evidências para concluir a
-                classificação comercial.
-              </p>
+              <StrategicInsight
+                  title="Leitura comercial"
+                  paragraphs={[
+                    commercialDetermined && commercialDistribution
+                        ? `Entre os ${formatCount(commercialDetermined)} clientes com prioridade determinada, ${formatCount(commercialDistribution.Alta)} apresentam prioridade comercial alta, representando ${percent(commercialDistribution.Alta / commercialDetermined * 100)} desse grupo. Essa concentração evidencia a relevância de aprofundar a análise das oportunidades identificadas nesses relacionamentos.`
+                        : 'Não há prioridades comerciais determinadas neste recorte.',
 
-              <p className="live-caption">
-                Distribuição percentual sobre o total de clientes avaliados.
-              </p>
+                    commercialDistribution
+                        ? `As prioridades média e baixa abrangem ${formatCount(commercialDistribution.Média)} e ${formatCount(commercialDistribution.Baixa)} clientes, respectivamente. A diferenciação das prioridades permite organizar a investigação do potencial comercial sem pressupor a adequação automática de produtos ou serviços.`
+                        : 'A distribuição complementar das prioridades está indisponível.',
+
+                    commercialCoverage != null
+                        ? `A cobertura de ${percent(commercialCoverage)} limita a generalização dos resultados para toda a carteira. A predominância de classificações indeterminadas, quando presente, sinaliza a necessidade de ampliar as evidências disponíveis antes de estabelecer conclusões comerciais mais abrangentes.`
+                        : 'A cobertura da classificação comercial não está disponível.',
+                  ]}
+              />
+
+              <div className="panel-navigation">
+                <button
+                    className="text-button"
+                    onClick={() => onNavigate('oportunidades')}
+                >
+                  Explorar oportunidades <Icon name="arrow" size={15} />
+                </button>
+              </div>
             </DataState>
           </Panel>
-        </div>
 
-        <div className="reference-dashboard-panels">
           <Panel
               title="Perfil comportamental da carteira"
               subtitle="90 dias · Relacionamento PagBank"
               className="reference-panel"
-              action={
-                <button className="text-button" onClick={() => onNavigate('segmentacao')}>
-                  Explorar segmentos <Icon name="arrow" size={15} />
-                </button>
-              }
           >
             <DataState query={segmentation} empty="Sem segmentação disponível.">
               <ReferenceMetrics
                   className="macro-metrics"
                   items={[
-                    {
-                      label: 'Clientes processados',
-                      value: formatCount(
-                          segmentation.data
-                              ? segmentation.data.clientesSegmentados +
-                              segmentation.data.clientesSemSegmentacao
-                              : undefined,
-                      ),
-                    },
                     {
                       label: 'Clientes segmentados',
                       value: formatCount(segmentation.data?.clientesSegmentados),
@@ -1225,112 +1338,373 @@ function ReferenceDashboard({
                         : undefined
                   }
                   colors={segmentationColors}
-                  height={350}
               />
 
-              <p className="live-caption">
-                Distribuição comportamental dos clientes processados.
-              </p>
-            </DataState>
-          </Panel>
+              <StrategicInsight
+                  title="Leitura comportamental"
+                  paragraphs={[
+                    dominantSegment && segmentedClients
+                        ? `O perfil predominante é ${dominantSegment[0].toLocaleLowerCase('pt-BR')}, reunindo ${formatCount(dominantSegment[1])} clientes e representando ${percent(dominantSegment[1] / segmentedClients * 100)} da população segmentada. Essa concentração caracteriza o comportamento financeiro predominante da carteira no período analisado.`
+                        : 'Não há informações suficientes para identificar o perfil predominante.',
 
-          <Panel
-              title="Monitoramento de fraudes"
-              subtitle="30 dias · Relacionamento PagBank"
-              className="reference-panel"
-              action={
-                <button className="text-button" onClick={() => onNavigate('riscos')}>
-                  Explorar alertas <Icon name="arrow" size={15} />
-                </button>
-              }
-          >
-            <DataState query={alerts} empty="Sem resultados disponíveis.">
-              <ReferenceMetrics
-                  className="macro-metrics"
-                  items={[
-                    {
-                      label: 'Alertas transacionais',
-                      value: formatCount(alerts.data?.length),
-                      accent: 'danger',
-                    },
-                    {
-                      label: 'Clientes com alertas',
-                      value: formatCount(
-                          alerts.data
-                              ? new Set(alerts.data.map((item) => item.clienteId)).size
-                              : undefined,
-                      ),
-                    },
+                    financialPressure && segmentedClients
+                        ? `O segmento de pressão financeira elevada reúne ${formatCount(financialPressure[1])} clientes, correspondendo a ${percent(financialPressure[1] / segmentedClients * 100)} da população segmentada. Sua representatividade complementa a análise preventiva ao evidenciar um grupo com características financeiras que merecem investigação contextualizada.`
+                        : 'A representatividade do segmento de pressão financeira elevada está indisponível.',
+
+                    'A segmentação permite compreender diferenças entre os perfis da carteira e orientar análises de relacionamento mais contextualizadas. Os agrupamentos representam similaridades comportamentais e não constituem, isoladamente, classificações de risco ou recomendações comerciais.',
                   ]}
               />
 
-              <FraudTimelineChart alerts={alerts.data ?? []} />
-
-              <p className="live-caption">
-                Os alertas representam suspeitas, não fraudes confirmadas. A ausência de alertas
-                não comprova a ausência de transações suspeitas.
-              </p>
+              <div className="panel-navigation">
+                <button
+                    className="text-button"
+                    onClick={() => onNavigate('segmentacao')}
+                >
+                  Explorar segmentos <Icon name="arrow" size={15} />
+                </button>
+              </div>
             </DataState>
           </Panel>
+
+            <Panel
+                title="Monitoramento de fraudes"
+                subtitle="30 dias · Relacionamento PagBank"
+                className="reference-panel"
+            >
+              <DataState query={alerts} empty="Sem resultados disponíveis.">
+                <ReferenceMetrics
+                    className="macro-metrics"
+                    items={[
+                      {
+                        label: 'Alertas transacionais',
+                        value: formatCount(alerts.data?.length),
+                        accent: 'danger',
+                      },
+                      {
+                        label: 'Clientes com alertas',
+                        value: formatCount(alertedClients),
+                      },
+                    ]}
+                />
+
+                <div className="strategic-panel-distribution">
+                  <div className="classification-coverage">
+                    <span>Representatividade na carteira</span>
+
+                    <strong>
+                      {totalPreventive && alertedClients != null
+                          ? percent(alertedClients / totalPreventive * 100)
+                          : '—'}
+                    </strong>
+
+                    <p>
+                      Clientes com alertas em relação à população
+                      da análise preventiva.
+                    </p>
+                  </div>
+                </div>
+
+                <StrategicInsight
+                    title="Leitura transacional"
+                    paragraphs={[
+                      alerts.data?.length
+                          ? `Foram identificados ${formatCount(alerts.data.length)} alertas transacionais, envolvendo ${formatCount(alertedClients)} clientes no período analisado. A quantidade de ocorrências e de clientes distintos permite diferenciar o volume de alertas da abrangência de sua distribuição na carteira.`
+                          : 'Não foram recuperados alertas transacionais para este período.',
+
+                      totalPreventive && alertedClients != null
+                          ? `Os clientes com alertas representam ${percent(alertedClients / totalPreventive * 100)} da população da análise preventiva. Essa representatividade auxilia no dimensionamento do acompanhamento transacional, sem indicar a proporção de transações efetivamente avaliadas.`
+                          : 'A representatividade dos clientes com alertas está indisponível.',
+
+                      'Os alertas representam suspeitas que requerem investigação contextualizada das transações. Não constituem confirmação de fraude, e a ausência de alertas não comprova a inexistência de irregularidades.',
+                    ]}
+                />
+
+                <div className="panel-navigation">
+                  <button
+                      className="text-button"
+                      onClick={() => onNavigate('riscos')}
+                  >
+                    Explorar alertas <Icon name="arrow" size={15} />
+                  </button>
+                </div>
+              </DataState>
+            </Panel>
+
+            <Panel
+                title="Perspectivas financeiras"
+                subtitle="Horizonte de 30 dias · PagBank"
+                className="reference-panel"
+            >
+              <DataState
+                  query={portfolioAnalysis}
+                  empty="Nenhuma análise preditiva disponível."
+              >
+                <ReferenceMetrics
+                    className="macro-metrics"
+                    items={[
+                      {
+                        label: 'Previsões disponíveis',
+                        value: formatCount(forecastTotal),
+                      },
+                      {
+                        label: 'Resultado previsto médio',
+                        value: money(forecastAverage),
+                        accent: forecastAverage != null
+                            ? forecastAverage < 0 ? 'danger' : 'lime'
+                            : undefined,
+                      },
+                    ]}
+                />
+
+                <div className="strategic-panel-distribution">
+                  <CompositionBar
+                      items={[
+                        {
+                          label: 'Resultado negativo',
+                          value: forecastNegative,
+                          color: chartColors.danger,
+                        },
+                        {
+                          label: 'Resultado positivo',
+                          value: forecastPositive,
+                          color: chartColors.mint,
+                        },
+                        {
+                          label: 'Resultado neutro',
+                          value: forecastNeutral,
+                          color: chartColors.neutral,
+                        },
+                      ]}
+                  />
+                </div>
+
+                <StrategicInsight
+                    title="Leitura prospectiva"
+                    paragraphs={[
+                      forecastTotal
+                          ? `${formatCount(forecastNegative)} das ${formatCount(forecastTotal)} previsões disponíveis apresentam resultado financeiro negativo, correspondendo a ${percent(forecastNegative / forecastTotal * 100)} da população com previsão. Essa distribuição permite dimensionar a perspectiva de desequilíbrio entre entradas e saídas no horizonte analisado.`
+                          : 'Não há previsões suficientes para interpretar as perspectivas financeiras.',
+
+                      forecastAverage != null
+                          ? `O resultado previsto médio de ${money(forecastAverage)} complementa a leitura da distribuição ao indicar a magnitude média do resultado estimado por cliente. A média deve ser interpretada em conjunto com a dispersão das previsões, pois não representa necessariamente a condição individual de cada relacionamento.`
+                          : 'O resultado previsto médio está indisponível.',
+
+                      'A análise prospectiva complementa os indicadores financeiros observados e auxilia na antecipação de possíveis necessidades de acompanhamento. As estimativas representam tendências condicionadas aos dados disponíveis, não garantias de resultados futuros.',
+                    ]}
+                />
+
+                <div className="panel-navigation">
+                  <button
+                      className="text-button"
+                      onClick={() => onNavigate('previsoes')}
+                  >
+                    Explorar perspectivas <Icon name="arrow" size={15} />
+                  </button>
+                </div>
+
+              </DataState>
+            </Panel>
+
+            <Panel
+                title="Exposição financeira"
+                subtitle="30 dias · Relacionamento PagBank"
+                className="reference-panel"
+            >
+              <DataState
+                  query={portfolioAnalysis}
+                  empty="Nenhuma análise de exposição disponível."
+              >
+                <ReferenceMetrics
+                    className="macro-metrics"
+                    items={[
+                      {
+                        label: 'Clientes em atenção',
+                        value: formatCount(exposureAttention),
+                        accent: 'danger',
+                      },
+                      {
+                        label: 'Cobertura dos indicadores',
+                        value: percent(exposureCoverage),
+                      },
+                    ]}
+                />
+
+                <div className="strategic-panel-distribution">
+                  <CompositionBar
+                      items={[
+                        {
+                          label: 'Exposição elevada',
+                          value: exposureAttention,
+                          color: chartColors.danger,
+                        },
+                        {
+                          label: 'Demais clientes avaliáveis',
+                          value: exposureComplete.length - exposureAttention,
+                          color: chartColors.mint,
+                        },
+                      ]}
+                  />
+                </div>
+
+                <StrategicInsight
+                    title="Leitura da exposição"
+                    paragraphs={[
+                      exposureComplete.length
+                          ? `${formatCount(exposureAttention)} dos ${formatCount(exposureComplete.length)} clientes com ambos os indicadores disponíveis apresentam comprometimento igual ou superior a 100% e resultado financeiro negativo, representando ${percent(exposureAttention / exposureComplete.length * 100)} da população avaliável.`
+                          : 'Não há indicadores suficientes para avaliar a exposição financeira.',
+
+                      'A combinação desses indicadores evidencia situações em que as saídas superam os recursos recebidos no período. Sua análise conjunta permite identificar pressões sobre o equilíbrio financeiro que poderiam ser insuficientemente caracterizadas pela observação isolada de um único indicador.',
+
+                      exposureCoverage != null
+                          ? `A cobertura de ${percent(exposureCoverage)} delimita a abrangência da avaliação. Os clientes sem informações suficientes não integram a distribuição e não devem ser interpretados como clientes sem exposição financeira.`
+                          : 'A cobertura dos indicadores está indisponível.',
+                    ]}
+                />
+
+                <div className="panel-navigation">
+                  <button
+                      className="text-button"
+                      onClick={() => onNavigate('riscos')}
+                  >
+                    Explorar exposição <Icon name="arrow" size={15} />
+                  </button>
+                </div>
+              </DataState>
+            </Panel>
         </div>
 
-        <DataState query={indicators} empty="Sem distribuições disponíveis.">
-          <div className="reference-dashboard-panels">
-            <Panel
-                title="Concentração de recursos por instituição"
-                subtitle={recorte}
-                className="reference-panel"
-            >
-              <ComparisonChart
-                  values={data?.distribuicaoRecursosInstituicao}
-                  unit="percent"
-                  color="#dce35f"
-                  height={300}
-              />
+        <Panel
+            title="Síntese estratégica da carteira"
+            subtitle="Interpretação integrada das dimensões financeiras e estratégicas"
+            className="reference-panel"
+        >
+          <div className="strategic-synthesis">
 
-              <p className="live-caption">
-                Participação dos recursos financeiros por instituição na abrangência selecionada.
-              </p>
-            </Panel>
+            <StrategicInsight
+                title="Equilíbrio e sustentabilidade financeira"
+                paragraphs={[
+                  data?.resultadoFinanceiro != null
+                      ? `A carteira apresenta resultado financeiro de ${money(data.resultadoFinanceiro)} no recorte selecionado. ${
+                          data.resultadoFinanceiro < 0
+                              ? 'O resultado negativo evidencia um desequilíbrio entre os recursos recebidos e as saídas efetivas, indicando pressão sobre a capacidade de geração de excedentes financeiros.'
+                              : data.resultadoFinanceiro > 0
+                                  ? 'O resultado positivo indica geração de excedentes financeiros no período, embora não assegure equilíbrio individual ou sustentabilidade nos períodos seguintes.'
+                                  : 'O equilíbrio entre entradas e saídas não representa, isoladamente, estabilidade financeira.'
+                      }`
+                      : 'O resultado financeiro da carteira está indisponível.',
 
-            <Panel
-                title="Concentração das despesas"
-                subtitle={recorte}
-                className="reference-panel"
-            >
-              <ExpenseParetoChart values={data?.distribuicaoDespesas} />
-            </Panel>
+                  data?.saldoConsolidado != null
+                      ? `O saldo da carteira, de ${money(data.saldoConsolidado)}, complementa a análise ao representar a posição financeira acumulada. Sua interpretação conjunta com o resultado do período permite diferenciar a disponibilidade de recursos da dinâmica recente de movimentação.`
+                      : 'A posição financeira acumulada está indisponível.',
+
+                  'A avaliação do equilíbrio financeiro deve considerar a composição das despesas, a evolução histórica dos indicadores e a distribuição dos recursos entre instituições, quando disponível.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Exposição e acompanhamento preventivo"
+                paragraphs={[
+                  preventiveDistribution && totalPreventive
+                      ? `A classificação preventiva identifica ${formatCount(preventiveDistribution.Alta)} clientes com prioridade alta, equivalentes a ${percent(preventiveDistribution.Alta / totalPreventive * 100)} da população avaliada. Essa distribuição dimensiona a necessidade de aprofundamento das análises individuais e de organização do acompanhamento preventivo.`
+                      : 'A classificação preventiva está indisponível.',
+
+                  exposureComplete.length
+                      ? `Complementarmente, ${formatCount(exposureAttention)} clientes apresentam simultaneamente comprometimento igual ou superior a 100% e resultado financeiro negativo. Essa condição representa ${percent(exposureAttention / exposureComplete.length * 100)} dos clientes com indicadores suficientes para a análise de exposição.`
+                      : 'A avaliação complementar da exposição está indisponível.',
+
+                  alertedClients != null
+                      ? `O monitoramento transacional identifica ${formatCount(alertedClients)} clientes com alertas. As suspeitas transacionais constituem uma dimensão complementar de atenção e devem ser investigadas separadamente das classificações de risco financeiro.`
+                      : 'O monitoramento transacional está indisponível.',
+
+                  'Essas populações podem apresentar sobreposição. Seus quantitativos não devem ser somados como se representassem grupos distintos de clientes.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Comportamento e potencial de relacionamento"
+                paragraphs={[
+                  dominantSegment && segmentedClients
+                      ? `A segmentação comportamental identifica ${dominantSegment[0].toLocaleLowerCase('pt-BR')} como perfil predominante, representando ${percent(dominantSegment[1] / segmentedClients * 100)} dos clientes segmentados. Essa composição oferece uma referência para compreender as características financeiras predominantes e as diferenças entre os grupos da carteira.`
+                      : 'A composição comportamental está indisponível.',
+
+                  commercialDetermined && commercialDistribution
+                      ? `A análise comercial identifica ${formatCount(commercialDistribution.Alta)} clientes com prioridade alta entre ${formatCount(commercialDetermined)} classificações determinadas. A cobertura de ${percent(commercialCoverage)} deve ser considerada ao interpretar o alcance das oportunidades identificadas.`
+                      : 'As prioridades comerciais determinadas estão indisponíveis.',
+
+                  'A interpretação conjunta dos perfis comportamentais e das oportunidades comerciais favorece análises de relacionamento compatíveis com as características financeiras dos clientes. Entretanto, a identificação de oportunidades não implica elegibilidade automática, contratação ou adequação de produtos financeiros.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Perspectivas e acompanhamento futuro"
+                paragraphs={[
+                  forecastTotal
+                      ? `A análise prospectiva apresenta ${formatCount(forecastTotal)} previsões disponíveis, das quais ${formatCount(forecastNegative)} indicam resultado negativo e ${formatCount(forecastPositive)} indicam resultado positivo. A proporção de resultados negativos, de ${percent(forecastNegative / forecastTotal * 100)}, dimensiona a perspectiva de desequilíbrio financeiro no horizonte analisado.`
+                      : 'As perspectivas financeiras estão indisponíveis.',
+
+                  forecastAverage != null
+                      ? `O resultado previsto médio de ${money(forecastAverage)} complementa essa distribuição ao indicar a magnitude média dos resultados estimados. A comparação com os indicadores observados pode auxiliar na identificação de possíveis mudanças ou persistências das condições financeiras, desde que considerados os respectivos recortes.`
+                      : 'A magnitude média dos resultados previstos está indisponível.',
+
+                  'A integração das perspectivas financeiras com os indicadores de desempenho, exposição e comportamento permite estruturar um acompanhamento mais abrangente da carteira. As previsões devem ser reavaliadas à medida que novas informações se tornam disponíveis, preservando a distinção entre resultados observados e estimados.',
+                ]}
+            />
+
           </div>
-        </DataState>
 
-        <Panel
-            title="Distribuição das previsões financeiras"
-            subtitle="Perspectivas da carteira · 30 dias · PagBank"
-            className="reference-panel"
-        >
-          <DataState query={portfolioAnalysis} empty="Nenhuma análise preditiva disponível.">
-            {portfolioAnalysis.data && (
-                <ForecastDistributionChart data={portfolioAnalysis.data} />
-            )}
-          </DataState>
+          <p className="live-caption">
+            A interpretação integrada considera dimensões com períodos,
+            abrangências, critérios e populações próprios. Os resultados
+            constituem subsídios analíticos de apoio à tomada de decisão,
+            não substituem a avaliação profissional e não representam
+            decisões automatizadas.
+          </p>
         </Panel>
 
-        <Panel
-            title="Exposição financeira da carteira"
-            subtitle="Comprometimento e resultado financeiro · 30 dias · PagBank"
-            className="reference-panel"
-        >
-          <DataState query={portfolioAnalysis} empty="Nenhuma análise de exposição disponível.">
-            {portfolioAnalysis.data && (
-                <FinancialExposureChart data={portfolioAnalysis.data} />
-            )}
-          </DataState>
-        </Panel>
+      </div>
+  );
+}
 
-        <button className="assistant-access-button" onClick={onChat}>
-          <Icon name="chat" size={17} />
-          Consultar assistente
-        </button>
+function PriorityBars({values,}: {
+  values?: Record<string, number> | null;
+}) {
+  const levels = ['Alta', 'Média', 'Baixa', 'Indeterminada'];
+
+  const total = levels.reduce(
+      (sum, level) => sum + (values?.[level] ?? 0),
+      0
+  );
+
+  if (!values || !total) {
+    return <p className="live-caption">
+      Sem prioridades disponíveis.
+    </p>;
+  }
+
+  return (
+      <div className="priority-bars">
+        {levels.map(level => {
+          const count = values[level] ?? 0;
+          const percentage = count / total * 100;
+
+          return (
+              <div key={level}>
+                <div className="priority-bar-label">
+                  <span>{level}</span>
+                  <span>{formatCount(count)} · {percent(percentage)}</span>
+                </div>
+
+                <div className="priority-bar-track">
+                  <div
+                      style={{
+                        width: `${percentage}%`,
+                        backgroundColor: priorityColors[level],
+                      }}
+                  />
+                </div>
+              </div>
+          );
+        })}
       </div>
   );
 }
@@ -1347,10 +1721,7 @@ function Analises({filters, access, onClient, onNavigate,}: {
   const clients = useQuery(api.clientes);
   const client = clients.data?.find((item) => item.id === selected);
   const effectiveOrigin = client?.openFinance ? origin : 'PAGBANK';
-
-  const wallet = useQuery(
-      date && access.dashboard ? api.carteira : null, date, period, origin,
-  );
+  const wallet = useQuery(date && access.dashboard ? api.carteira : null, date, period, origin,);
 
   const individual = useQuery(
       date && client && !access.dashboard ? api.indicadoresCliente : null,
@@ -1358,11 +1729,7 @@ function Analises({filters, access, onClient, onNavigate,}: {
   );
 
   const indicators = access.dashboard ? wallet : individual;
-
-  const transactions = useQuery(
-      client ? api.transacoes : null, selected, inicio, fim,
-  );
-
+  const transactions = useQuery(client ? api.transacoes : null, selected, inicio, fim,);
   const data = indicators.data;
 
   return (
@@ -1440,7 +1807,71 @@ function Analises({filters, access, onClient, onNavigate,}: {
               title="Movimentação financeira"
               subtitle={period + ' dias · ' + originLabel(data?.origemDados ?? origin)}
           >
-            <MovementComparison entradas={data?.entradas} saidas={data?.saidas} />
+            <div className="financial-movement-grid">
+              <div className="financial-movement-bars">
+                <h3>Entradas e saídas</h3>
+
+                <p className="live-caption">
+                  Comparação dos recursos recebidos e das saídas efetivas.
+                </p>
+
+                {data?.entradas != null && data?.saidas != null ? (
+                    <>
+                      {[
+                        {
+                          label: 'Entradas',
+                          value: data.entradas,
+                          color: chartColors.mint,
+                        },
+                        {
+                          label: 'Saídas',
+                          value: data.saidas,
+                          color: chartColors.lime,
+                        },
+                      ].map((item) => (
+                          <div key={item.label}>
+                            <span>{item.label}</span>
+                            <strong>{money(item.value)}</strong>
+
+                            <div className="movement-track">
+                              <div
+                                  style={{
+                                    width: `${item.value / Math.max(
+                                        data.entradas ?? 0,
+                                        data.saidas ?? 0,
+                                        1
+                                    ) * 100}%`,
+                                    backgroundColor: item.color,
+                                  }}
+                              />
+                            </div>
+                          </div>
+                      ))}
+
+                      <div className="movement-margin">
+                        <span>Margem financeira</span>
+                        <strong>{percent(data.capacidadePoupanca)}</strong>
+                      </div>
+                    </>
+                ) : (
+                    <p>Movimentação financeira indisponível.</p>
+                )}
+              </div>
+
+              <div>
+                <h3>Composição do resultado</h3>
+
+                <p className="live-caption">
+                  Demonstração das entradas, saídas e resultado financeiro.
+                </p>
+
+                <MovementComparison
+                    entradas={data?.entradas}
+                    saidas={data?.saidas}
+                    showSummary={false}
+                />
+              </div>
+            </div>
 
             <dl className="reference-volume-summary">
               <div>
@@ -1508,10 +1939,7 @@ function Analises({filters, access, onClient, onNavigate,}: {
   );
 }
 
-function TransactionsTable({
-                             transactions,
-                             origin,
-                           }: {
+function TransactionsTable({transactions, origin,}: {
   transactions: Transacao[];
   origin: OrigemDados;
 }) {
@@ -1937,7 +2365,7 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
 
                             <section>
                               <h3>Recursos por instituição</h3>
-                              <ResourceShares values={data.distribuicaoRecursosInstituicao} />
+                              <ResourceDistributionChart values={data.distribuicaoRecursosInstituicao} />
                             </section>
                           </div>
 
@@ -2074,14 +2502,7 @@ const clientQuestions = [
   'Quais evidências sustentam a avaliação deste cliente?',
 ];
 
-function Assistente({
-                      cliente,
-                      date,
-                      onBack,
-                    }: {
-  cliente: Cliente | null;
-  date: string;
-  onBack: () => void;
+function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: string; onBack: () => void;
 }) {
   const greeting = cliente
       ? 'Posso ajudar a interpretar os resultados financeiros do cliente ' +

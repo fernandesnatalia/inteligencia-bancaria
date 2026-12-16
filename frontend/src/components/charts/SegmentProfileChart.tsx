@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, segmentationColors } from './BaseChart';
 import type { SegmentAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
@@ -52,14 +52,6 @@ export function SegmentProfileChart({ data }: Props) {
         };
     });
 
-    const palette = [
-        chartColors.mint,
-        chartColors.yellow,
-        chartColors.neutral,
-        chartColors.lime,
-        chartColors.danger,
-    ];
-
     function normalize(value: number, index: number) {
         const { min, max } = ranges[index];
 
@@ -71,7 +63,7 @@ export function SegmentProfileChart({ data }: Props) {
     return <>
 
         {complete.length >= 2 ? <BaseChart
-            height={480}
+            height={380}
             option={{
                 aria: {
                     enabled: true,
@@ -128,7 +120,7 @@ export function SegmentProfileChart({ data }: Props) {
                 series: [{
                     type: 'radar',
 
-                    data: complete.map((segment, index) => ({
+                    data: complete.map(segment => ({
                         name: segment.segmento,
 
                         value: dimensions.map((dimension, axis) =>
@@ -141,16 +133,16 @@ export function SegmentProfileChart({ data }: Props) {
                         symbolSize: 7,
 
                         lineStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                             width: 2.5,
                         },
 
                         itemStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                         },
 
                         areaStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                             opacity: 0.09,
                         },
                     })),

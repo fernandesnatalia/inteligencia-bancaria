@@ -225,7 +225,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
         </h3>
 
         <BaseChart
-            height={420}
+            height={280}
             option={{
                 aria: {
                     enabled: true,
@@ -265,7 +265,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                         color: chartColors.text,
                         fontSize: 12,
                         interval: 0,
-                        rotate: 25,
+                        rotate: 0,
                     },
                 },
 
@@ -285,33 +285,12 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                     },
                 },
 
-                dataZoom: [{
-                    type: 'slider',
-                    bottom: 5,
-                    height: 20,
-                    borderColor: chartColors.grid,
-                    textStyle: {
-                        color: chartColors.muted,
-                    },
-                }],
-
                 series: [
                     {
                         name: 'Entradas',
                         type: 'bar',
-                        barMaxWidth: 36,
+                        barMaxWidth: 22,
                         data: points.map(point => point.entradas ?? '-'),
-
-                        itemStyle: {
-                            color: chartColors.lime,
-                            borderRadius: [4, 4, 0, 0],
-                        },
-                    },
-                    {
-                        name: 'Saídas',
-                        type: 'bar',
-                        barMaxWidth: 36,
-                        data: points.map(point => point.saidas ?? '-'),
 
                         itemStyle: {
                             color: chartColors.mint,
@@ -319,19 +298,31 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
                         },
                     },
                     {
+                        name: 'Saídas',
+                        type: 'bar',
+                        barMaxWidth: 22,
+                        data: points.map(point => point.saidas ?? '-'),
+
+                        itemStyle: {
+                            color: chartColors.lime,
+                            borderRadius: [4, 4, 0, 0],
+                        },
+                    },
+                    {
                         name: 'Resultado financeiro',
                         type: 'line',
                         connectNulls: false,
-                        symbolSize: 9,
+                        symbolSize: 5,
+                        symbol: 'circle',
                         data: points.map(point => point.resultado ?? '-'),
 
                         lineStyle: {
-                            color: chartColors.yellow,
-                            width: 3,
+                            color: chartColors.danger,
+                            width: 2,
                         },
 
                         itemStyle: {
-                            color: chartColors.yellow,
+                            color: chartColors.danger,
                         },
                     },
                 ],
@@ -343,7 +334,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId,}: Financi
         </h3>
 
         <BaseChart
-            height={320}
+            height={220}
             option={{
                 aria: {
                     enabled: true,

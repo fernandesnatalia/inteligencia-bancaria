@@ -28,7 +28,7 @@ export function FraudTimelineChart({
     }
 
     return <BaseChart
-        height={350}
+        height={220}
         option={{
             aria: {
                 enabled: true,
@@ -44,10 +44,10 @@ export function FraudTimelineChart({
             },
 
             grid: {
-                top: 25,
-                bottom: 75,
-                left: 20,
-                right: 25,
+                top: 30,
+                bottom: 45,
+                left: 10,
+                right: 15,
                 containLabel: true,
             },
 
@@ -58,7 +58,7 @@ export function FraudTimelineChart({
                 ),
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 12,
+                    fontSize: 10,
                 },
             },
 
@@ -87,8 +87,9 @@ export function FraudTimelineChart({
                 },
                 {
                     type: 'slider',
-                    height: 20,
-                    bottom: 10,
+                    height: 10,
+                    bottom: 5,
+                    showDetail: false,
                     borderColor: chartColors.grid,
                     textStyle: {
                         color: chartColors.muted,
@@ -101,11 +102,17 @@ export function FraudTimelineChart({
                     name: 'Alertas transacionais',
                     type: 'bar',
                     data: dates.map(date => distribution[date]),
-                    barMaxWidth: 35,
+                    barMaxWidth: 24,
 
                     itemStyle: {
                         color: chartColors.danger,
-                        borderRadius: [4, 4, 0, 0],
+                        borderRadius: [2, 2, 0, 0],
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: chartColors.text,
+                        fontSize: 10,
                     },
                 },
             ],

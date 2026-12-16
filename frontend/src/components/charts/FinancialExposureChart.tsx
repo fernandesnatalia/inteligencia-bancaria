@@ -17,10 +17,7 @@ export function FinancialExposureChart({data,}: {
     );
 
     const ranges = [
-        { label: 'Abaixo de 25%', min: -Infinity, max: 25 },
-        { label: '25% a 50%', min: 25, max: 50 },
-        { label: '50% a 75%', min: 50, max: 75 },
-        { label: '75% a 100%', min: 75, max: 100 },
+        { label: 'Abaixo de 100%', min: -Infinity, max: 100 },
         { label: '100% ou mais', min: 100, max: Infinity },
     ];
 
@@ -63,7 +60,7 @@ export function FinancialExposureChart({data,}: {
             <div>
                 <span>Comprometimento igual ou superior a 100%</span>
                 <strong className="financial-negative">
-                    {distribution[4]}
+                    {distribution[1]}
                 </strong>
             </div>
 
@@ -95,7 +92,7 @@ export function FinancialExposureChart({data,}: {
         </h3>
 
         <BaseChart
-            height={350}
+            height={180}
             option={{
                 aria: { enabled: true },
 
@@ -148,13 +145,13 @@ export function FinancialExposureChart({data,}: {
 
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: 11,
                     },
                 },
 
                 series: [{
                     type: 'bar',
-                    barMaxWidth: 36,
+                    barMaxWidth: 12,
 
                     data: distribution.map((value, index) => ({
                         value,
@@ -162,9 +159,6 @@ export function FinancialExposureChart({data,}: {
                         itemStyle: {
                             color: [
                                 chartColors.mint,
-                                chartColors.mint,
-                                chartColors.lime,
-                                chartColors.yellow,
                                 chartColors.danger,
                             ][index],
 
@@ -186,7 +180,7 @@ export function FinancialExposureChart({data,}: {
         </h3>
 
         {complete.length > 0 ? <BaseChart
-            height={480}
+            height={280}
             option={{
                 aria: { enabled: true },
 
@@ -210,7 +204,7 @@ export function FinancialExposureChart({data,}: {
 
                 grid: {
                     top: 35,
-                    bottom: 100,
+                    bottom: 75,
                     left: 25,
                     right: 35,
                     containLabel: true,
@@ -258,14 +252,14 @@ export function FinancialExposureChart({data,}: {
                         type: 'slider',
                         xAxisIndex: 0,
                         bottom: 5,
-                        height: 20,
+                        height: 12,
                     },
                 ],
 
                 series: [{
                     type: 'scatter',
                     name: 'Clientes',
-                    symbolSize: 11,
+                    symbolSize: 6,
                     data: points,
 
                     itemStyle: {
@@ -278,7 +272,7 @@ export function FinancialExposureChart({data,}: {
 
                         lineStyle: {
                             type: 'dashed',
-                            color: chartColors.yellow,
+                            color: chartColors.neutral,
                         },
 
                         data: [

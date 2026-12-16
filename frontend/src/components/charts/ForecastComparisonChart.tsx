@@ -15,10 +15,10 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
     const variation = predicted - observed;
 
-    return <>
+    return <>aplicou parcial, a bolinha ta branca dentro
 
         <BaseChart
-            height={340}
+            height={240}
             option={{
                 aria: { enabled: true },
 
@@ -38,8 +38,8 @@ export function ForecastComparisonChart({observed, predicted,}: {
                 xAxis: {
                     type: 'category',
                     data: [
-                        'Últimos 30 dias',
-                        'Próximos 30 dias',
+                        'Observado',
+                        'Previsto',
                     ],
 
                     axisLabel: {
@@ -66,30 +66,33 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                 series: [{
                     type: 'bar',
-                    barMaxWidth: 100,
+                    barMaxWidth: 55,
 
                     data: [
                         {
                             value: observed,
-
                             itemStyle: {
                                 color: observed < 0
                                     ? chartColors.danger
                                     : chartColors.mint,
                             },
+                            label: {
+                                position: observed < 0 ? 'bottom' : 'top',
+                            },
                         },
                         {
                             value: predicted,
-
                             itemStyle: {
                                 color: predicted < 0
                                     ? chartColors.danger
                                     : chartColors.mint,
-
-                                opacity: 0.55,
+                                opacity: 0.85,
                                 borderColor: chartColors.text,
-                                borderWidth: 2,
+                                borderWidth: 1,
                                 borderType: 'dashed',
+                            },
+                            label: {
+                                position: predicted < 0 ? 'bottom' : 'top',
                             },
                         },
                     ],

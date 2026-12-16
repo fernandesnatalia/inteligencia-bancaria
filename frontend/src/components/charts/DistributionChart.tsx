@@ -7,106 +7,125 @@ type DistributionChartProps = {
     unit?: string;
 };
 
-export function DistributionChart({values, colors, height = 350, unit = 'clientes',}: DistributionChartProps) {
-    const entries = Object.entries(values ?? {})
-        .filter(([, value]) => Number.isFinite(value) && value >= 0);
+export function DistributionChart({
+                                      values,
+                                      colors,
+                                      height = 240,
+                                      unit = 'clientes',
+                                  }: DistributionChartProps) {
+    const palette = [
+        chartColors.mint,
+        chartColors.lime,
+        chartColors.neutral,
+        chartColors.yellow,
+        chartColors.danger,
+    ];
 
-    const total = entries.reduce((sum, [, value]) => sum + value, 0);
+    const entries = Object.entries(values ?? {})
+        .filter(([, value]) => Number.isFinite(value) && value >= 0)
+        .map(([name, value], index) => ({
+            name,
+            value,
+            color: colors?.[name] ?? palette[index % palette.length],
+        }));
+
+    const total = entries.reduce((sum, item) => sum + item.value, 0);
 
     if (!total) {
-        return <p className="breakdown-empty">
-            Sem distribuição disponível para este recorte.
-        </p>;
+        return (
+            <p className="breakdown-empty">
+                Sem distribuição disponível para este recorte.
+            </p>
+        );
     }
 
-    return <BaseChart
-        height={height}
-        option={{
-            aria: {
-                enabled: true,
-            },
+    return (
+        <div className="distribution-chart">
+            <BaseChart
+                height={height}
+                option={{
+                    aria: { enabled: true },
 
-            tooltip: {
-                trigger: 'item',
-                backgroundColor: '#1b2223',
-                borderColor: '#394443',
-                textStyle: {
-                    color: chartColors.text,
-                    fontSize: 14,
-                },
-                formatter: '{b}<br/>{c} ' + unit + ' ({d}%)',
-            },
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}<br/>{c} ' + unit + ' ({d}%)',
+                    },
 
-            legend: {
-                bottom: 0,
-                left: 'center',
-                type: 'scroll',
-                textStyle: {
-                    color: chartColors.muted,
-                    fontSize: 13,
-                },
-                itemWidth: 14,
-                itemHeight: 14,
-            },
+                    legend: { show: false },
 
-            graphic: [
-                {
-                    type: 'text',
-                    left: 'center',
-                    top: '34%',
-                    style: {
-                        text: total.toLocaleString('pt-BR'),
-                        fill: chartColors.text,
-                        fontSize: 34,
-                        fontWeight: 700,
-                    },
-                },
-                {
-                    type: 'text',
-                    left: 'center',
-                    top: '46%',
-                    style: {
-                        text: unit,
-                        fill: chartColors.muted,
-                        fontSize: 14,
-                    },
-                },
-            ],
+                    graphic: [
+                        {
+                            type: 'text',
+                            left: 'center',
+                            top: '40%',
+                            style: {
+                                text: total.toLocaleString('pt-BR'),
+                                fill: chartColors.text,
+                                fontSize: 30,
+                                fontWeight: 700,
+                            },
+                        },
+                        {
+                            type: 'text',
+                            left: 'center',
+                            top: '55%',
+                            style: {
+                                text: unit,
+                                fill: chartColors.muted,
+                                fontSize: 13,
+                            },
+                        },
+                    ],
 
-            series: [
-                {
-                    type: 'pie',
-                    radius: ['48%', '72%'],
-                    center: ['50%', '42%'],
-                    avoidLabelOverlap: true,
-                    itemStyle: {
-                        borderColor: '#141819',
-                        borderWidth: 3,
-                        borderRadius: 5,
-                    },
-                    label: {
-                        show: true,
-                        formatter: '{d}%',
-                        color: chartColors.text,
-                        fontSize: 14,
-                        fontWeight: 600,
-                    },
-                    labelLine: {
-                        length: 12,
-                        length2: 10,
-                    },
-                    emphasis: {
-                        scaleSize: 6,
-                    },
-                    data: entries.map(([name, value]) => ({
-                        name,
-                        value,
-                        itemStyle: colors?.[name]
-                            ? { color: colors[name] }
-                            : undefined,
-                    })),
-                },
-            ],
-        }}
-    />;
+                    series: [
+                        {
+                            type: 'pie',
+                            radius: ['55%', '78%'],
+                            center: ['50%', '50%'],
+
+                            itemStyle: {
+                                borderRadius: 3,
+                                borderWidth: 0,
+                            },
+
+                            label: { show: false },
+                            labelLine: { show: false },
+
+                            data: entries
+                                .filter(item => item.value > 0)
+                                .map(item => ({
+                                    name: item.name,
+                                    value: item.value,
+                                    itemStyle: { color: item.color },
+                                })),
+                        },
+                    ],
+                }}
+            />
+
+            <div className="distribution-legend">
+                {entries.map(item => (
+                    <div className="distribution-legend-row" key={item.name}>
+                        <span
+                            className="distribution-legend-marker"
+                            style={{ backgroundColor: item.color }}
+                        />
+
+                        <span>{item.name}</span>
+
+                        <strong>
+                            {item.value.toLocaleString('pt-BR')}
+                        </strong>
+
+                        <span className="distribution-legend-percent">
+                            {((item.value / total) * 100).toLocaleString(
+                                'pt-BR',
+                                { maximumFractionDigits: 2 }
+                            )}%
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
 }
