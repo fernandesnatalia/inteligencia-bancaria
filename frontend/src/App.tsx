@@ -6,16 +6,19 @@ import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison,
-  OpportunityDetails,  Opportunities, ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading,
-  dateLabel, formatCount, originLabel,} from './StrategicPanels';
+import {
+  ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,  Opportunities,
+  ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
+} from './StrategicPanels';
 import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
 import { KpiCard } from './components/analytics/KpiCard';
-import {chartColors, segmentationColors, priorityColors,} from './components/charts/BaseChart';
+import { PercentageBars } from './StrategicPanels';
+import { chartColors, segmentationColors, priorityColors, financialColors } from './components/charts/BaseChart';
 import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
+import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
 import { ResourceDistributionChart } from './components/charts/ResourceDistributionChart';
 import { DistributionChart } from './components/charts/DistributionChart';
 
@@ -32,6 +35,7 @@ type Tela =
     | 'admin';
 
 type Session = { perfil: Perfil; expiraEm: number | null };
+
 type Recorte = {
   date: string;
   period: Periodo;
@@ -39,6 +43,7 @@ type Recorte = {
   inicio: string;
   fim: string;
 };
+
 type FiltersProps = Recorte & {
   setDate: (date: string) => void;
   setPeriod: (period: Periodo) => void;
@@ -46,6 +51,7 @@ type FiltersProps = Recorte & {
   setInicio: (inicio: string) => void;
   setFim: (fim: string) => void;
 };
+
 type Permissions = { admin: boolean; dashboard: boolean; risk: boolean; business: boolean };
 
 const nav: { group: string; id: Tela; label: string; icon: IconName }[] = [
@@ -65,8 +71,7 @@ function permissions(perfil: Perfil): Permissions {
   const dashboard = admin || perfil === 'GESTOR_ESTRATEGICO';
 
   return {
-    admin,
-    dashboard,
+    admin, dashboard,
     risk: dashboard || perfil === 'ANALISTA_DE_RISCOS',
     business: dashboard || perfil === 'ANALISTA_DE_NEGOCIOS',
   };
@@ -77,7 +82,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
       <div className={'brand ' + (compact ? 'brand-compact' : '')}>
         <div>
           <div className="brand-name">
-            Sôreon
+            Soreon
             <img
                 className="soreon-symbol"
                 src={import.meta.env.BASE_URL + 'soreon-symbol.svg'}
@@ -561,6 +566,7 @@ function Workspace({access, onLogout,}: {
                     access={access}
                     onClient={goToClient}
                     onNavigate={setScreen}
+                    onChat={() => openChat()}
                 />
             )}
 
@@ -758,9 +764,7 @@ function Filters({
               onChange={(event) => setOrigin(event.target.value as OrigemDados)}
           >
             <option value="PAGBANK">Relacionamento PagBank</option>
-            <option value="CONSOLIDADA" disabled={!allowConsolidated}>
-              Visão integrada — Open Finance
-            </option>
+            <option value="CONSOLIDADA" disabled={!allowConsolidated}>Visão integrada - Open Finance</option>
           </select>
         </label>
       </div>
@@ -823,6 +827,56 @@ const institutions: Record<string, string> = {
   BANCO3: 'Banco 3',
   BANCO4: 'Banco 4',
 };
+
+function FinancialMovementBars({entradas, saidas,}: {
+  entradas?: number | null;
+  saidas?: number | null;
+}) {
+  if (entradas == null || saidas == null) {
+    return (
+        <p className="breakdown-empty">
+          Movimentação financeira indisponível.
+        </p>
+    );
+  }
+
+  const maximum = Math.max(entradas, saidas, 1);
+
+  const items = [
+    {
+      label: 'Entradas efetivas',
+      value: entradas,
+      color: financialColors.income,
+    },
+    {
+      label: 'Saídas efetivas',
+      value: saidas,
+      color: financialColors.expense,
+    },
+  ];
+
+  return (
+      <div className="financial-movement-bars">
+        {items.map(item => (
+            <div key={item.label}>
+              <div className="overview-movement-label">
+                <span>{item.label}</span>
+                <strong>{money(item.value)}</strong>
+              </div>
+
+              <div className="movement-track">
+                <div
+                    style={{
+                      width: `${item.value / maximum * 100}%`,
+                      backgroundColor: item.color,
+                    }}
+                />
+              </div>
+            </div>
+        ))}
+      </div>
+  );
+}
 
 function StrategicInsight({title, paragraphs,}: {
   title: string;
@@ -923,7 +977,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: {
 
   const recorte = period + ' dias · ' + (origin === 'PAGBANK'
           ? 'Relacionamento PagBank'
-          : 'Visão integrada — Open Finance');
+          : 'Visão integrada - Open Finance');
 
   function distribution(result: typeof preventive.data) {
     if (!result) return undefined;
@@ -1083,38 +1137,34 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: {
 
               {data?.entradas != null && data?.saidas != null ? (
                   <>
-                    {[
-                      {
-                        label: 'Entradas efetivas',
-                        value: data.entradas,
-                        color: chartColors.mint,
-                      },
-                      {
-                        label: 'Saídas efetivas',
-                        value: data.saidas,
-                        color: chartColors.lime,
-                      },
-                    ].map((item) => (
-                        <div key={item.label}>
-                          <div className="overview-movement-label">
-                            <span>{item.label}</span>
-                            <strong>{money(item.value)}</strong>
-                          </div>
+                    <FinancialMovementBars
+                        entradas={data.entradas}
+                        saidas={data.saidas}
+                    />
 
-                          <div className="movement-track">
-                            <div
-                                style={{
-                                  width: `${item.value / Math.max(
-                                      data.entradas ?? 0,
-                                      data.saidas ?? 0,
-                                      1
-                                  ) * 100}%`,
-                                  backgroundColor: item.color,
-                                }}
-                            />
-                          </div>
-                        </div>
-                    ))}
+                    <dl className="reference-volume-summary">
+                      <div>
+                        <dt>Resultado financeiro</dt>
+
+                        <dd className={
+                          data.resultadoFinanceiro == null
+                              ? ''
+                              : data.resultadoFinanceiro < 0
+                                  ? 'financial-negative'
+                                  : 'financial-positive'
+                        }>
+                          {money(data.resultadoFinanceiro)}
+                        </dd>
+                      </div>
+
+                      <div>
+                        <dt>Saídas a cada R$ 100 recebidos</dt>
+
+                        <dd>
+                          {money(data.comprometimentoEntradas)}
+                        </dd>
+                      </div>
+                    </dl>
 
                     <dl className="reference-volume-summary">
                       <div>
@@ -1709,18 +1759,19 @@ function PriorityBars({values,}: {
   );
 }
 
-function Analises({filters, access, onClient, onNavigate,}: {
+function Analises({filters, access, onClient, onNavigate, onChat,}: {
   filters: FiltersProps;
   access: Permissions;
   onClient: (cliente: Cliente) => void;
   onNavigate: (tela: Tela) => void;
+  onChat: () => void;
 }) {
   const { date, period, origin, inicio, fim } = filters;
   const [selected, setSelected] = useState(0);
 
   const clients = useQuery(api.clientes);
   const client = clients.data?.find((item) => item.id === selected);
-  const effectiveOrigin = client?.openFinance ? origin : 'PAGBANK';
+  const effectiveOrigin = client && !client.openFinance ? 'PAGBANK' : origin;
   const wallet = useQuery(date && access.dashboard ? api.carteira : null, date, period, origin,);
 
   const individual = useQuery(
@@ -1732,13 +1783,56 @@ function Analises({filters, access, onClient, onNavigate,}: {
   const transactions = useQuery(client ? api.transacoes : null, selected, inicio, fim,);
   const data = indicators.data;
 
+  const expenseEntries = Object.entries(data?.distribuicaoDespesas ?? {})
+      .filter(([, value]) => Number.isFinite(value) && value > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+  const mainExpense = expenseEntries[0];
+  const secondExpense = expenseEntries[1];
+
+  const expenseConcentration = expenseEntries.length >= 2
+      ? expenseEntries[0][1] + expenseEntries[1][1]
+      : undefined;
+
+  const resourceEntries = Object.entries(
+      data?.distribuicaoRecursosInstituicao ?? {}
+  )
+      .filter(([, value]) => Number.isFinite(value))
+      .sort((a, b) => b[1] - a[1]);
+
+  const pagBankShare = resourceEntries.find(
+      ([name]) => name.toUpperCase() === 'PAGBANK'
+  )?.[1];
+
+  const mainInstitution = resourceEntries[0];
+
+  const signedResources = resourceEntries.some(
+      ([, value]) => value < 0 || value > 100
+  );
+
+  const financialOrigin = data?.origemDados ??
+      (access.dashboard ? origin : effectiveOrigin);
+
   return (
       <div className="reference-page reference-analysis">
-        <ReferenceHeading icon="trend">Desempenho financeiro</ReferenceHeading>
+        <div className="page-heading-row">
+          <ReferenceHeading icon="trend">
+            Desempenho financeiro
+          </ReferenceHeading>
+
+          <button
+              className="assistant-access-button"
+              onClick={onChat}
+          >
+            <Icon name="chat" size={17} />
+            Consultar assistente
+          </button>
+        </div>
 
         <p className="live-caption">
           {access.dashboard
-              ? 'Análise da movimentação, dos recursos e do desempenho financeiro da carteira.'
+              ? 'Análise da movimentação financeira, evolução dos recursos e composição das despesas da carteira, ' +
+              'permitindo compreender a capacidade financeira dos clientes e identificar alterações em seu comportamento.'
               : 'Consulta dos indicadores financeiros individuais dos clientes.'}
         </p>
 
@@ -1747,6 +1841,493 @@ function Analises({filters, access, onClient, onNavigate,}: {
             origin={access.dashboard ? origin : effectiveOrigin}
             allowConsolidated={access.dashboard || client?.openFinance === true}
         />
+
+        <DataState
+            query={indicators}
+            empty={
+              !access.dashboard && !client
+                  ? 'Selecione um cliente para consultar os indicadores.'
+                  : 'Sem indicadores para a data, período e origem selecionados.'
+            }
+        >
+            <Panel
+                title={access.dashboard
+                    ? 'Situação financeira da carteira'
+                    : 'Situação financeira do cliente'}
+                subtitle={period + ' dias · ' + originLabel(data?.origemDados ?? origin)}
+                className="reference-panel financial-situation-panel"
+            >
+                <ReferenceMetrics
+                    className="macro-metrics financial-metrics financial-metrics-wide"
+                items={[
+                  {
+                    label: 'Entradas efetivas',
+                    value: money(data?.entradas),
+                    note: data?.variacaoEntradas != null
+                        ? `Variação: ${percent(data.variacaoEntradas)}`
+                        : undefined,
+                  },
+                  {
+                    label: 'Saídas efetivas',
+                    value: money(data?.saidas),
+                    note: data?.variacaoSaidas != null
+                        ? `Variação: ${percent(data.variacaoSaidas)}`
+                        : undefined,
+                  },
+                  {
+                    label: 'Resultado financeiro',
+                    value: money(data?.resultadoFinanceiro),
+                    note: 'Entradas menos saídas',
+                    accent: data?.resultadoFinanceiro == null
+                        ? undefined
+                        : data.resultadoFinanceiro < 0
+                            ? 'danger'
+                            : 'lime',
+                  },
+                  {
+                    label: access.dashboard
+                        ? 'Saldo da carteira'
+                        : 'Saldo financeiro',
+                    value: money(data?.saldoConsolidado),
+                    accent: data?.saldoConsolidado == null
+                        ? undefined
+                        : data.saldoConsolidado < 0
+                            ? 'danger'
+                            : 'lime',
+                  },
+                  {
+                    label: 'Ticket médio',
+                    value: money(data?.ticketMedio),
+                  },
+                  {
+                    label: 'Comprometimento das entradas',
+                    value: percent(data?.comprometimentoEntradas),
+                    accent: data?.comprometimentoEntradas == null
+                        ? undefined
+                        : data.comprometimentoEntradas > 100
+                            ? 'danger'
+                            : undefined,
+                  },
+                ]}
+            />
+
+              <div className="financial-history-grid">
+                <div className="financial-history-section">
+                  <h3 className="history-chart-heading">
+                    Movimentação financeira
+                  </h3>
+                    <p className="live-caption">
+                      Comparação entre os recursos recebidos e os valores
+                      destinados às saídas efetivas no período.
+                    </p>
+
+                  <FinancialMovementBars
+                      entradas={data?.entradas}
+                      saidas={data?.saidas}
+                  />
+
+                  <ReferenceMetrics
+                      className="macro-metrics financial-complementary-metrics"
+                      items={[
+                        {
+                          label: 'Margem financeira',
+                          value: percent(data?.capacidadePoupanca, 2),
+                          accent: data?.capacidadePoupanca == null
+                              ? undefined
+                              : data.capacidadePoupanca < 0
+                                  ? 'danger'
+                                  : 'lime',
+                        },
+                        {
+                          label: 'Saídas a cada R$ 100 recebidos',
+                          value: money(data?.comprometimentoEntradas),
+                        },
+                      ]}
+                  />
+                </div>
+
+                <div className="financial-history-section">
+                  <h3 className="history-chart-heading">
+                    Composição do resultado
+                  </h3>
+                  <p className="live-caption">
+                    Demonstração de como as entradas e saídas
+                    compõem o resultado financeiro do período.
+                  </p>
+
+                  <MovementComparison
+                      entradas={data?.entradas}
+                      saidas={data?.saidas}
+                      showSummary={false}
+                  />
+                  <p className="live-caption">
+                    {data?.resultadoFinanceiro == null
+                        ? 'Resultado financeiro indisponível.'
+                        : data.resultadoFinanceiro < 0
+                            ? 'O resultado negativo corresponde à parcela das saídas não coberta pelas entradas efetivas.'
+                            : data.resultadoFinanceiro > 0
+                                ? 'O resultado positivo corresponde aos recursos recebidos que excederam as saídas efetivas.'
+                                : 'As entradas e saídas apresentam equilíbrio no período analisado.'}
+                  </p>
+
+                </div>
+              </div>
+
+              <div className="financial-complementary financial-history-section">
+                <h3 className="history-chart-heading">
+                  Indicadores financeiros complementares
+                </h3>
+
+              <ReferenceMetrics
+                  className="macro-metrics financial-metrics"
+                  items={[
+                    {
+                      label: 'Saldo médio',
+                      value: money(data?.saldoMedio),
+                      accent: data?.saldoMedio == null
+                          ? undefined
+                          : data.saldoMedio < 0
+                              ? 'danger'
+                              : undefined,
+                    },
+                    {
+                      label: 'Capacidade de poupança',
+                      value: percent(data?.capacidadePoupanca, 2),
+                      accent: data?.capacidadePoupanca == null
+                          ? undefined
+                          : data.capacidadePoupanca < 0
+                              ? 'danger'
+                              : 'lime',
+                    },
+                    {
+                      label: 'Frequência transacional',
+                      value: formatCount(data?.frequenciaTransacional),
+                    },
+                  ]}
+              />
+            </div>
+
+            <StrategicInsight
+                title="Síntese financeira"
+                paragraphs={[
+                  data?.entradas != null &&
+                  data?.saidas != null &&
+                  data?.resultadoFinanceiro != null
+                      ? `No período analisado, foram registradas entradas efetivas de ${money(data.entradas)} e saídas de ${money(data.saidas)}, resultando em ${money(data.resultadoFinanceiro)}. ${
+                          data.resultadoFinanceiro < 0
+                              ? 'As saídas superaram os recursos recebidos, caracterizando um déficit financeiro e indicando pressão sobre a capacidade de geração de excedentes.'
+                              : data.resultadoFinanceiro > 0
+                                  ? 'Os recursos recebidos superaram as saídas efetivas, caracterizando um excedente financeiro no período.'
+                                  : 'Os recursos recebidos foram integralmente absorvidos pelas saídas efetivas, sem geração de excedente financeiro.'
+                      }`
+                      : 'Não há indicadores suficientes para interpretar o resultado financeiro do período.',
+
+                  data?.comprometimentoEntradas != null &&
+                  data?.capacidadePoupanca != null
+                      ? `Para cada R$ 100,00 recebidos, foram registrados ${money(data.comprometimentoEntradas)} em saídas efetivas. A capacidade de poupança de ${percent(data.capacidadePoupanca)} complementa essa análise ao representar a proporção do resultado financeiro em relação aos recursos recebidos. Esses indicadores permitem avaliar o equilíbrio entre recebimentos e despesas, sem depender exclusivamente dos valores monetários absolutos.`
+                      : 'A análise proporcional do comprometimento e da capacidade de poupança está indisponível para este recorte.',
+
+                  data?.saldoConsolidado != null &&
+                  data?.saldoMedio != null
+                      ? `O saldo financeiro de ${money(data.saldoConsolidado)} e o saldo médio de ${money(data.saldoMedio)} complementam a avaliação da disponibilidade de recursos. Enquanto o saldo representa a posição financeira acumulada, o saldo médio permite contextualizar a disponibilidade ao longo do período. A interpretação conjunta desses indicadores com o resultado financeiro auxilia na distinção entre condições acumuladas e movimentações recentes.`
+                      : 'A avaliação conjunta do saldo acumulado e do saldo médio está indisponível.',
+
+                  data?.frequenciaTransacional != null &&
+                  data?.ticketMedio != null
+                      ? `A frequência de ${formatCount(data.frequenciaTransacional)} movimentações e o ticket médio de ${money(data.ticketMedio)} caracterizam a intensidade e a magnitude média da atividade transacional. Esses indicadores complementam a compreensão do comportamento financeiro, mas não representam, isoladamente, capacidade de pagamento, rentabilidade ou estabilidade financeira.`
+                      : 'Os indicadores complementares da atividade transacional estão indisponíveis.',
+                ]}
+            />
+          </Panel>
+        </DataState>
+
+        <Panel
+            title="Evolução financeira"
+            subtitle={
+                'Até seis referências mensais · Janelas de 30 dias · ' +
+                originLabel(access.dashboard ? origin : effectiveOrigin)
+            }
+            className="reference-panel financial-situation-panel"
+        >
+          <p className="live-caption">
+            Comparação histórica dos indicadores financeiros para
+            identificar alterações na movimentação, no equilíbrio
+            entre entradas e saídas e na posição dos recursos ao
+            longo do tempo.
+          </p>
+
+          <FinancialHistoryChart
+              date={date}
+              origin={access.dashboard ? origin : effectiveOrigin}
+              wallet={access.dashboard}
+              clientId={access.dashboard ? undefined : client?.id}
+          />
+        </Panel>
+
+        <Panel
+            title="Distribuição dos recursos financeiros"
+            subtitle={period + ' dias · ' + originLabel(financialOrigin)}
+            className="reference-panel financial-situation-panel"
+        >
+          <ReferenceMetrics
+              className="macro-metrics financial-metrics"
+              items={[
+                {
+                  label: 'Participação do PagBank',
+                  value: percent(pagBankShare),
+                  accent: 'lime',
+                },
+                {
+                  label: 'Instituições representadas',
+                  value: resourceEntries.length
+                      ? formatCount(resourceEntries.length)
+                      : '—',
+                },
+              ]}
+          />
+
+          <div className="financial-complementary">
+            <h3 className="history-chart-heading">
+              Participação por instituição
+            </h3>
+
+            <ResourceDistributionChart
+                values={data?.distribuicaoRecursosInstituicao}
+            />
+          </div>
+
+          <StrategicInsight
+              title="Leitura da distribuição dos recursos"
+              paragraphs={[
+                resourceEntries.length
+                    ? financialOrigin === 'PAGBANK'
+                        ? 'A distribuição apresentada considera exclusivamente os recursos abrangidos pelo relacionamento PagBank. A participação integral da instituição neste recorte não permite concluir que os clientes não possuam recursos em outras instituições financeiras.'
+                        : `A distribuição consolidada contempla ${formatCount(resourceEntries.length)} instituições representadas nos indicadores disponíveis, permitindo contextualizar a posição financeira entre os relacionamentos bancários considerados.`
+                    : 'A distribuição dos recursos entre instituições está indisponível.',
+
+                pagBankShare != null
+                    ? `A participação calculada para o PagBank corresponde a ${percent(pagBankShare)} no recorte selecionado. Esse indicador complementa a compreensão da posição financeira da carteira e da distribuição dos recursos entre os relacionamentos disponíveis.`
+                    : 'A participação do PagBank está indisponível.',
+
+                signedResources
+                    ? 'A presença de participações negativas ou superiores a 100% decorre da distribuição baseada em saldos com sinais distintos. Esses valores devem ser interpretados como contribuições relativas ao saldo líquido, e não como parcelas convencionais de uma distribuição exclusivamente positiva.'
+                    : 'A distribuição deve ser interpretada em conjunto com os valores dos saldos e a abrangência dos dados financeiros disponíveis.',
+              ]}
+          />
+        </Panel>
+
+         <DataState
+            query={indicators}
+            empty="Sem distribuições financeiras disponíveis."
+        >
+          <Panel
+              title="Composição das despesas"
+              subtitle={period + ' dias · ' + originLabel(financialOrigin)}
+              className="reference-panel financial-situation-panel"
+          >
+            <div className="financial-history-grid">
+              <div className="financial-history-section">
+                <h3 className="history-chart-heading">
+                  Distribuição das despesas por categoria
+                </h3>
+
+                <p className="live-caption">
+                  Participação percentual de cada categoria
+                  nas saídas consideradas pelo indicador.
+                </p>
+
+                <PercentageBars
+                    values={data?.distribuicaoDespesas}
+                />
+              </div>
+
+              <div className="financial-history-section">
+                <h3 className="history-chart-heading">
+                  Concentração acumulada das despesas
+                </h3>
+
+                <p className="live-caption">
+                  Distribuição decrescente das categorias
+                  e evolução da participação acumulada.
+                </p>
+
+                  <ExpenseParetoChart
+                      values={data?.distribuicaoDespesas}
+                      showSummary={false}
+                  />
+
+                <ReferenceMetrics
+                    className="macro-metrics financial-concentration-metric"
+                    items={[
+                      {
+                        label: 'Concentração nas maiores categorias',
+                        value: percent(expenseConcentration, 2),
+                        note: mainExpense && secondExpense
+                            ? `${mainExpense[0]} e ${secondExpense[0]}`
+                            : undefined,
+                      },
+                    ]}
+                />
+
+              </div>
+            </div>
+
+            <StrategicInsight
+                title="Leitura da composição das despesas"
+                paragraphs={[
+                  mainExpense
+                      ? `A categoria ${mainExpense[0]} apresenta a maior participação na composição das despesas, correspondendo a ${percent(mainExpense[1])} do total considerado pelo indicador. Sua representatividade permite identificar a principal dimensão de utilização dos recursos financeiros no período analisado.`
+                      : 'Não há informações suficientes para identificar a principal categoria de despesas.',
+
+                  mainExpense && secondExpense && expenseConcentration != null
+                      ? `As categorias ${mainExpense[0]} e ${secondExpense[0]} concentram conjuntamente ${percent(expenseConcentration)} das despesas. Essa composição evidencia o grau de concentração dos recursos utilizados e permite direcionar análises complementares para as categorias com maior participação financeira.`
+                      : 'A concentração conjunta das principais categorias está indisponível.',
+
+                  expenseEntries.length
+                      ? `Foram identificadas ${formatCount(expenseEntries.length)} categorias com participação positiva na distribuição das despesas. A leitura acumulada permite distinguir a contribuição das categorias predominantes da participação das demais categorias, complementando a avaliação do comprometimento das entradas e da capacidade de geração de excedentes.`
+                      : 'A distribuição das categorias está indisponível.',
+
+                  'A concentração das despesas não caracteriza, isoladamente, inadequação financeira. A interpretação deve considerar a natureza das movimentações, sua recorrência, a evolução dos recebimentos e as características dos relacionamentos analisados.',
+                ]}
+            />
+          </Panel>
+
+           <Panel
+               title="Síntese do desempenho financeiro"
+               subtitle="Interpretação integrada dos indicadores do recorte selecionado"
+               className="reference-panel"
+           >
+            <div className="strategic-synthesis">
+
+              <StrategicInsight
+                  title="Equilíbrio entre recebimentos e despesas"
+                  paragraphs={[
+                    data?.resultadoFinanceiro != null
+                        ? `O resultado financeiro de ${money(data.resultadoFinanceiro)} caracteriza ${
+                            data.resultadoFinanceiro < 0
+                                ? 'um déficit entre os recursos recebidos e utilizados'
+                                : data.resultadoFinanceiro > 0
+                                    ? 'um excedente entre os recursos recebidos e utilizados'
+                                    : 'um equilíbrio entre os recursos recebidos e utilizados'
+                        } no período analisado. Essa condição representa a dinâmica financeira do recorte, não necessariamente a posição financeira acumulada.`
+                        : 'O resultado financeiro está indisponível.',
+
+                    data?.comprometimentoEntradas != null &&
+                    data?.capacidadePoupanca != null
+                        ? `O comprometimento de ${percent(data.comprometimentoEntradas)} e a capacidade de poupança de ${percent(data.capacidadePoupanca)} complementam a avaliação ao dimensionar a utilização proporcional dos recursos recebidos. ${
+                            data.comprometimentoEntradas > 100
+                                ? 'A utilização superior aos recebimentos evidencia pressão sobre a capacidade de geração de excedentes financeiros.'
+                                : 'A relação entre recebimentos e utilização dos recursos deve ser acompanhada ao longo dos períodos para avaliar sua sustentabilidade.'
+                        }`
+                        : 'Os indicadores proporcionais estão indisponíveis.',
+
+                    'A interpretação do equilíbrio financeiro deve considerar a persistência dos resultados ao longo das referências históricas, evitando generalizar a condição observada em um único período.',
+                  ]}
+              />
+
+              <StrategicInsight
+                  title="Disponibilidade e atividade financeira"
+                  paragraphs={[
+                    data?.saldoConsolidado != null &&
+                    data?.saldoMedio != null
+                        ? `O saldo financeiro de ${money(data.saldoConsolidado)} e o saldo médio de ${money(data.saldoMedio)} permitem contextualizar a posição acumulada e a disponibilidade média dos recursos. ${
+                            data.saldoConsolidado < 0
+                                ? 'A posição acumulada negativa merece investigação conjunta com a evolução dos resultados financeiros e das obrigações existentes.'
+                                : 'A posição acumulada não deve ser interpretada isoladamente como garantia de estabilidade financeira.'
+                        }`
+                        : 'Os indicadores de disponibilidade financeira estão incompletos.',
+
+                    data?.ticketMedio != null &&
+                    data?.frequenciaTransacional != null
+                        ? `A atividade financeira compreende ${formatCount(data.frequenciaTransacional)} movimentações, com ticket médio de ${money(data.ticketMedio)}. A análise desses indicadores permite contextualizar a intensidade transacional em relação ao volume financeiro movimentado.`
+                        : 'Os indicadores da atividade transacional estão indisponíveis.',
+
+                    'A intensidade das movimentações e a disponibilidade financeira representam dimensões distintas. Uma atividade transacional elevada não implica necessariamente geração de excedentes ou maior capacidade financeira.',
+                  ]}
+              />
+
+              <StrategicInsight
+                  title="Estrutura e concentração das despesas"
+                  paragraphs={[
+                    mainExpense && secondExpense && expenseConcentration != null
+                        ? `A composição das despesas apresenta concentração nas categorias ${mainExpense[0]} e ${secondExpense[0]}, responsáveis conjuntamente por ${percent(expenseConcentration)} da distribuição. A identificação das categorias predominantes permite contextualizar os fatores associados à utilização dos recursos no período.`
+                        : 'A concentração das despesas está indisponível.',
+
+                    data?.comprometimentoEntradas != null
+                        ? `A composição das despesas deve ser interpretada em conjunto com o comprometimento das entradas de ${percent(data.comprometimentoEntradas)}. Essa leitura integrada permite distinguir a estrutura de utilização dos recursos da pressão financeira observada no período.`
+                        : 'O comprometimento das entradas está indisponível.',
+
+                    'A análise das categorias predominantes pode subsidiar investigações sobre recorrência, concentração de obrigações e alterações no padrão de despesas. Entretanto, os percentuais agregados não permitem estabelecer relações causais ou concluir sobre a adequação das despesas individuais.',
+                  ]}
+              />
+
+              <StrategicInsight
+                  title="Distribuição institucional e abrangência"
+                  paragraphs={[
+                    financialOrigin === 'PAGBANK'
+                        ? 'Os indicadores financeiros deste recorte representam exclusivamente o relacionamento PagBank. Essa abrangência permite compreender a movimentação interna, mas não caracteriza necessariamente a condição financeira integral dos clientes.'
+                        : 'Os indicadores consolidados ampliam a perspectiva financeira ao considerar os relacionamentos institucionais abrangidos pelos dados disponíveis e pelo consentimento Open Finance.',
+
+                    mainInstitution && !signedResources
+                        ? `A maior participação institucional corresponde a ${mainInstitution[0].toUpperCase() === 'PAGBANK'
+                            ? 'PagBank'
+                            : mainInstitution[0].replace(/^BANCO(\\d+)$/i, 'Banco $1')}, com ${percent(mainInstitution[1])}. Essa distribuição complementa a análise da posição financeira e dos relacionamentos bancários representados.`
+                        : signedResources
+                            ? 'A distribuição institucional contém contribuições com sinais distintos, exigindo interpretação conjunta com o saldo líquido consolidado.'
+                            : 'A concentração institucional está indisponível.',
+
+                    'A integração das informações de movimentação, saldo, despesas e distribuição institucional oferece uma perspectiva mais abrangente do desempenho financeiro. As conclusões devem respeitar o período selecionado, a disponibilidade dos indicadores e os limites da abrangência financeira.',
+                  ]}
+              />
+
+            </div>
+
+            <p className="live-caption">
+              Os indicadores apresentados constituem subsídios analíticos
+              de apoio à avaliação profissional. Sua interpretação deve
+              considerar a abrangência, a disponibilidade e as características
+              dos dados financeiros analisados.
+            </p>
+          </Panel>
+
+        </DataState>
+
+        {!access.dashboard && (
+        <Panel
+            title="Consulta individual"
+            className="reference-panel"
+            subtitle={period + ' dias · ' + originLabel(effectiveOrigin)}
+            action={
+                client && (
+                    <button className="text-button" onClick={() => onClient(client)}>
+                      Abrir ficha
+                    </button>
+                )
+            }
+        >
+            <details className="matrix-details">
+                <summary>
+                    Consultar movimentações individuais
+                </summary>
+
+              <ClientPicker
+                  clients={clients}
+                  cliente={client ?? null}
+                  onSelect={(item) => setSelected(item?.id ?? 0)}
+              />
+
+              <DataState
+                  query={transactions}
+                  empty={client ? 'Selecione uma data com movimentações.' : 'Selecione um cliente.'}
+              >
+                <TransactionsTable
+                    transactions={transactions.data ?? []}
+                    origin={effectiveOrigin}
+                />
+              </DataState>
+            </details>
+        </Panel>
+        )}
 
         <div className="integration-toolbar">
           {access.risk && (
@@ -1766,175 +2347,6 @@ function Analises({filters, access, onClient, onNavigate,}: {
           )}
         </div>
 
-        <DataState
-            query={indicators}
-            empty={
-              !access.dashboard && !client
-                  ? 'Selecione um cliente para consultar os indicadores.'
-                  : 'Sem indicadores para a data, período e origem selecionados.'
-            }
-        >
-          <ReferenceMetrics
-              className="reference-totals"
-              items={[
-                {
-                  label: 'Entradas efetivas',
-                  value: money(data?.entradas),
-                  note: percent(data?.variacaoEntradas),
-                  accent: 'lime',
-                },
-                {
-                  label: 'Saídas efetivas',
-                  value: money(data?.saidas),
-                  note: percent(data?.variacaoSaidas),
-                },
-                {
-                  label: 'Resultado financeiro',
-                  value: money(data?.resultadoFinanceiro),
-                  note: 'Entradas menos saídas',
-                  accent:
-                      data?.resultadoFinanceiro == null
-                          ? undefined
-                          : data.resultadoFinanceiro < 0
-                              ? 'danger'
-                              : 'gradient',
-                },
-              ]}
-          />
-
-          <Panel
-              className="reference-panel"
-              title="Movimentação financeira"
-              subtitle={period + ' dias · ' + originLabel(data?.origemDados ?? origin)}
-          >
-            <div className="financial-movement-grid">
-              <div className="financial-movement-bars">
-                <h3>Entradas e saídas</h3>
-
-                <p className="live-caption">
-                  Comparação dos recursos recebidos e das saídas efetivas.
-                </p>
-
-                {data?.entradas != null && data?.saidas != null ? (
-                    <>
-                      {[
-                        {
-                          label: 'Entradas',
-                          value: data.entradas,
-                          color: chartColors.mint,
-                        },
-                        {
-                          label: 'Saídas',
-                          value: data.saidas,
-                          color: chartColors.lime,
-                        },
-                      ].map((item) => (
-                          <div key={item.label}>
-                            <span>{item.label}</span>
-                            <strong>{money(item.value)}</strong>
-
-                            <div className="movement-track">
-                              <div
-                                  style={{
-                                    width: `${item.value / Math.max(
-                                        data.entradas ?? 0,
-                                        data.saidas ?? 0,
-                                        1
-                                    ) * 100}%`,
-                                    backgroundColor: item.color,
-                                  }}
-                              />
-                            </div>
-                          </div>
-                      ))}
-
-                      <div className="movement-margin">
-                        <span>Margem financeira</span>
-                        <strong>{percent(data.capacidadePoupanca)}</strong>
-                      </div>
-                    </>
-                ) : (
-                    <p>Movimentação financeira indisponível.</p>
-                )}
-              </div>
-
-              <div>
-                <h3>Composição do resultado</h3>
-
-                <p className="live-caption">
-                  Demonstração das entradas, saídas e resultado financeiro.
-                </p>
-
-                <MovementComparison
-                    entradas={data?.entradas}
-                    saidas={data?.saidas}
-                    showSummary={false}
-                />
-              </div>
-            </div>
-
-            <dl className="reference-volume-summary">
-              <div>
-                <dt>Saldo</dt>
-                <dd>{money(data?.saldoConsolidado)}</dd>
-              </div>
-              <div>
-                <dt>Ticket médio</dt>
-                <dd>{money(data?.ticketMedio)}</dd>
-              </div>
-              <div>
-                <dt>Comprometimento das entradas</dt>
-                <dd>{percent(data?.comprometimentoEntradas)}</dd>
-              </div>
-            </dl>
-
-            <HorizontalBreakdown values={data?.distribuicaoDespesas} />
-          </Panel>
-        </DataState>
-
-        <Panel
-            title="Evolução histórica financeira"
-            subtitle={
-                'Até seis referências mensais · Janelas de 30 dias · ' +
-                originLabel(access.dashboard ? origin : effectiveOrigin)
-            }
-            className="reference-panel"
-        >
-          <FinancialHistoryChart
-              date={date}
-              origin={access.dashboard ? origin : effectiveOrigin}
-              wallet={access.dashboard}
-              clientId={access.dashboard ? undefined : client?.id}
-          />
-        </Panel>
-
-        <Panel
-            title="Movimentações do cliente"
-            subtitle={period + ' dias · ' + originLabel(effectiveOrigin)}
-            action={
-                client && (
-                    <button className="text-button" onClick={() => onClient(client)}>
-                      Abrir ficha
-                    </button>
-                )
-            }
-        >
-          <ClientPicker
-              clients={clients}
-              cliente={client ?? null}
-              onSelect={(item) => setSelected(item?.id ?? 0)}
-          />
-
-          <DataState
-              query={transactions}
-              empty={client ? 'Selecione uma data com movimentações.' : 'Selecione um cliente.'}
-          >
-            <TransactionsTable
-                transactions={transactions.data ?? []}
-                origin={effectiveOrigin}
-            />
-          </DataState>
-        </Panel>
       </div>
   );
 }

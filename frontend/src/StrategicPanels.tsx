@@ -1,12 +1,9 @@
 ﻿import { useState, type ReactNode } from 'react';
 import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
-import {
-  strategicApi, type CategoriaRisco, type Oportunidade,
-  type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,
-} from './strategicApi';
+import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,} from './strategicApi';
 import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
-import { BaseChart, chartColors, priorityColors } from './components/charts/BaseChart';
+import { BaseChart, categoryColor, chartColors, priorityColors, financialColors } from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
 import { DistributionChart } from './components/charts/DistributionChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
@@ -54,7 +51,7 @@ export function dateLabel(date: string | null | undefined) {
 export function originLabel(origin: OrigemDados) {
   return origin === 'PAGBANK'
       ? 'Relacionamento PagBank'
-      : 'Visão integrada — Open Finance';
+      : 'Visão integrada - Open Finance';
 }
 
 export function formatCount(value?: number | null) {
@@ -75,6 +72,51 @@ export function DataState({ query, empty, children }: { query: QueryResult<unkno
   </div>;
   if (query.data == null) return <div className="breakdown-empty">{empty}</div>;
   return children;
+}
+
+export function PercentageBars({values,}: {
+  values?: Record<string, number> | null;
+}) {
+  const entries = Object.entries(values ?? {})
+      .filter(([, value]) => Number.isFinite(value) && value >= 0)
+      .sort((a, b) => b[1] - a[1]);
+
+  if (!entries.length) {
+    return (
+        <p className="breakdown-empty">
+          Sem distribuição disponível.
+        </p>
+    );
+  }
+
+  return (
+      <div className="financial-movement-bars percentage-bars">
+        {entries.map(([name, value]) => (
+            <div key={name}>
+              <div className="overview-movement-label">
+                <span>
+                    {name.charAt(0).toUpperCase() + name.slice(1)}
+                </span>
+
+                <strong>
+                  {value.toLocaleString('pt-BR', {
+                    maximumFractionDigits: 2,
+                  })}%
+                </strong>
+              </div>
+
+              <div className="movement-track">
+                <div
+                    style={{
+                      width: `${Math.min(value, 100)}%`,
+                      backgroundColor: categoryColor(name),
+                    }}
+                />
+              </div>
+            </div>
+        ))}
+      </div>
+  );
 }
 
 export function HorizontalBreakdown({values, unit = 'percent', emptyLabel = 'Sem distribuição disponível', colors}: {
@@ -112,27 +154,16 @@ export function ClientPicker({ clients, cliente, onSelect }: {
 
   const filtered = (clients.data ?? [])
       .filter(item =>
-              clientIdentifier(item.idCliente)
-                  .toUpperCase()
-                  .includes(search.trim().toUpperCase())
-              && (
-                  consent === 'all' ||
-                  item.openFinance === (consent === 'yes')
-              )
+          clientIdentifier(item.idCliente)
+              .toUpperCase()
+              .includes(search.trim().toUpperCase())
+              && (consent === 'all' || item.openFinance === (consent === 'yes'))
       )
       .sort((a, b) => a.idCliente - b.idCliente);
 
-  const pages = Math.max(
-      1,
-      Math.ceil(filtered.length / pageSize)
-  );
-
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
-
-  const visible = filtered.slice(
-      currentPage * pageSize,
-      (currentPage + 1) * pageSize
-  );
+  const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   return <div className="client-explorer">
 
@@ -148,9 +179,7 @@ export function ClientPicker({ clients, cliente, onSelect }: {
         </strong>
 
         <span>
-          {cliente.openFinance
-              ? 'Open Finance consentido'
-              : 'Relacionamento PagBank'}
+          {cliente.openFinance ? 'Open Finance consentido' : 'Relacionamento PagBank'}
         </span>
       </div>
 
@@ -642,14 +671,7 @@ export function ForecastResult({ data }: { data: Awaited<ReturnType<typeof strat
 export function Forecasts({ date, cliente, onSelect, onClient, onChat }: ClientSelection & { onChat: (cliente: Cliente) => void }) {
   const clients = useQuery(api.clientes);
   const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date);
-
-  const observed = useQuery(
-      date && cliente ? api.indicadoresCliente : null,
-      cliente?.id ?? 0,
-      date,
-      30,
-      'PAGBANK'
-  );
+  const observed = useQuery(date && cliente ? api.indicadoresCliente : null, cliente?.id ?? 0, date, 30, 'PAGBANK');
 
   return <div className="live-page">
 
@@ -964,13 +986,9 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
 
   const resultado = entradas - saidas;
 
-  const comprometimento = entradas > 0
-      ? saidas / entradas * 100
-      : null;
+  const comprometimento = entradas > 0 ? saidas / entradas * 100 : null;
 
-  const margem = entradas > 0
-      ? resultado / entradas * 100
-      : null;
+  const margem = entradas > 0 ? resultado / entradas * 100 : null;
 
   const movements = [
     {
@@ -978,14 +996,14 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
       start: 0,
       end: entradas,
       value: entradas,
-      color: chartColors.mint,
+      color: financialColors.income,
     },
     {
       name: 'Saídas',
       start: entradas,
       end: resultado,
       value: -saidas,
-      color: chartColors.lime,
+      color: financialColors.expense,
     },
     {
       name: 'Resultado',
@@ -993,15 +1011,17 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
       end: resultado,
       value: resultado,
       color: resultado < 0
-          ? chartColors.danger
-          : chartColors.mint,
+          ? financialColors.negative
+          : resultado > 0
+              ? financialColors.positive
+              : financialColors.neutral,
     },
   ];
 
   return <>
 
     <BaseChart
-        height={240}
+        height={360}
         option={{
           aria: {
             enabled: true,
@@ -1035,7 +1055,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
             data: movements.map(item => item.name),
             axisLabel: {
               color: chartColors.text,
-              fontSize: 11,
+              fontSize: 14,
               interval: 0,
               margin: 16,
             },
@@ -1045,7 +1065,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
             type: 'value',
             axisLabel: {
               color: chartColors.muted,
-              fontSize: 10,
+              fontSize: 14,
               formatter: value => money(Number(value), true),
             },
             splitLine: {
@@ -1073,32 +1093,31 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
             renderItem: (_params, chart) => {
               const index = Number(chart.value(0));
               const movement = movements[index];
-
-              const start = chart.coord([
-                index,
-                movement.start,
-              ]);
-
-              const end = chart.coord([
-                index,
-                movement.end,
-              ]);
-
-              const width = Math.min(
-                  chart.size
-                      ? Number(
-                      (chart.size([1, 0]) as number[])[0]
-                  ) * 0.48
-                      : 100,
-                  65
-              );
-
+              const start = chart.coord([index, movement.start,]);
+              const end = chart.coord([index, movement.end,]);
+              const width = Math.min(chart.size ? Number((chart.size([1, 0]) as number[])[0]) * 0.48 : 100, 65);
               const top = Math.min(start[1], end[1]);
               const bottom = Math.max(start[1], end[1]);
+              const next = chart.coord([index + 1, movement.end,]);
 
               return {
                 type: 'group',
                 children: [
+                  {
+                    type: 'line',
+                    invisible: index === movements.length - 1,
+                    shape: {
+                      x1: start[0] + width / 2,
+                      y1: end[1],
+                      x2: next[0] - width / 2,
+                      y2: end[1],
+                    },
+                    style: {
+                      stroke: chartColors.muted,
+                      lineWidth: 1,
+                      lineDash: [4, 4],
+                    },
+                  },
                   {
                     type: 'rect',
                     shape: {

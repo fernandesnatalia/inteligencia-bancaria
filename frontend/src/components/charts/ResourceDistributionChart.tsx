@@ -25,6 +25,41 @@ export function ResourceDistributionChart({ values }: Props) {
         </p>;
     }
 
+    const conventionalDistribution = entries.every(
+        ([, value]) => value >= 0 && value <= 100
+    );
+
+    if (conventionalDistribution) {
+        return (
+            <div className="financial-movement-bars">
+                {entries.map(([name, value]) => (
+                    <div key={name}>
+                        <div className="overview-movement-label">
+                        <span>
+                            {name.toUpperCase() === 'PAGBANK'
+                                ? 'PagBank'
+                                : name.replace(/^BANCO(\d+)$/i, 'Banco $1')}
+                        </span>
+
+                            <strong>{format(value)}</strong>
+                        </div>
+
+                        <div className="movement-track">
+                            <div
+                                style={{
+                                    width: `${value}%`,
+                                    backgroundColor:
+                                        institutionColors[name.toUpperCase()]
+                                        ?? chartColors.neutral,
+                                }}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
     return <BaseChart
         height={Math.max(120, entries.length * 32 + 65)}
         option={{

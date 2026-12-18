@@ -12,6 +12,44 @@ export const chartColors = {
     grid: '#293233',
 };
 
+export const financialColors = {
+    income: chartColors.mint,
+    expense: chartColors.lime,
+    positive: chartColors.mint,
+    negative: chartColors.danger,
+    neutral: chartColors.neutral,
+};
+
+export const categoryColors: Record<string, string> = {
+    parcelas: chartColors.mint,
+    contas: '#438B95',
+    mercado: '#5097A0',
+    saude: '#5BA0A8',
+    educacao: '#65A8AF',
+    familia: '#70AFB5',
+    lazer: '#7BB6BC',
+    transporte: '#86BDC2',
+};
+
+export function categoryColor(category: string) {
+    const key = category
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+
+    return categoryColors[key] ?? chartColors.neutral;
+}
+
+export const linePresentation = {
+    symbol: 'circle' as const,
+    symbolSize: 8,
+    showSymbol: true,
+    lineStyle: {
+        width: 2,
+    },
+};
+
 export const segmentationColors: Record<string, string> = {
     'Baixa movimentação financeira': chartColors.lime,
     'Alta atividade transacional': chartColors.mint,
@@ -35,22 +73,22 @@ export const evidenceColors = {
 
 export const institutionColors: Record<string, string> = {
     PAGBANK: chartColors.lime,
-    BANCO2: '#5e6c71',
-    BANCO3: '#444c53',
-    BANCO4: '#303b40',
+    BANCO2: '#5b696e',
+    BANCO3: '#545d65',
+    BANCO4: '#3d4a50',
 };
 
 export const chartSizes = {
-    compact: 240,
-    standard: 320,
-    analytical: 380,
+    compact: 280,
+    standard: 500,
+    analytical: 420,
 };
 
 export const chartTypography = {
-    axis: 13,
-    label: 13,
-    legend: 13,
-    value: 14,
+    axis: 15,
+    label: 15,
+    legend: 14,
+    value: 16,
 };
 
 type BaseChartProps = {
