@@ -53,8 +53,8 @@ export const linePresentation = {
 export const segmentationColors: Record<string, string> = {
     'Baixa movimentação financeira': chartColors.lime,
     'Alta atividade transacional': chartColors.mint,
-    'Pressão financeira elevada': chartColors.neutral,
-    'Sem segmentação': '#95A0A3',
+    'Pressão financeira elevada': chartColors.yellow,
+    'Sem segmentação': chartColors.neutral,
 };
 
 export const priorityColors: Record<string, string> = {

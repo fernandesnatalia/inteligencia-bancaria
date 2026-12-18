@@ -5,14 +5,10 @@ type DistributionChartProps = {
     colors?: Record<string, string>;
     height?: number;
     unit?: string;
+    showPercentLabels?: boolean;
 };
 
-export function DistributionChart({
-                                      values,
-                                      colors,
-                                      height = 240,
-                                      unit = 'clientes',
-                                  }: DistributionChartProps) {
+export function DistributionChart({values, colors, height = 240, unit = 'clientes', showPercentLabels = false,}: DistributionChartProps) {
     const palette = [
         chartColors.mint,
         chartColors.lime,
@@ -61,7 +57,7 @@ export function DistributionChart({
                             style: {
                                 text: total.toLocaleString('pt-BR'),
                                 fill: chartColors.text,
-                                fontSize: 30,
+                                fontSize: showPercentLabels ? 40 : 30,
                                 fontWeight: 700,
                             },
                         },
@@ -80,7 +76,9 @@ export function DistributionChart({
                     series: [
                         {
                             type: 'pie',
-                            radius: ['55%', '78%'],
+                            radius: showPercentLabels
+                                ? ['53%', '74%']
+                                : ['55%', '78%'],
                             center: ['50%', '50%'],
 
                             itemStyle: {
@@ -88,8 +86,20 @@ export function DistributionChart({
                                 borderWidth: 0,
                             },
 
-                            label: { show: false },
+                            label: {
+                                show: showPercentLabels,
+                                position: 'outside',
+                                formatter: '{d}%',
+                                color: chartColors.text,
+                                fontSize: 15,
+                                fontWeight: 500,
+                            },
+
                             labelLine: { show: false },
+
+                            labelLayout: {
+                                hideOverlap: true,
+                            },
 
                             data: entries
                                 .filter(item => item.value > 0)

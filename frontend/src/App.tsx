@@ -587,9 +587,8 @@ function Workspace({access, onLogout,}: {
                   </div>
 
                   <p className="live-caption">
-                    Gerenciamento da base sintética e execução dos processos
-                    responsáveis pela atualização das informações financeiras
-                    e estratégicas da plataforma.
+                    Gerenciamento da base sintética e execução dos processos responsáveis pela atualização
+                    das informações financeiras e estratégicas da plataforma.
                   </p>
 
                   <AdminPanel
@@ -649,7 +648,7 @@ function Workspace({access, onLogout,}: {
                 />
             )}
 
-            {strategic && screen !== 'riscos' && (
+            {strategic && screen !== 'riscos' && screen !== 'segmentacao' && (
                 <>
                   <StrategicHeading screen={screen} />
 
@@ -696,7 +695,54 @@ function Workspace({access, onLogout,}: {
                 </div>
             )}
 
-            {screen === 'segmentacao' && access.business && <Segmentation {...selection} />}
+            {screen === 'segmentacao' && access.business && (
+                <div className="reference-page segmentation-view">
+
+                  <div className="page-heading-row">
+                    <ReferenceHeading icon="users">
+                      Segmentação comportamental
+                    </ReferenceHeading>
+
+                    <button
+                        className="assistant-access-button"
+                        onClick={() => openChat()}
+                    >
+                      <Icon name="chat" size={17} />
+                      Consultar assistente
+                    </button>
+                  </div>
+
+                  <p className="live-caption">
+                    Identificação de perfis comportamentais a partir das características financeiras dos clientes,
+                    permitindo compreender a diversidade da carteira e orientar estratégias de relacionamento bancário.
+                  </p>
+
+                  <div className="risk-date">
+                    <ReferenceDate date={date} setDate={filters.setDate} />
+                  </div>
+
+                  <Segmentation {...selection} />
+
+                  <div className="panel-navigation">
+                    {access.risk && (
+                        <button
+                            className="text-button"
+                            onClick={() => setScreen('riscos')}
+                        >
+                          Riscos e fraudes <Icon name="arrow" size={15} />
+                        </button>
+                    )}
+
+                    <button
+                        className="text-button"
+                        onClick={() => setScreen('oportunidades')}
+                    >
+                      Potencial comercial <Icon name="arrow" size={15} />
+                    </button>
+                  </div>
+
+                </div>
+            )}
 
             {screen === 'previsoes' && <Forecasts {...selection} onChat={openChat} />}
 

@@ -7811,3 +7811,298 @@ elementos renderizados pelo remark-gfm.*/
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Segmentação comportamental */
+
+.segmentation-view,
+.segmentation-page {
+    gap: 18px;
+    min-width: 0;
+}
+
+.segmentation-page {
+    container-type: inline-size;
+}
+
+.segmentation-view .page-heading-row .reference-heading {
+    margin: 0;
+}
+
+.segmentation-view > .live-caption,
+.segmentation-page > .live-caption {
+    margin: 0;
+}
+
+.reference-shell .segmentation-page .history-chart-heading {
+    font-size: 21px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+/* Indicadores */
+
+.reference-shell .analytics-kpi-grid.segmentation-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    gap: 16px;
+}
+
+.reference-shell .segmentation-metrics .analytics-kpi {
+    background: var(--surface);
+    border: none;
+    border-radius: 8px;
+    padding: 18px 20px;
+    min-height: 0;
+}
+
+.reference-shell .segmentation-metrics .analytics-kpi-value strong {
+    font-size: 20px;
+}
+
+/* Painéis e gráficos */
+
+.reference-shell .segmentation-grid {
+    margin: 0;
+    gap: 18px;
+    align-items: stretch;
+}
+
+.reference-shell .segmentation-page .panel-heading h2 {
+    font-size: 21px;
+    font-weight: 500;
+}
+
+.segmentation-grid > .reference-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.segmentation-grid .classification-coverage {
+    margin-top: auto;
+    padding-top: 18px;
+}
+
+.segmentation-grid .priority-bar-track {
+    height: 10px;
+}
+
+.segmentation-grid .distribution-legend-marker {
+    border-radius: 50%;
+}
+
+.segmentation-grid .distribution-legend-row {
+    font-size: 14px;
+}
+
+.segmentation-grid .live-caption {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+/* Interpretações */
+
+.segmentation-page > .strategic-insight {
+    background: var(--surface);
+    border: none;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 0;
+}
+
+.reference-shell .segmentation-page .strategic-insight p {
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.segmentation-page .strategic-insight p:last-child {
+    margin-bottom: 0;
+}
+
+/* Comparação financeira */
+
+.segment-table table {
+    width: 100%;
+    min-width: 540px;
+    table-layout: fixed;
+}
+
+.reference-shell .segment-table th,
+.reference-shell .segment-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    vertical-align: middle;
+    padding: 12px 14px;
+    font-size: 18px;
+}
+
+.reference-shell .segment-table th:first-child,
+.reference-shell .segment-table td:first-child {
+    width: 30%;
+    text-align: left;
+}
+
+.segment-table-marker {
+    display: block;
+    width: 32px;
+    height: 6px;
+    margin: 0 0 8px auto;
+    border-radius: 2px;
+}
+
+.segment-table .analytic-coverage {
+    white-space: normal;
+    font-size: 12px;
+}
+
+/* Consulta individual */
+
+.segmentation-client-select {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.segmentation-client-select:focus {
+    outline: 1px solid var(--mint);
+}
+
+/* Síntese comportamental */
+
+.segmentation-page .strategic-synthesis {
+    gap: 18px;
+}
+
+.segmentation-page .strategic-synthesis .strategic-insight:nth-child(1) {
+    border-left-color: var(--lime);
+}
+
+.segmentation-page .strategic-synthesis .strategic-insight:nth-child(3) {
+    border-left-color: #728085;
+}
+
+/* Navegação */
+
+.segmentation-view > .panel-navigation {
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-top: 0;
+}
+
+.segmentation-view > .panel-navigation .text-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Responsividade */
+
+@container (max-width: 880px) {
+    .reference-shell .segmentation-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 560px) {
+    .reference-shell .analytics-kpi-grid.segmentation-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Comparação e interpretação comportamental */
+
+.segmentation-comparison-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 18px;
+}
+
+.segmentation-comparison-grid > .reference-panel {
+    min-width: 0;
+}
+
+.segment-interpretations {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.segment-interpretation {
+    border-left: 3px solid var(--muted);
+    padding-left: 16px;
+}
+
+.segment-interpretation h3 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.segment-interpretation p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--muted);
+}
+
+.segment-interpretation p:last-child {
+    margin-bottom: 0;
+}
+
+/* Classificação individual */
+
+.segment-individual-result {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.segment-individual-result .live-result-heading h3 {
+    font-size: 23px;
+    margin: 0;
+}
+
+.segment-individual-result .live-caption {
+    margin: 0;
+}
+
+.segment-individual-table table {
+    min-width: 430px;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.reference-shell .segment-individual-table th,
+.reference-shell .segment-individual-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.reference-shell .segment-individual-table th:first-child,
+.reference-shell .segment-individual-table td:first-child {
+    text-align: left;
+    width: 40%;
+}
+
+/* Responsividade */
+
+@container (max-width: 1100px) {
+    .segmentation-comparison-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

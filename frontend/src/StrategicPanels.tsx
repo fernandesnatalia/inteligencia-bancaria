@@ -3,7 +3,8 @@ import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
 import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,} from './strategicApi';
 import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
-import { BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors,} from './components/charts/BaseChart';
+import { DistributionChart } from './components/charts/DistributionChart';
+import {BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors, segmentationColors,} from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
 import { FraudScoreChart } from './components/charts/FraudScoreChart';
@@ -1830,186 +1831,574 @@ export function StrategicHeading({ screen }: {
   />;
 }
 
-export function Segmentation({ date, cliente, onSelect, onClient }: ClientSelection) {
+export function Segmentation({date, cliente, onSelect, onClient,}: ClientSelection) {
+
   const clients = useQuery(api.clientes);
   const segmentation = useQuery(date ? strategicApi.segmentacaoCarteira : null, date);
-  const individual = useQuery(date && cliente ? strategicApi.segmentacao : null, cliente?.id ?? 0, date);
   const profiles = useQuery(date ? strategicApi.analiseSegmentos : null, date);
 
   const data = segmentation.data;
-
   const total = data?.totalClientesProcessados;
 
   const coverage = data && total
       ? data.clientesSegmentados / total * 100
       : undefined;
 
-  const distribution = data && total
-      ? Object.fromEntries(
-          Object.entries({
-            ...data.distribuicaoSegmentos,
-            'Sem segmentação': data.clientesSemSegmentacao,
-          }).map(([label, count]) => [
-            `${label} (${formatCount(count)})`,
-            count / total * 100,
-          ])
-      )
+  const segments = Object.entries(data?.distribuicaoSegmentos ?? {})
+      .sort((a, b) => b[1] - a[1]);
+
+  const distribution = data
+      ? {
+        ...Object.fromEntries(segments),
+        ...(data.clientesSemSegmentacao > 0
+            ? { 'Sem segmentação': data.clientesSemSegmentacao }
+            : {}),
+      }
       : undefined;
 
-  return <div className="live-page">
+  const dominant = segments[0];
+
+  const composition = segments.map(([name, count]) =>
+      `${name}: ${formatCount(count)} clientes (${percent(total ? count / total * 100 : undefined)})`
+  ).join('; ');
+
+  const individual = useQuery(
+      date && cliente ? strategicApi.segmentacao : null,
+      cliente?.id ?? 0,
+      date
+  );
+
+  const observed = useQuery(
+      date && cliente ? api.indicadoresCliente : null,
+      cliente?.id ?? 0, date, 90, 'PAGBANK'
+  );
+
+  const segmentDescriptions: Record<string, string> = {
+    'Baixa movimentação financeira': 'Segmento caracterizado pelo menor volume de movimentações ' +
+        'financeiras e pela menor frequência de transações.',
+
+    'Alta atividade transacional': 'Segmento caracterizado pelo maior volume de entradas ' +
+        'financeiras e pela elevada frequência de transações.',
+
+    'Pressão financeira elevada': 'Segmento caracterizado pelo elevado volume de despesas e ' +
+        'pela maior pressão sobre os recursos financeiros.',
+  };
+
+  const profileGroups = [...(profiles.data?.segmentos ?? [])]
+      .sort((a, b) => b.clientes - a.clientes);
+
+  const selectedProfile = profileGroups.find(
+      item => item.segmento === individual.data?.segmento
+  );
+
+  const profileTotal = profileGroups.reduce(
+      (sum, item) => sum + item.clientes, 0
+  );
+
+  const deficitGroups = profileGroups.filter(
+      item => (item.indicadores.resultadoFinanceiro?.media ?? 0) < 0
+  );
+
+  const deficitClients = deficitGroups.reduce(
+      (sum, item) => sum + item.clientes, 0
+  );
+
+  const resultObservations = profileGroups.reduce(
+      (sum, item) =>
+          sum + (item.indicadores.resultadoFinanceiro?.observacoes ?? 0),
+      0
+  );
+
+  const commitmentObservations = profileGroups.reduce(
+      (sum, item) =>
+          sum + (item.indicadores.comprometimento?.observacoes ?? 0),
+      0
+  );
+
+  const savingsObservations = profileGroups.reduce(
+      (sum, item) =>
+          sum + (item.indicadores.poupanca?.observacoes ?? 0),
+      0
+  );
+
+
+  return <div className="reference-page segmentation-page">
+
+    <h2 className="history-chart-heading">
+      Perfil comportamental da carteira
+    </h2>
+
+    <p className="live-caption">
+      90 dias · Relacionamento PagBank
+    </p>
 
     <DataState
         query={segmentation}
         empty="Nenhuma segmentação disponível para a data selecionada."
     >
+      <ReferenceMetrics
+          className="macro-metrics segmentation-metrics"
+          items={[
+            {
+              label: 'Clientes processados',
+              value: formatCount(total),
+              note: 'Carteira analisada',
+            },
+            {
+              label: 'Clientes segmentados',
+              value: formatCount(data?.clientesSegmentados),
+              note: percent(coverage) + ' de cobertura',
+            },
+            {
+              label: 'Sem segmentação',
+              value: formatCount(data?.clientesSemSegmentacao),
+              note: 'Sem classificação comportamental',
+            },
+          ]}
+      />
+    </DataState>
 
-      <p className="live-caption">
-        90 dias · Relacionamento PagBank
-      </p>
-
-      <div className="metric-grid three-metrics">
-
-        <MetricCard
-            label="Clientes processados"
-            value={formatCount(total)}
-            icon="users"
-            footnote="Carteira analisada"
-        />
-
-        <MetricCard
-            label="Clientes segmentados"
-            value={formatCount(data?.clientesSegmentados)}
-            icon="chart"
-            accent="lime"
-            footnote={percent(coverage) + ' de cobertura'}
-        />
-
-        <MetricCard
-            label="Clientes sem segmentação"
-            value={formatCount(data?.clientesSemSegmentacao)}
-            icon="warning"
-            accent="yellow"
-            footnote="Sem classificação comportamental"
-        />
-
-      </div>
+    <div className="financial-history-grid segmentation-grid">
 
       <Panel
-          title="Caracterização financeira dos segmentos"
-          subtitle="Comparação multidimensional · 90 dias · PagBank"
+          title="Composição comportamental"
+          className="reference-panel"
+      >
+        <DataState
+            query={segmentation}
+            empty="Composição da carteira indisponível."
+        >
+          <DistributionChart
+              values={distribution}
+              colors={segmentationColors}
+              height={420}
+              showPercentLabels
+          />
+
+          <div className="classification-coverage">
+
+            <div className="overview-movement-label">
+              <span>Cobertura da segmentação</span>
+              <span>{percent(coverage)}</span>
+            </div>
+
+            <div className="priority-bar-track kpi-progress">
+              <div
+                  style={{
+                    width: `${coverage ?? 0}%`,
+                    backgroundColor: chartColors.mint,
+                  }}
+              />
+            </div>
+
+          </div>
+        </DataState>
+      </Panel>
+
+      <Panel
+          title="Caracterização financeira"
+          subtitle="Comparação multidimensional dos segmentos"
+          className="reference-panel"
       >
         <DataState
             query={profiles}
             empty="Perfis financeiros indisponíveis."
         >
           {profiles.data &&
-              <SegmentProfileChart data={profiles.data} />
+              <SegmentProfileChart
+                  data={profiles.data}
+                  view="radar"
+              />
+          }
+        </DataState>
+      </Panel>
+
+    </div>
+
+    <DataState
+        query={segmentation}
+        empty="Leitura comportamental indisponível."
+    >
+      <StrategicInsight
+          title="Leitura dos perfis comportamentais"
+          paragraphs={[
+            dominant && total
+                ? `A composição da carteira apresenta os seguintes agrupamentos: ${composition}.`
+                : 'Não existem classificações comportamentais disponíveis neste recorte.', 'A diversidade dos perfis ' +
+            'permite compreender características financeiras distintas. A segmentação descreve padrões comportamentais e ' +
+            'não constitui uma classificação de risco ou prioridade comercial.',
+          ]}
+      />
+    </DataState>
+
+    <div className="segmentation-comparison-grid">
+
+      <Panel
+          title="Comparação financeira dos segmentos"
+          subtitle="Valores médios dos indicadores financeiros"
+          className="reference-panel"
+      >
+        <DataState
+            query={profiles}
+            empty="Indicadores dos segmentos indisponíveis."
+        >
+          {profiles.data &&
+              <SegmentProfileChart
+                  data={profiles.data}
+                  view="table"
+              />
           }
         </DataState>
       </Panel>
 
       <Panel
-          title="Composição comportamental da carteira"
-          subtitle="Participação percentual sobre os clientes processados"
+          title="Comportamento financeiro dos segmentos"
+          className="reference-panel"
       >
+        <DataState
+            query={profiles}
+            empty="Caracterização financeira indisponível."
+        >
+          <div className="segment-interpretations">
 
-        <HorizontalBreakdown
-            values={distribution}
-            emptyLabel="Nenhuma distribuição comportamental disponível."
-        />
+            {profileGroups.map(item => {
 
+              const result = item.indicadores.resultadoFinanceiro;
+              const balance = item.indicadores.saldo;
+
+              return (
+                  <div
+                      key={item.segmento}
+                      className="segment-interpretation"
+                      style={{
+                        borderLeftColor:
+                            segmentationColors[item.segmento]
+                            ?? chartColors.neutral,
+                      }}
+                  >
+                    <h3>{item.segmento}</h3>
+
+                    <p>
+                      {formatCount(item.clientes)} clientes classificados.
+                    </p>
+
+                    <p>
+                      {segmentDescriptions[item.segmento]}
+                    </p>
+
+                    <p>
+                      {result?.media != null
+                          ? `Nos últimos 90 dias, ${
+                              result.media < 0
+                                  ? `as despesas superaram as receitas em ${money(Math.abs(result.media))} por cliente, em média.`
+                                  : result.media > 0
+                                      ? `as receitas superaram as despesas em ${money(result.media)} por cliente, em média.`
+                                      : 'as receitas e despesas foram equivalentes, em média.'
+                          }`
+                          : 'Resultado financeiro médio indisponível.'}
+                    </p>
+
+                    <p>
+                      {balance?.media != null
+                          ? `Na data de referência, o saldo consolidado médio ${
+                              balance.media < 0
+                                  ? `era negativo em ${money(Math.abs(balance.media))}.`
+                                  : balance.media > 0
+                                      ? `era positivo em ${money(balance.media)}.`
+                                      : 'era igual a zero.'
+                          }`
+                          : 'Saldo consolidado médio indisponível.'}
+                    </p>
+
+                    {result?.media != null &&
+                        result.observacoes < item.clientes && (
+                            <p>
+                              Resultado financeiro calculado com dados de
+                              {' '}{formatCount(result.observacoes)} clientes.
+                            </p>
+                        )}
+
+                    {balance?.media != null &&
+                        balance.observacoes < item.clientes && (
+                            <p>
+                              Saldo consolidado calculado com dados de
+                              {' '}{formatCount(balance.observacoes)} clientes.
+                            </p>
+                        )}
+
+                  </div>
+              );
+            })}
+
+            <p className="live-caption">
+              Os segmentos representam características predominantes
+              dos grupos. As médias não refletem necessariamente
+              a situação financeira individual de cada cliente.
+            </p>
+
+          </div>
+        </DataState>
       </Panel>
 
-      <Panel
-          title="Representatividade dos segmentos"
-          subtitle="Distribuição quantitativa da carteira"
-      >
+    </div>
 
-        <div className="table-scroll live-table">
-
-          <table>
-
-            <thead>
-            <tr>
-              <th>Segmento comportamental</th>
-              <th>Clientes</th>
-              <th>Participação na carteira</th>
-            </tr>
-            </thead>
-
-            <tbody>
-
-            {Object.entries(data?.distribuicaoSegmentos ?? {})
-                .sort((a, b) => b[1] - a[1])
-                .map(([segment, count]) => (
-                    <tr key={segment}>
-                      <td>{segment}</td>
-                      <td>{formatCount(count)}</td>
-                      <td>{total ? percent(count / total * 100) : '—'}</td>
-                    </tr>
-                ))}
-
-            <tr>
-              <td>Sem segmentação</td>
-              <td>{formatCount(data?.clientesSemSegmentacao)}</td>
-              <td>
-                {data && total
-                    ? percent(data.clientesSemSegmentacao / total * 100)
-                    : '—'}
-              </td>
-            </tr>
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </Panel>
-
-    </DataState>
+    <h2 className="history-chart-heading">
+      Aprofundamento individual
+    </h2>
 
     <Panel
-        title="Aprofundamento individual"
-        subtitle="Consulta da classificação comportamental do cliente"
-        action={cliente &&
+        title="Classificação comportamental do cliente"
+        subtitle="Consulta individual e comparação com o segmento"
+        className="reference-panel"
+        action={cliente && (
             <button
                 className="text-button"
                 onClick={() => onClient(cliente)}
             >
-              Abrir ficha
+              Abrir ficha <Icon name="arrow" size={15} />
             </button>
-        }
+        )}
     >
 
-      <ClientPicker
-          clients={clients}
-          cliente={cliente}
-          onSelect={onSelect}
+      <DataState
+          query={clients}
+          empty="Nenhum cliente disponível."
+      >
+        <select
+            className="segmentation-client-select"
+            aria-label="Selecionar cliente por identificador"
+            value={cliente?.id ?? ''}
+            onChange={event =>
+                onSelect(
+                    clients.data?.find(
+                        item => String(item.id) === event.target.value
+                    ) ?? null
+                )
+            }
+        >
+          <option value="">
+            Selecionar cliente por identificador
+          </option>
+
+          {(clients.data ?? []).map(item => (
+              <option key={item.id} value={item.id}>
+                {clientIdentifier(item.idCliente)}
+              </option>
+          ))}
+        </select>
+      </DataState>
+
+      {cliente ? (
+          <DataState
+              query={individual}
+              empty="Nenhuma segmentação disponível para este cliente."
+          >
+            {individual.data && (
+                <div className="segment-individual-result">
+
+                  <div className="live-result-heading">
+
+                    <h3
+                        style={{
+                          color: segmentationColors[individual.data.segmento ?? ''] ?? chartColors.neutral,
+                        }}
+                    >
+                      {individual.data.status === 'PROCESSADO'
+                          ? individual.data.segmento || 'Indisponível'
+                          : 'Sem classificação comportamental'}
+                    </h3>
+
+                    <ResultStatus status={individual.data.status} />
+
+                  </div>
+
+                  <p className="live-caption">
+                    {clientIdentifier(cliente.idCliente)}
+                    {' · '}{individual.data.periodoDias} dias
+                    {' · '}{originLabel(individual.data.origemDados)}
+                    {' · '}{dateLabel(individual.data.dataReferencia)}
+                  </p>
+
+                  {individual.data.status === 'PROCESSADO' && individual.data.segmento && <>
+
+                        <p className="live-caption">
+                          O cliente pertence a um agrupamento com{` ${formatCount(selectedProfile?.clientes)} `}
+                          clientes identificados na análise da carteira.
+                        </p>
+
+                        <DataState
+                            query={observed}
+                            empty="Indicadores financeiros individuais indisponíveis."
+                        >
+                          {observed.data?.status === 'PROCESSADO' ? (
+
+                              <div className="table-scroll segment-individual-table">
+
+                                <table>
+                                  <thead>
+                                  <tr>
+                                    <th>Indicador</th>
+                                    <th>Cliente</th>
+                                    <th>Média do segmento</th>
+                                  </tr>
+                                  </thead>
+
+                                  <tbody>
+                                  <tr>
+                                    <td>Entradas</td>
+                                    <td>{money(observed.data.entradas)}</td>
+                                    <td>
+                                      {money(selectedProfile?.indicadores.entradas?.media)}
+                                    </td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>Saídas</td>
+                                    <td>{money(observed.data.saidas)}</td>
+                                    <td>
+                                      {money(selectedProfile?.indicadores.saidas?.media)}
+                                    </td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>Resultado financeiro</td>
+                                    <td>{money(observed.data.resultadoFinanceiro)}</td>
+                                    <td>
+                                      {money(selectedProfile?.indicadores.resultadoFinanceiro?.media)}
+                                    </td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>Saldo consolidado</td>
+                                    <td>{money(observed.data.saldoConsolidado)}</td>
+                                    <td>
+                                      {money(selectedProfile?.indicadores.saldo?.media)}
+                                    </td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>Comprometimento</td>
+                                    <td>{percent(observed.data.comprometimentoEntradas)}</td>
+                                    <td>
+                                      {percent(selectedProfile?.indicadores.comprometimento?.media)}
+                                    </td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>Capacidade de poupança</td>
+                                    <td>{percent(observed.data.capacidadePoupanca)}</td>
+                                    <td>
+                                      {percent(selectedProfile?.indicadores.poupanca?.media)}
+                                    </td>
+                                  </tr>
+                                  </tbody>
+                                </table>
+
+                              </div>
+
+                          ) : (
+                              <p className="live-caption">
+                                Indicadores individuais não processados.
+                              </p>
+                          )}
+                        </DataState>
+
+                        <p className="live-caption">
+                          As diferenças em relação às médias do segmento
+                          permitem contextualizar o comportamento financeiro
+                          individual, sem estabelecer uma avaliação de risco.
+                        </p>
+
+                      </>}
+
+                </div>
+            )}
+          </DataState>
+      ) : (
+          <p className="live-caption">
+            Selecione um cliente para consultar sua classificação
+            e comparar seus indicadores financeiros com os do segmento.
+          </p>
+      )}
+
+    </Panel>
+
+    <Panel
+        title="Síntese comportamental da carteira"
+        className="reference-panel"
+    >
+
+      <ReferenceMetrics
+          className="macro-metrics segmentation-metrics"
+          items={[
+            {
+              label: 'Perfil predominante',
+              value: dominant && total ? percent(dominant[1] / total * 100) : '—',
+              note: dominant?.[0] ?? 'Indisponível',
+            },
+            {
+              label: 'Clientes em segmentos deficitários',
+              value: profileTotal && resultObservations ? percent(deficitClients / profileTotal * 100) : '—',
+              note: 'Segmentos com resultado médio negativo',
+            },
+            {
+              label: 'Cobertura da segmentação',
+              value: percent(coverage),
+              note: 'Clientes classificados',
+            },
+          ]}
       />
 
-      <DataState
-          query={individual}
-          empty={cliente
-              ? 'Nenhuma segmentação disponível para este cliente.'
-              : 'Selecione um cliente para consultar sua classificação.'}
-      >
+      <div className="strategic-synthesis">
 
-        {individual.data && <>
+        <StrategicInsight
+            title="Composição e concentração comportamental"
+            paragraphs={[
+              dominant && total
+                  ? `O segmento ${dominant[0].toLocaleLowerCase('pt-BR')} reúne ${formatCount(dominant[1])} clientes, 
+                  representando ${percent(dominant[1] / total * 100)} da carteira processada.`
+                  : 'A composição comportamental está indisponível.',
 
-          <MetricCard
-              label="Segmento comportamental"
-              value={individual.data.segmento || 'Indisponível'}
-              icon="chart"
-              accent="mint"
-              footnote="Classificação produzida pelo modelo"
-          />
+              'A distribuição entre os segmentos evidencia as diferentes características de movimentação e organização ' +
+              'financeira presentes na carteira.',
+            ]}
+        />
 
-          <ResultStatus status={individual.data.status} />
+        <StrategicInsight
+            title="Equilíbrio financeiro dos agrupamentos"
+            paragraphs={[
+              profileTotal && resultObservations
+                  ? `${formatCount(deficitClients)} de ${formatCount(profileTotal)} clientes pertencem a segmentos com 
+                  resultado financeiro médio negativo, correspondendo a ${percent(deficitClients / profileTotal * 100)} 
+                  dos clientes representados nos perfis.` : 'Indicadores de resultado financeiro indisponíveis.',
 
-        </>}
+              'Esse resultado caracteriza os agrupamentos e não significa que todos os seus integrantes apresentem déficit' +
+              ' financeiro individual.',
+            ]}
+        />
 
-      </DataState>
+        <StrategicInsight
+            title="Cobertura e representatividade dos indicadores"
+            paragraphs={[
+              data
+                  ? `${formatCount(data.clientesSegmentados)} de ${formatCount(total)} clientes processados possuem 
+                  classificação comportamental.` : 'Cobertura da segmentação indisponível.',
+
+              profileTotal
+                  ? `O comprometimento das entradas possui ${formatCount(commitmentObservations)} observações disponíveis 
+                  e a capacidade de poupança possui ${formatCount(savingsObservations)}, considerando ${formatCount(profileTotal)} 
+                  clientes representados nos segmentos.` : 'Cobertura dos indicadores financeiros indisponível.',
+
+              'A cobertura da classificação não implica disponibilidade integral dos indicadores utilizados na ' +
+              'caracterização financeira.',
+            ]}
+        />
+
+      </div>
+
+      <p className="live-caption">
+        A segmentação fornece contexto para as análises financeiras, preventivas e comerciais, sem substituir as avaliações individuais.
+      </p>
 
     </Panel>
 
