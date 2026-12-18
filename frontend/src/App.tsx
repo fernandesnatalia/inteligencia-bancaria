@@ -572,7 +572,25 @@ function Workspace({access, onLogout,}: {
 
             {screen === 'admin' && access.admin && (
                 <>
-                  <ReferenceHeading icon="settings">Administração</ReferenceHeading>
+                  <div className="page-heading-row">
+                    <ReferenceHeading icon="settings">
+                      Administração
+                    </ReferenceHeading>
+
+                    <button
+                        className="assistant-access-button"
+                        onClick={() => openChat()}
+                    >
+                      <Icon name="chat" size={17} />
+                      Consultar assistente
+                    </button>
+                  </div>
+
+                  <p className="live-caption">
+                    Gerenciamento da base sintética e execução dos processos
+                    responsáveis pela atualização das informações financeiras
+                    e estratégicas da plataforma.
+                  </p>
 
                   <AdminPanel
                       period={currentFilters.period}
@@ -596,14 +614,14 @@ function Workspace({access, onLogout,}: {
                             updated[tela] = {
                               ...updated[tela],
                               date: value,
-                              ...(days ? { period: days } : {}),
+                              ...(days !== undefined ? { period: days } : {}),
                             };
                           });
 
                           updated.admin = {
                             ...updated.admin,
                             date: value,
-                            ...(days ? { period: days } : {}),
+                            ...(days !== undefined ? { period: days } : {}),
                           };
 
                           return updated;

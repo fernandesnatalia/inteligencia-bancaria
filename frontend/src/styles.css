@@ -6891,3 +6891,295 @@ elementos renderizados pelo remark-gfm.*/
         flex-wrap: wrap;
     }
 }
+
+/* Administração */
+
+.reference-shell .admin-page {
+    gap: 18px;
+}
+
+.admin-section-title {
+    margin: 10px 0 0;
+    color: var(--heading);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.admin-import-action {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.admin-date-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-date-controls .filter-control {
+    min-width: 0;
+}
+
+.admin-date-controls input {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-processing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 8px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.admin-processing-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px;
+    background: #202728;
+    border-radius: 8px;
+}
+
+.admin-processing-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--heading);
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.admin-processing-card h3 svg {
+    color: var(--lime);
+    flex-shrink: 0;
+}
+
+.admin-processing-card .live-caption {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.admin-processing-card .filter-control {
+    width: 100%;
+}
+
+.admin-processing-card select {
+    width: 100%;
+}
+
+.admin-processing-card .assistant-access-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+}
+
+.admin-strategy-items {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 12px;
+}
+
+.admin-strategy-items span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.admin-result {
+    padding: 24px;
+}
+
+.admin-result .live-result {
+    margin: 0;
+}
+
+.admin-result .live-result h3 {
+    margin: 0 0 20px;
+    color: var(--heading);
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.admin-result .live-facts-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.admin-result .live-facts dt {
+    font-size: 15px;
+}
+
+.admin-result .live-facts dd {
+    font-size: 22px;
+}
+
+@media (max-width: 900px) {
+    .admin-date-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-result .live-facts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .admin-date-controls,
+    .admin-processing-grid,
+    .admin-result .live-facts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Proteção do ambiente público */
+
+.reference-shell .admin-protection {
+    padding: 24px;
+}
+
+.admin-protection-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.admin-protection-heading > svg {
+    color: #C48416;
+    flex-shrink: 0;
+}
+
+.admin-protection-heading h3 {
+    margin: 0 0 6px;
+    color: var(--heading);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.admin-protection-heading span {
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.reference-shell .admin-protection .live-caption {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+}
+
+
+/* Campos administrativos */
+
+.reference-shell .admin-date-controls .filter-control,
+.reference-shell .admin-processing-card .filter-control {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.reference-shell .admin-date-controls input,
+.reference-shell .admin-processing-card select {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    background: #141919;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--heading);
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+
+/* Processamento da carteira */
+
+.admin-processing-card {
+    padding: 24px;
+    gap: 18px;
+}
+
+.admin-processing-card h3 {
+    font-size: 19px;
+}
+
+.reference-shell .admin-processing-card .live-caption {
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.admin-strategy-items {
+    gap: 10px;
+    padding-bottom: 8px;
+}
+
+.admin-strategy-items span {
+    font-size: 17px;
+}
+
+.reference-shell .admin-processing-card .assistant-access-button {
+    width: fit-content;
+    min-width: 220px;
+    min-height: 44px;
+    padding: 12px 24px;
+    align-self: center;
+    font-size: 16px;
+    font-weight: 600;
+    background: rgba(203, 212, 51, 0.08);
+    border: 1px solid rgba(203, 212, 51, 0.55);
+    border-radius: 6px;
+}
+
+.reference-shell .admin-processing-card .assistant-access-button:hover {
+    background: rgba(203, 212, 51, 0.08);
+}
+
+.reference-shell .admin-import-action .assistant-access-button {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 20px;
+}
+
+.admin-section-title {
+    font-size: 20px;
+}
+
+
+/* Resultado da execução */
+
+.reference-shell .admin-result .empty-state {
+    padding: 30px;
+}
+
+.reference-shell .admin-result .empty-state strong {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.reference-shell .admin-result .empty-state p {
+    font-size: 15px;
+    max-width: 800px;
+    margin-top: 30px;
+    line-height: 2;
+}
