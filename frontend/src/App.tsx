@@ -14,9 +14,9 @@ import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
-import { KpiCard } from './components/analytics/KpiCard';
 import { PercentageBars } from './StrategicPanels';
-import { chartColors, segmentationColors, priorityColors, financialColors } from './components/charts/BaseChart';
+import { chartColors, segmentationColors, financialColors } from './components/charts/BaseChart';
+import { ReferenceMetrics, StrategicInsight, CompositionBar, PriorityBars,} from './StrategicPanels';
 import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
 import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
 import { ResourceDistributionChart } from './components/charts/ResourceDistributionChart';
@@ -649,7 +649,7 @@ function Workspace({access, onLogout,}: {
                 />
             )}
 
-            {strategic && (
+            {strategic && screen !== 'riscos' && (
                 <>
                   <StrategicHeading screen={screen} />
 
@@ -659,7 +659,42 @@ function Workspace({access, onLogout,}: {
                 </>
             )}
 
-            {screen === 'riscos' && access.risk && <Risks {...selection} />}
+            {screen === 'riscos' && access.risk && (
+                <div className="reference-page">
+
+                  <div className="page-heading-row">
+                    <ReferenceHeading icon="shield">
+                      Riscos e fraudes
+                    </ReferenceHeading>
+
+                    <button
+                        className="assistant-access-button"
+                        onClick={() => openChat()}
+                    >
+                      <Icon name="chat" size={17} />
+                      Consultar assistente
+                    </button>
+                  </div>
+
+                  <p className="live-caption">
+                    Análise das condições financeiras da carteira, fundamentação das prioridades de acompanhamento
+                    e monitoramento de transações potencialmente suspeitas.
+                  </p>
+
+                  <div className="risk-date">
+                    <ReferenceDate
+                        date={date}
+                        setDate={filters.setDate}
+                    />
+                  </div>
+
+                  <Risks
+                      {...selection}
+                      canViewPortfolio={access.dashboard}
+                  />
+
+                </div>
+            )}
 
             {screen === 'segmentacao' && access.business && <Segmentation {...selection} />}
 
@@ -790,56 +825,6 @@ function Filters({
   );
 }
 
-type ReferenceMetric = {
-  label: string;
-  value: string;
-  note?: string;
-  accent?: 'lime' | 'danger' | 'gradient';
-  onClick?: () => void;
-};
-
-function ReferenceMetrics({items, className,}: {
-  items: ReferenceMetric[];
-  className: string;
-}) {
-  return (
-      <div className={'analytics-kpi-grid ' + className}>
-        {items.map((item) => {
-          const accent =
-              item.accent === 'danger'
-                  ? 'danger'
-                  : item.accent === 'lime'
-                      ? 'lime'
-                      : item.accent === 'gradient'
-                          ? 'mint'
-                          : 'neutral';
-
-          const card = (
-              <KpiCard
-                  label={item.label}
-                  value={item.value}
-                  description={item.note}
-                  accent={accent}
-              />
-          );
-
-          return item.onClick ? (
-              <button
-                  key={item.label}
-                  type="button"
-                  className="analytics-kpi-button"
-                  onClick={item.onClick}
-              >
-                {card}
-              </button>
-          ) : (
-              <div key={item.label}>{card}</div>
-          );
-        })}
-      </div>
-  );
-}
-
 const institutions: Record<string, string> = {
   PAGBANK: 'PagBank',
   BANCO2: 'Banco 2',
@@ -893,83 +878,6 @@ function FinancialMovementBars({entradas, saidas,}: {
               </div>
             </div>
         ))}
-      </div>
-  );
-}
-
-function StrategicInsight({title, paragraphs,}: {
-  title: string;
-  paragraphs: string[];
-}) {
-  return (
-      <div className="strategic-insight">
-        <h3>
-          <Icon name="lightbulb" size={20} />
-          {title}
-        </h3>
-
-        {paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-        ))}
-      </div>
-  );
-}
-
-function CompositionBar({items,}: {
-  items: {
-    label: string;
-    value: number;
-    color: string;
-  }[];
-}) {
-  const total = items.reduce(
-      (sum, item) => sum + item.value, 0
-  );
-
-  if (!total) {
-    return (
-        <p className="breakdown-empty">
-          Sem distribuição disponível.
-        </p>
-    );
-  }
-
-  return (
-      <div className="composition-bar">
-        <div className="composition-bar-track">
-          {items.map(item => (
-              <div
-                  key={item.label}
-                  style={{
-                    width: `${item.value / total * 100}%`,
-                    backgroundColor: item.color,
-                  }}
-                  title={`${item.label}: ${formatCount(item.value)}`}
-              />
-          ))}
-        </div>
-
-        <div className="distribution-legend">
-          {items.map(item => (
-              <div
-                  className="distribution-legend-row"
-                  key={item.label}
-              >
-                <span
-                    className="distribution-legend-marker"
-                    style={{ backgroundColor: item.color }}
-                />
-
-                <span>{item.label}</span>
-
-                <strong>{formatCount(item.value)}</strong>
-
-                <span className="distribution-legend-percent">
-                  {percent(item.value / total * 100)}
-                </span>
-              </div>
-          ))}
-        </div>
       </div>
   );
 }
@@ -1730,50 +1638,6 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: {
           </p>
         </Panel>
 
-      </div>
-  );
-}
-
-function PriorityBars({values,}: {
-  values?: Record<string, number> | null;
-}) {
-  const levels = ['Alta', 'Média', 'Baixa', 'Indeterminada'];
-
-  const total = levels.reduce(
-      (sum, level) => sum + (values?.[level] ?? 0),
-      0
-  );
-
-  if (!values || !total) {
-    return <p className="live-caption">
-      Sem prioridades disponíveis.
-    </p>;
-  }
-
-  return (
-      <div className="priority-bars">
-        {levels.map(level => {
-          const count = values[level] ?? 0;
-          const percentage = count / total * 100;
-
-          return (
-              <div key={level}>
-                <div className="priority-bar-label">
-                  <span>{level}</span>
-                  <span>{formatCount(count)} · {percent(percentage)}</span>
-                </div>
-
-                <div className="priority-bar-track">
-                  <div
-                      style={{
-                        width: `${percentage}%`,
-                        backgroundColor: priorityColors[level],
-                      }}
-                  />
-                </div>
-              </div>
-          );
-        })}
       </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type OrigemDados } from '../../api';
 import { ApiError } from '../../http';
 import { money, Icon } from '../../ui';
-import { BaseChart, chartColors, financialColors, linePresentation, chartSizes, chartTypography } from './BaseChart';
+import { BaseChart, chartColors, financialColors, chartSizes, chartTypography } from './BaseChart';
 
 type FinancialHistoryChartProps = {
     date: string;

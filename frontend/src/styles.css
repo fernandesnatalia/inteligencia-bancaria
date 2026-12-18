@@ -7183,3 +7183,631 @@ elementos renderizados pelo remark-gfm.*/
     margin-top: 30px;
     line-height: 2;
 }
+
+/* Riscos e fraudes */
+
+.risk-date {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.reference-shell .analytics-kpi-grid.risk-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.reference-shell .risk-metrics > div {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.reference-shell .risk-metrics .analytics-kpi {
+    background: transparent;
+    padding: 0;
+    border: none;
+    height: auto;
+    min-height: 0;
+}
+
+.kpi-progress {
+    margin-top: 16px;
+}
+
+.reference-shell .risk-grid {
+    align-items: stretch;
+    margin: 0;
+}
+
+.reference-shell .risk-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 20px;
+}
+
+.reference-shell .risk-panel > .panel-heading {
+    margin-bottom: 0;
+}
+
+.reference-shell .risk-panel .strategic-insight {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    background: transparent;
+}
+
+@media (max-width: 1100px) {
+    .reference-shell .analytics-kpi-grid.risk-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .reference-shell .analytics-kpi-grid.risk-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Exposição financeira */
+
+.reference-shell .risk-exposure-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.risk-exposure-grid .priority-bars {
+    margin-block: auto;
+}
+
+/* Fatores de risco */
+
+.risk-factor-list {
+    margin-top: 20px;
+}
+
+.risk-factor-row {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.risk-factor-row .priority-bar-label {
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.risk-factor-row .composition-bar-track {
+    height: 12px;
+    margin: 12px 0;
+    border-radius: 6px;
+}
+
+.risk-factor-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.risk-factor-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.risk-factor-legend i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+/* Consulta e acompanhamento */
+
+.reference-shell .risk-page .clients-panel .list-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.priority-filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
+.priority-filter-buttons .assistant-access-button {
+    font-size: 15px;
+    padding: 9px 14px;
+    color: var(--muted);
+}
+
+.priority-filter-buttons
+.assistant-access-button[aria-pressed="true"] {
+    color: var(--lime);
+    border-color: var(--lime);
+    background: rgba(203, 212, 51, 0.08);
+}
+
+@media (max-width: 1100px) {
+    .reference-shell .risk-exposure-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Tabela de priorização */
+
+.priority-table table {
+    width: 100%;
+    table-layout: fixed;
+    min-width: 650px;
+}
+
+.priority-table th:nth-child(1) {
+    width: 20%;
+}
+
+.priority-table th:nth-child(2) {
+    width: 15%;
+}
+
+.priority-table th:nth-child(3) {
+    width: 65%;
+}
+
+.reference-shell .priority-table th {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.reference-shell .priority-table td {
+    font-size: 17px;
+    vertical-align: top;
+    padding-block: 18px;
+}
+
+.reference-shell .priority-table .client-identifier {
+    font-size: 16px;
+}
+
+.priority-table .live-details {
+    width: 100%;
+    min-width: 0;
+}
+
+.priority-table .live-details summary {
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.priority-table .live-evidence {
+    font-size: 15px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+    margin-top: 16px;
+    padding-left: 20px;
+}
+
+/* Ordenação */
+
+.table-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.table-sort span {
+    font-size: 17px;
+    color: var(--muted);
+}
+
+.table-sort:hover {
+    color: var(--lime);
+}
+
+/* Paginação */
+
+.priority-pagination {
+    font-size: 15px;
+    padding-top: 20px;
+}
+
+.priority-pagination .pagination-controls button {
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+    padding: 0;
+}
+
+.priority-filter-buttons button {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Riscos e fraudes — organização dos painéis */
+
+.risk-page {
+    container-type: inline-size;
+    min-width: 0;
+}
+
+.reference-shell .risk-page .risk-panel {
+    min-width: 0;
+    gap: 16px;
+}
+
+.reference-shell .risk-page .risk-panel .analytics-kpi-grid {
+    margin: 0;
+    gap: 18px;
+}
+
+.reference-shell .risk-page .risk-panel .analytics-kpi {
+    min-height: 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+
+.reference-shell .risk-page .risk-panel .analytics-kpi-value strong {
+    font-size: 25px;
+    font-weight: 600;
+}
+
+.reference-shell .risk-page .risk-panel .priority-bars {
+    padding: 8px 0;
+    margin: 0;
+    gap: 16px;
+}
+
+.reference-shell .risk-page .risk-panel .strategic-insight {
+    margin: 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--border);
+    background: transparent;
+    box-shadow: none;
+}
+
+.reference-shell .risk-page .risk-panel > .live-caption:last-child {
+    margin: 0;
+    padding-top: 16px;
+}
+
+/* Inteligência preventiva */
+
+.reference-shell .risk-preventive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+}
+
+.reference-shell .risk-preventive-grid > .risk-panel {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    gap: 16px;
+}
+
+.reference-shell .risk-page .risk-exposure-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 20px;
+}
+
+/* Comprometimento e exposição */
+
+.reference-shell .risk-exposure-grid {
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+}
+
+.risk-exposure-grid .priority-bar-label {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.risk-exposure-grid .priority-bar-label strong {
+    white-space: nowrap;
+}
+
+.risk-exposure-grid .panel-heading h2 {
+    overflow-wrap: break-word;
+}
+
+/* Fatores de risco */
+
+.reference-shell .risk-factor-row {
+    display: grid;
+    grid-template-columns:
+        minmax(160px, 1fr)
+        minmax(150px, 1.25fr)
+        minmax(300px, 1.5fr);
+
+    align-items: center;
+    gap: 24px;
+    padding: 18px 0;
+}
+
+.risk-factor-name {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.risk-factor-name strong {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--heading);
+}
+
+.risk-factor-name span {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.risk-factor-row .composition-bar-track {
+    height: 9px;
+    margin: 0;
+    opacity: 0.85;
+}
+
+.risk-factor-counts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.risk-factor-counts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.risk-factor-counts strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--value);
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.risk-factor-counts span {
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: break-word;
+}
+
+.risk-factor-counts i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* Indicadores complementares compactos */
+
+.reference-shell .risk-page .risk-compact-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding: 18px 0;
+    margin: 18px 0;
+    border-top: 1px solid var(--border);
+}
+
+.reference-shell .risk-page .risk-compact-summary > div {
+    padding: 0;
+    gap: 8px;
+    border: none;
+    background: transparent;
+}
+
+.reference-shell .risk-page .risk-compact-summary span {
+    min-height: 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.reference-shell .risk-page .risk-compact-summary strong {
+    font-size: 22px;
+    margin: 0;
+    font-weight: 500;
+    text-transform: none;
+}
+
+/* Monitoramento transacional */
+
+.reference-shell .risk-monitoring-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.reference-shell .risk-page .risk-alert-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 16px;
+}
+
+.reference-shell .risk-monitoring-grid .composition-bar {
+    margin-top: 8px;
+}
+
+.reference-shell .risk-monitoring-grid
+.risk-panel > .strategic-insight {
+    padding-top: 0;
+    border-top: none;
+}
+
+.reference-shell .risk-chart-grid .risk-panel {
+    justify-content: flex-start;
+}
+
+/* Concentração temporal */
+
+.fraud-heatmap-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.fraud-heatmap-chart {
+    max-width: 1050px;
+    margin-inline: auto;
+}
+
+.reference-shell .risk-page .heatmap-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Consulta transacional */
+
+.risk-transaction-selection {
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.risk-transaction-selection label {
+    display: block;
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.risk-transaction-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.risk-transaction-controls select {
+    width: 100%;
+    max-width: 600px;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+}
+
+/* Priorização — estabilidade das colunas */
+
+.reference-shell .priority-table {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.reference-shell .priority-fixed-table {
+    table-layout: fixed !important;
+    width: 100%;
+    min-width: 540px;
+}
+
+.priority-column-client {
+    width: 180px;
+}
+
+.priority-column-level {
+    width: 140px;
+}
+
+.priority-column-evidence {
+    width: auto;
+}
+
+.reference-shell .priority-fixed-table td,
+.reference-shell .priority-fixed-table th {
+    width: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top !important;
+    padding: 16px 12px;
+}
+
+.reference-shell .priority-fixed-table .live-details,
+.reference-shell .priority-fixed-table .live-evidence,
+.reference-shell .priority-fixed-table .live-evidence li {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+.reference-shell .priority-fixed-table .live-evidence {
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.reference-shell .priority-fixed-table .client-identifier {
+    color: var(--heading);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.reference-shell .priority-fixed-table .client-identifier:hover {
+    text-decoration: underline;
+}
+
+.reference-shell .priority-fixed-table .live-details summary {
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.reference-shell .priority-fixed-table .live-evidence,
+.reference-shell .priority-fixed-table .live-evidence li {
+    font-size: 20px;
+    line-height: 1.8;
+}
+
+.reference-shell .priority-fixed-table th {
+    font-size: 16px;
+}
+
+.reference-shell .priority-fixed-table td {
+    font-size: 18px;
+}
+
+/* Responsividade pela largura útil do conteúdo */
+
+@container (max-width: 1000px) {
+    .reference-shell .risk-factor-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
+@container (max-width: 740px) {
+    .reference-shell .risk-preventive-grid,
+    .reference-shell .risk-exposure-grid,
+    .reference-shell .risk-monitoring-grid,
+    .reference-shell .risk-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        gap: 16px;
+    }
+
+    .reference-shell .risk-preventive-grid > .risk-panel {
+        display: flex;
+        grid-row: auto;
+    }
+
+    .reference-shell .risk-page .risk-compact-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
+@container (max-width: 460px) {
+    .risk-factor-counts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .reference-shell .risk-page .risk-compact-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

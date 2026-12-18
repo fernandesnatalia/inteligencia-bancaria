@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, chartTypography } from './BaseChart';
 
 type FraudAlert = {
     score: number | null;
@@ -59,7 +59,7 @@ export function FraudScoreChart({
     }
 
     return <BaseChart
-        height={220}
+        height={280}
         option={{
             aria: {
                 enabled: true,
@@ -89,7 +89,7 @@ export function FraudScoreChart({
                 data: labels,
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 10,
+                    fontSize: chartTypography.axis,
                 },
             },
 
@@ -126,7 +126,7 @@ export function FraudScoreChart({
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: 11,
+                        fontSize: chartTypography.axis,
                     },
                 },
             ],

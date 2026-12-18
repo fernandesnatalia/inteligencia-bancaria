@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, chartTypography } from './BaseChart';
 
 type FraudAlert = {
     dataHoraTransacao: string;
@@ -28,7 +28,7 @@ export function FraudTimelineChart({
     }
 
     return <BaseChart
-        height={220}
+        height={280}
         option={{
             aria: {
                 enabled: true,
@@ -45,7 +45,7 @@ export function FraudTimelineChart({
 
             grid: {
                 top: 30,
-                bottom: 45,
+                bottom: 25,
                 left: 10,
                 right: 15,
                 containLabel: true,
@@ -58,7 +58,7 @@ export function FraudTimelineChart({
                 ),
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 10,
+                    fontSize: chartTypography.axis,
                 },
             },
 
@@ -112,7 +112,7 @@ export function FraudTimelineChart({
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: 10,
+                        fontSize: chartTypography.axis,
                     },
                 },
             ],

@@ -1,13 +1,11 @@
-import { BaseChart, chartColors, evidenceColors } from './BaseChart';
+import { evidenceColors } from './BaseChart';
 import type { Priorizacao } from '../../strategicApi';
 
 type RiskFactorsChartProps = {
     data: Priorizacao;
 };
 
-export function RiskFactorsChart({
-                                     data,
-                                 }: RiskFactorsChartProps) {
+export function RiskFactorsChart({data,}: RiskFactorsChartProps) {
     const clients = new Set([
         ...data.determinados.map(item => item.clienteId),
         ...data.indeterminados.map(item => item.clienteId),
@@ -57,9 +55,7 @@ export function RiskFactorsChart({
         .sort((a, b) => b[1].confirmed - a[1].confirmed);
 
     if (!clients.size || !entries.length) {
-        return <p className="breakdown-empty">
-            Evidências preventivas indisponíveis para análise.
-        </p>;
+        return <p className="breakdown-empty">Evidências preventivas indisponíveis para análise.</p>;
     }
 
     const [mainFactor, mainValues] = entries[0];
@@ -73,152 +69,101 @@ export function RiskFactorsChart({
 
     return <>
 
-        <BaseChart
-            height={Math.max(300, entries.length * 36 + 100)}
-            option={{
-                aria: {
-                    enabled: true,
-                },
+        <div className="risk-factor-list">
 
-                tooltip: {
-                    trigger: 'axis',
+            <div className="risk-factor-legend">
+                {[
+                    ['Confirmado', evidenceColors.confirmed],
+                    ['Não confirmado', evidenceColors.notConfirmed],
+                    ['Indeterminado', evidenceColors.undetermined],
+                    ['Sem evidência recuperada', evidenceColors.missing],
+                ].map(([label, color]) => (
+                    <span key={label}>
+                <i style={{ backgroundColor: color }} />
+                        {label}
+            </span>
+                ))}
+            </div>
 
-                    axisPointer: {
-                        type: 'shadow',
-                    },
-
-                    formatter: params => {
-                        const items = Array.isArray(params)
-                            ? params
-                            : [params];
-
-                        return [
-                            items[0]?.name ?? '',
-                            ...items.map(item =>
-                                item.seriesName + ': ' +
-                                item.value + ' clientes (' +
-                                formatPercentage(Number(item.value)) +
-                                ')'
-                            ),
-                        ].join('<br/>');
-                    },
-                },
-
-                legend: {
-                    top: 0,
-
-                    textStyle: {
-                        color: chartColors.text,
-                        fontSize: 13,
-                    },
-                },
-
-                grid: {
-                    top: 75,
-                    bottom: 35,
-                    left: 20,
-                    right: 35,
-                    containLabel: true,
-                },
-
-                xAxis: {
-                    type: 'value',
-                    max: total,
-                    minInterval: 1,
-
-                    axisLabel: {
-                        color: chartColors.muted,
-                        fontSize: 13,
-                    },
-
-                    splitLine: {
-                        lineStyle: {
-                            color: chartColors.grid,
-                            type: 'dashed',
-                        },
-                    },
-                },
-
-                yAxis: {
-                    type: 'category',
-                    inverse: true,
-                    data: entries.map(([name]) => name),
-
-                    axisLabel: {
-                        color: chartColors.text,
-                        fontSize: 13,
-                        width: 170,
-                        overflow: 'break',
-                    },
-                },
-
-                series: [
+            {entries.map(([name, factor]) => {
+                const items = [
                     {
-                        name: 'Confirmado',
-                        type: 'bar',
-                        stack: 'evidences',
-                        barMaxWidth: 12,
-
-                        data: entries.map(
-                            ([, factor]) => factor.confirmed
-                        ),
-
-                        itemStyle: {
-                            color: evidenceColors.confirmed,
-                        },
+                        label: 'Confirmados',
+                        value: factor.confirmed,
+                        color: evidenceColors.confirmed,
                     },
                     {
-                        name: 'Não confirmado',
-                        type: 'bar',
-                        stack: 'evidences',
-
-                        data: entries.map(
-                            ([, factor]) => factor.notConfirmed
-                        ),
-
-                        itemStyle: {
-                            color: evidenceColors.notConfirmed,
-                        },
+                        label: 'Não confirmados',
+                        value: factor.notConfirmed,
+                        color: evidenceColors.notConfirmed,
                     },
                     {
-                        name: 'Indeterminado',
-                        type: 'bar',
-                        stack: 'evidences',
-
-                        data: entries.map(
-                            ([, factor]) => factor.undetermined
-                        ),
-
-                        itemStyle: {
-                            color: evidenceColors.undetermined,
-                        },
+                        label: 'Indeterminados',
+                        value: factor.undetermined,
+                        color: evidenceColors.undetermined,
                     },
                     {
-                        name: 'Sem evidência recuperada',
-                        type: 'bar',
-                        stack: 'evidences',
-
-                        data: entries.map(([, factor]) =>
-                            total -
+                        label: 'Sem evidência',
+                        value: total -
                             factor.confirmed -
                             factor.notConfirmed -
-                            factor.undetermined
-                        ),
-
-                        itemStyle: {
-                            color: evidenceColors.missing,
-                        },
+                            factor.undetermined,
+                        color: evidenceColors.missing,
                     },
-                ],
-            }}
-        />
+                ];
 
-        <div className="financial-analysis-summary">
+                return (
+                    <div key={name} className="risk-factor-row">
+
+                        <div className="risk-factor-name">
+                            <strong>{name}</strong>
+
+                            <span>
+                        {formatPercentage(factor.confirmed)}
+                                {' '}de confirmação
+                    </span>
+                        </div>
+
+                        <div className="composition-bar-track">
+                            {items.map(item => (
+                                <div
+                                    key={item.label}
+                                    title={`${item.label}: ${item.value}`}
+                                    style={{
+                                        width: `${item.value / total * 100}%`,
+                                        backgroundColor: item.color,
+                                    }}
+                                />
+                            ))}
+                        </div>
+
+                        <div className="risk-factor-counts">
+                            {items.map(item => (
+                                <div key={item.label}>
+                                    <strong>
+                                        <i style={{
+                                            backgroundColor: item.color,
+                                        }} />
+                                        {item.value}
+                                    </strong>
+
+                                    <span>{item.label}</span>
+                                </div>
+                            ))}
+                        </div>
+
+                    </div>
+                );
+            })}
+
+        </div>
+
+        <div className="financial-analysis-summary financial-summary-plain risk-compact-summary">
 
             <div>
                 <span>Fator confirmado mais incidente</span>
 
-                <strong className="analysis-category">
+                <strong>
                     {mainValues.confirmed > 0
                         ? mainFactor
                         : 'Nenhum confirmado'}
@@ -226,17 +171,11 @@ export function RiskFactorsChart({
             </div>
 
             <div>
-                <span>Clientes com o fator mais incidente</span>
-
-                <strong className="financial-negative">
-                    {mainValues.confirmed}
-                </strong>
-            </div>
-
-            <div>
-                <span>Incidência sobre os clientes avaliados</span>
+                <span>Clientes com o fator confirmado</span>
 
                 <strong>
+                    {mainValues.confirmed}
+                    {' · '}
                     {formatPercentage(mainValues.confirmed)}
                 </strong>
             </div>
@@ -244,18 +183,36 @@ export function RiskFactorsChart({
             <div>
                 <span>Critérios identificados nas evidências</span>
 
-                <strong>
-                    {entries.length}
-                </strong>
+                <strong>{entries.length}</strong>
             </div>
 
         </div>
 
-        <p className="live-caption">
-            Um cliente pode apresentar múltiplos fatores confirmados.
-            A ausência de evidência recuperada não equivale a um
-            critério não confirmado.
-        </p>
+        <div className="strategic-insight">
+
+            <h3>Interpretação das evidências</h3>
+
+            <p>
+                {mainValues.confirmed > 0
+                    ? `${mainFactor} ${
+                        entries.filter(([, factor]) =>
+                            factor.confirmed === mainValues.confirmed
+                        ).length > 1
+                            ? 'está entre os fatores confirmados de maior incidência'
+                            : 'é o fator confirmado de maior incidência'
+                    }, abrangendo ${formatPercentage(mainValues.confirmed)} dos clientes avaliados.`
+                    : 'Nenhum fator confirmado foi recuperado.'}
+
+                {' '}A análise conjunta dos critérios permite identificar diferentes condições de vulnerabilidade
+                financeira, considerando tanto o comportamento observado quanto as perspectivas futuras.
+            </p>
+
+            <p>
+                Um cliente pode apresentar múltiplos fatores confirmados. A ausência de evidência recuperada não equivale
+                a um critério não confirmado. A incidência isolada de um fator não determina a classificação final de risco.
+            </p>
+
+        </div>
 
     </>;
 }

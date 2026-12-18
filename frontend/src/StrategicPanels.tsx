@@ -3,16 +3,16 @@ import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
 import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,} from './strategicApi';
 import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
-import { BaseChart, categoryColor, chartColors, priorityColors, financialColors } from './components/charts/BaseChart';
+import { BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors,} from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
-import { DistributionChart } from './components/charts/DistributionChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
 import { FraudScoreChart } from './components/charts/FraudScoreChart';
 import { FraudHeatmapChart } from './components/charts/FraudHeatmapChart';
 import { RiskFactorsChart } from './components/charts/RiskFactorsChart';
-import { ChartPanel } from './components/analytics/ChartPanel';
 import { clientIdentifier } from './clientIdentifier';
+import { KpiCard } from './components/analytics/KpiCard';
 import { SegmentProfileChart } from './components/charts/SegmentProfileChart';
+import { FinancialExposureChart } from './components/charts/FinancialExposureChart';
 import { OpportunityMatrixChart } from './components/charts/OpportunityMatrixChart';
 import { ForecastComparisonChart } from './components/charts/ForecastComparisonChart';
 
@@ -333,43 +333,545 @@ type ClientSelection = {
 };
 
 function Evidence({ items }: { items: string[] }) {
-  return items.length > 0 && <ul className="live-evidence">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
+  const labels: Record<string, string> = {
+    ALTO: 'Alto',
+    MODERADO: 'Moderado',
+    BAIXO: 'Baixo',
+    CONFIRMADO: 'Confirmado',
+    NAO_CONFIRMADO: 'Não confirmado',
+    INDETERMINADO: 'Indeterminado',
+  };
+
+  const monetaryFields = [
+    'Resultado atual',
+    'Resultado anterior',
+    'Resultado previsto',
+    'Saldo atual',
+    'Saldo anterior',
+    'Entradas',
+    'Parcelas',
+  ];
+
+  const formatEvidence = (evidence: string) =>
+      evidence.split('|').map(part => {
+        const match = /^([^:]+):\s*(.+)$/.exec(part.trim());
+
+        if (!match) return part.trim();
+
+        const label = match[1].trim();
+        const value = match[2].trim();
+
+        if (!value || /^(null|undefined|nan|[+-]?infinity|n\/a)$/i.test(value)
+        ) {
+          return `${label}: Indisponível`;
+        }
+
+        if (labels[value]) {
+          return `${label}: ${labels[value]}`;
+        }
+
+        const numericValue = Number(value);
+
+        if (Number.isFinite(numericValue)) {
+          const formatted = monetaryFields.includes(label)
+              ? money(numericValue)
+              : numericValue.toLocaleString('pt-BR', {
+                maximumFractionDigits: 2,
+              });
+
+          return `${label}: ${formatted}`;
+        }
+
+        return `${label}: ${value}`;
+      }).join(' | ');
+
+  return items.length > 0 && (
+      <ul className="live-evidence">
+        {items.map((item, index) => (
+            <li key={index}>
+              {formatEvidence(item)}
+            </li>
+        ))}
+      </ul>
+  );
 }
 
-function PriorityTable({ data, clients, onSelect }: {
+type ReferenceMetric = {
+  label: string;
+  value: string;
+  note?: string;
+  accent?: 'lime' | 'danger' | 'gradient';
+  onClick?: () => void;
+  progress?: number;
+};
+
+export function ReferenceMetrics({items, className,}: {
+  items: ReferenceMetric[];
+  className: string;
+}) {
+  return (
+      <div className={'analytics-kpi-grid ' + className}>
+        {items.map(item => {
+          const accent =
+              item.accent === 'danger'
+                  ? 'danger'
+                  : item.accent === 'lime'
+                      ? 'lime'
+                      : item.accent === 'gradient'
+                          ? 'mint'
+                          : 'neutral';
+
+          const card = (
+              <KpiCard
+                  label={item.label}
+                  value={item.value}
+                  description={item.note}
+                  accent={accent}
+              />
+          );
+
+          return item.onClick ? (
+              <button
+                  key={item.label}
+                  type="button"
+                  className="analytics-kpi-button"
+                  onClick={item.onClick}
+              >
+                {card}
+              </button>
+          ) : (
+              <div key={item.label}>
+                {card}
+
+                {item.progress != null && (
+                    <div className="priority-bar-track kpi-progress">
+                      <div
+                          style={{
+                            width: `${item.progress}%`,
+                            backgroundColor: chartColors.mint,
+                          }}
+                      />
+                    </div>
+                )}
+              </div>
+          );
+        })}
+      </div>
+  );
+}
+
+export function StrategicInsight({title, paragraphs,}: {
+  title: string;
+  paragraphs: string[];
+}) {
+  return (
+      <div className="strategic-insight">
+        <h3>
+          <Icon name="lightbulb" size={20} />
+          {title}
+        </h3>
+
+        {paragraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+        ))}
+      </div>
+  );
+}
+
+export function CompositionBar({items,}: {
+  items: {
+    label: string;
+    value: number;
+    color: string;
+  }[];
+}) {
+  const total = items.reduce(
+      (sum, item) => sum + item.value, 0,
+  );
+
+  if (!total) {
+    return (
+        <p className="breakdown-empty">
+          Sem distribuição disponível.
+        </p>
+    );
+  }
+
+  return (
+      <div className="composition-bar">
+
+        <div className="composition-bar-track">
+          {items.map(item => (
+              <div
+                  key={item.label}
+                  style={{
+                    width: `${item.value / total * 100}%`,
+                    backgroundColor: item.color,
+                  }}
+                  title={`${item.label}: ${formatCount(item.value)}`}
+              />
+          ))}
+        </div>
+
+        <div className="distribution-legend">
+          {items.map(item => (
+              <div
+                  className="distribution-legend-row"
+                  key={item.label}
+              >
+                <span
+                    className="distribution-legend-marker"
+                    style={{ backgroundColor: item.color }}
+                />
+
+                <span>{item.label}</span>
+
+                <strong>{formatCount(item.value)}</strong>
+
+                <span className="distribution-legend-percent">
+                  {percent(item.value / total * 100)}
+                </span>
+              </div>
+          ))}
+        </div>
+
+      </div>
+  );
+}
+
+export function PriorityBars({values,}: {
+  values?: Record<string, number> | null;
+}) {
+  const levels = ['Alta', 'Média', 'Baixa', 'Indeterminada'];
+
+  const total = levels.reduce(
+      (sum, level) => sum + (values?.[level] ?? 0),
+      0,
+  );
+
+  if (!values || !total) {
+    return (
+        <p className="live-caption">
+          Sem prioridades disponíveis.
+        </p>
+    );
+  }
+
+  return (
+      <div className="priority-bars">
+        {levels.map(level => {
+          const count = values[level] ?? 0;
+          const percentage = count / total * 100;
+
+          return (
+              <div key={level}>
+                <div className="priority-bar-label">
+                  <span>{level}</span>
+
+                  <span>
+                    {formatCount(count)} · {percent(percentage)}
+                  </span>
+                </div>
+
+                <div className="priority-bar-track">
+                  <div
+                      style={{
+                        width: `${percentage}%`,
+                        backgroundColor: priorityColors[level],
+                      }}
+                  />
+                </div>
+              </div>
+          );
+        })}
+      </div>
+  );
+}
+
+function PriorityTable({data, clients, onSelect,}: {
   data: Priorizacao;
   clients: Map<number, Cliente>;
   onSelect: (cliente: Cliente) => void;
 }) {
-  const items = [...data.determinados, ...data.indeterminados];
-  const labels = { ALTA: 'Alta', MEDIA: 'Média', BAIXA: 'Baixa', INDETERMINADA: 'Indeterminada' };
+  const [search, setSearch] = useState('');
+  const [priority, setPriority] = useState('TODOS');
+  const [page, setPage] = useState(1);
 
-  if (items.length === 0) return <div className="breakdown-empty">Nenhum cliente retornado para esta prioridade.</div>;
-  return <div className="table-scroll live-table">
-    <table>
-      <thead><tr><th>Ordem</th><th>Cliente</th><th>Prioridade</th><th>Evidências</th></tr></thead>
-      <tbody>{items.map((item, index) => {
-        const cliente = clients.get(item.clienteId);
-        const evidencias = data.justificativas[item.clienteId] ?? [];
-        return <tr key={item.clienteId}>
-          <td>{index < data.determinados.length ? index + 1 : '—'}</td>
-          <td>{cliente ? <button className="text-button client-identifier" onClick={() => onSelect(cliente)} >
-                {clientIdentifier(cliente.idCliente)}</button> : 'Identificador indisponível'}</td>
-          <td><StatusPill tone={item.prioridade === 'ALTA' ? 'warning' : 'neutral'}>{labels[item.prioridade]}</StatusPill></td>
-          <td>{evidencias.length > 0
-            ? <details className="live-details"><summary>{formatCount(item.evidenciasConfirmadas)} confirmadas · Ver evidências</summary><Evidence items={evidencias} /></details>
-            : formatCount(item.evidenciasConfirmadas)}</td>
-        </tr>;
-      })}</tbody>
-    </table>
-  </div>;
+  const [sort, setSort] = useState<{
+    field: 'client' | 'priority';
+    direction: 'asc' | 'desc';
+  } | null>(null);
+
+  const changeSort = (field: 'client' | 'priority') => {
+    setSort(current => ({
+      field,
+      direction:
+          current?.field === field && current.direction === 'asc'
+              ? 'desc'
+              : 'asc',
+    }));
+
+    setPage(1);
+  };
+
+  const priorityOrder = {
+    BAIXA: 1,
+    MEDIA: 2,
+    ALTA: 3,
+    INDETERMINADA: 4,
+  };
+
+  const items = [
+    ...data.determinados,
+    ...data.indeterminados,
+  ];
+
+  const labels = {
+    ALTA: 'Alta',
+    MEDIA: 'Média',
+    BAIXA: 'Baixa',
+    INDETERMINADA: 'Indeterminada',
+  };
+
+  const filtered = items.filter(item => {
+    const client = clients.get(item.clienteId);
+
+    return (
+        (priority === 'TODOS' || item.prioridade === priority) &&
+        (!search.trim() || (
+            client &&
+            clientIdentifier(client.idCliente)
+                .toUpperCase()
+                .includes(search.trim().toUpperCase())
+        ))
+    );
+  });
+
+  if (sort) {
+    filtered.sort((a, b) => {
+      const direction = sort.direction === 'asc' ? 1 : -1;
+
+      if (sort.field === 'client') {
+        const clientA = clients.get(a.clienteId);
+        const clientB = clients.get(b.clienteId);
+
+        if (!clientA || !clientB) {
+          return clientA ? -1 : clientB ? 1 : 0;
+        }
+
+        return (clientA.idCliente - clientB.idCliente) * direction;
+      }
+
+      if (a.prioridade === 'INDETERMINADA') {
+        return b.prioridade === 'INDETERMINADA' ? 0 : 1;
+      }
+
+      if (b.prioridade === 'INDETERMINADA') {
+        return -1;
+      }
+
+      return (
+          priorityOrder[a.prioridade] -
+          priorityOrder[b.prioridade]
+      ) * direction;
+    });
+  }
+
+  const pages = Math.max(1, Math.ceil(filtered.length / 10));
+  const currentPage = Math.min(page, pages);
+  const visible = filtered.slice((currentPage - 1) * 10, currentPage * 10,);
+
+  return <>
+
+    <div className="list-toolbar">
+      <label className="search-box">
+        <Icon name="search" size={17} />
+
+        <input
+            aria-label="Buscar por identificador do cliente"
+            placeholder="Buscar por identificador do cliente"
+            value={search}
+            onChange={event => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+        />
+      </label>
+    </div>
+
+    <div className="priority-filter-buttons">
+      {[
+        ['TODOS', 'Todos'],
+        ...Object.entries(labels),
+      ].map(([key, label]) => (
+          <button
+              key={key}
+              className="assistant-access-button"
+              aria-pressed={priority === key}
+              onClick={() => {
+                setPriority(key);
+                setPage(1);
+              }}
+          >
+            {label} ({
+            key === 'TODOS' ? items.length : items.filter(item => item.prioridade === key).length
+          })
+          </button>
+      ))}
+    </div>
+
+    {visible.length > 0 ? (
+        <div className="table-scroll live-table priority-table">
+          <table className="priority-fixed-table">
+
+            <colgroup>
+              <col className="priority-column-client" />
+              <col className="priority-column-level" />
+              <col className="priority-column-evidence" />
+            </colgroup>
+
+            <thead>
+            <tr>
+              <th>
+                <button
+                    className="table-sort"
+                    onClick={() => changeSort('client')}
+                >
+                  Cliente
+                  <span>
+          {sort?.field === 'client'
+              ? sort.direction === 'asc' ? '↑' : '↓'
+              : '↕'}
+        </span>
+                </button>
+              </th>
+
+              <th>
+                <button
+                    className="table-sort"
+                    onClick={() => changeSort('priority')}
+                >
+                  Prioridade
+                  <span>
+          {sort?.field === 'priority'
+              ? sort.direction === 'asc' ? '↑' : '↓'
+              : '↕'}
+        </span>
+                </button>
+              </th>
+
+              <th>Evidências</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {visible.map(item => {
+              const client = clients.get(item.clienteId);
+              const evidences = data.justificativas[item.clienteId] ?? [];
+
+              return (
+                  <tr key={item.clienteId}>
+
+                    <td>
+                      {client ? (
+                          <button
+                              className="text-button client-identifier"
+                              onClick={() => onSelect(client)}
+                          >
+                            {clientIdentifier(client.idCliente)}
+                          </button>
+                      ) : 'Identificador indisponível'}
+                    </td>
+
+                    <td
+                        style={{
+                          color: priorityColors[labels[item.prioridade]],
+                        }}
+                    >
+                      {labels[item.prioridade]}
+                    </td>
+
+                    <td>
+                      {evidences.length > 0 ? (
+                          <details className="live-details">
+                            <summary>
+                              {formatCount(item.evidenciasConfirmadas)}
+                              {' '}confirmadas
+                            </summary>
+
+                            <Evidence items={evidences} />
+                          </details>
+                      ) : (
+                          formatCount(item.evidenciasConfirmadas)
+                      )}
+                    </td>
+
+                  </tr>
+              );
+            })}
+            </tbody>
+
+          </table>
+        </div>
+    ) : (
+        <p className="breakdown-empty">
+          Nenhum cliente encontrado.
+        </p>
+    )}
+
+    <div className="client-explorer-pagination priority-pagination">
+
+      <span>
+        {formatCount(filtered.length)} clientes encontrados
+      </span>
+
+      <div className="pagination-controls">
+
+        <button
+            className="assistant-access-button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+        >
+          ‹
+        </button>
+
+        <span>{currentPage} de {pages}</span>
+
+        <button
+            className="assistant-access-button"
+            disabled={currentPage === pages}
+            onClick={() => setPage(currentPage + 1)}
+        >
+          ›
+        </button>
+
+      </div>
+    </div>
+
+  </>;
 }
 
-export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
+export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { canViewPortfolio: boolean; }) {
+  const [selectedAlertId, setSelectedAlertId] = useState('');
   const clients = useQuery(api.clientes);
   const alerts = useQuery(date ? strategicApi.alertasFraude : null, date ? inicioDoPeriodo(date, 30) : '', date);
-  const risk = useQuery(date && cliente ? strategicApi.riscoFinanceiro : null, cliente?.id ?? 0, date);
   const preventive = useQuery(date ? strategicApi.prioridadePreventiva : null, date);
+  const portfolio = useQuery(date && canViewPortfolio ? strategicApi.analiseCarteira : null, date,);
+  const determined = preventive.data?.determinados.length;
+
+  const exposure = portfolio.data?.exposicoes.filter(
+      item =>
+          item.comprometimento != null &&
+          Number.isFinite(item.comprometimento) &&
+          item.resultadoFinanceiro != null &&
+          Number.isFinite(item.resultadoFinanceiro)
+  );
+
+  const attention = exposure?.filter(
+      item =>
+          item.comprometimento! >= 100 &&
+          item.resultadoFinanceiro! < 0
+  ).length;
 
   const clientsById = new Map(clients.data?.map(item => [item.id, item]));
 
@@ -386,265 +888,379 @@ export function Risks({ date, cliente, onSelect, onClient }: ClientSelection) {
       ? new Set(alerts.data.map(alert => alert.clienteId)).size
       : undefined;
 
-  const distribution = preventive.data && total
+  const distribution = preventive.data
       ? {
-        [`Alta (${formatCount(high)})`]: (high ?? 0) / total * 100,
-        [`Média (${formatCount(medium)})`]: (medium ?? 0) / total * 100,
-        [`Baixa (${formatCount(low)})`]: (low ?? 0) / total * 100,
-        [`Indeterminada (${formatCount(undetermined)})`]: (undetermined ?? 0) / total * 100,
+        Alta: high ?? 0,
+        Média: medium ?? 0,
+        Baixa: low ?? 0,
+        Indeterminada: undetermined ?? 0,
       }
       : undefined;
+
+  const share = (value?: number) => total && value != null ? percent(value / total * 100) : '—';
 
   const fraudInstitutions: Record<string, number> = {};
 
   for (const alert of alerts.data ?? []) {
     const institution = alert.instituicaoOrigem;
 
-    fraudInstitutions[institution] =
-        (fraudInstitutions[institution] ?? 0) + 1;
+    fraudInstitutions[institution] = (fraudInstitutions[institution] ?? 0) + 1;
   }
 
-  return <div className="live-page">
+  const alertCount = alerts.data?.length;
 
-    <div className="metric-grid three-metrics">
-      <MetricCard
-          label="Clientes avaliados"
-          value={formatCount(total)}
-          icon="users"
-          footnote="Priorização preventiva"
-      />
+  const selectedAlert = alerts.data?.find(alert => String(alert.id) === selectedAlertId);
 
-      <MetricCard
-          label="Prioridade preventiva alta"
-          value={formatCount(high)}
-          icon="warning"
-          accent="yellow"
-          footnote={total && high != null
-              ? percent(high / total * 100) + ' dos clientes avaliados'
-              : 'Percentual indisponível'}
-      />
+  const selectedAlertClient = selectedAlert
+      ? clientsById.get(selectedAlert.clienteId)
+      : undefined;
 
-      <MetricCard
-          label="Prioridade indeterminada"
-          value={formatCount(undetermined)}
-          icon="shield"
-          accent="blue"
-          footnote={total && undetermined != null
-              ? percent(undetermined / total * 100) + ' dos clientes avaliados'
-              : 'Percentual indisponível'}
-      />
-    </div>
+  return <div className="reference-page risk-page">
 
-    <Panel
-        title="Distribuição da prioridade preventiva"
-        subtitle="Participação percentual sobre o total de clientes avaliados"
-    >
-      <DataState
-          query={preventive}
-          empty="Nenhuma priorização preventiva disponível para a data selecionada."
-      >
-        <HorizontalBreakdown
-            values={distribution}
-            colors={priorityColors}
-            emptyLabel="Nenhum cliente retornado para esta avaliação."
-        />
-      </DataState>
-    </Panel>
+    <h2 className="history-chart-heading">
+      Inteligência preventiva
+    </h2>
 
     <DataState
-        query={alerts}
-        empty="Nenhum alerta disponível para análise."
+        query={preventive}
+        empty="Nenhuma priorização preventiva disponível."
     >
+      <ReferenceMetrics
+          className="macro-metrics risk-metrics"
+          items={[
+            {
+              label: 'Clientes avaliados',
+              value: formatCount(total),
+              note: 'Total de clientes avaliados',
+            },
+            {
+              label: 'Prioridade alta',
+              value: formatCount(high),
+              note: share(high) + ' dos avaliados',
+              accent: 'danger',
+            },
+            {
+              label: 'Indeterminada',
+              value: formatCount(undetermined),
+              note: share(undetermined) + ' dos avaliados',
+            },
+            {
+              label: 'Classificações conclusivas',
+              value:
+                  formatCount(determined) +
+                  ' de ' +
+                  formatCount(total),
+              note: share(determined) + ' dos avaliados',
+              progress: total && determined != null
+                  ? determined / total * 100
+                  : undefined,
+            },
+          ]}
+      />
 
-      <ChartPanel
-          title="Evolução temporal dos alertas"
-          subtitle="Distribuição diária das transações sinalizadas"
-          description="Identifica dias com maior concentração de alertas transacionais."
-      >
-        <FraudTimelineChart alerts={alerts.data ?? []} />
-      </ChartPanel>
+      <div className={
+        canViewPortfolio
+            ? 'financial-history-grid risk-grid risk-preventive-grid'
+            : 'reference-page'
+      }>
 
-      <ChartPanel
-          title="Mapa de concentração temporal"
-          subtitle="Dia da semana × faixa horária"
-          description="Identifica padrões temporais na distribuição dos alertas recuperados."
-      >
-        <FraudHeatmapChart alerts={alerts.data ?? []} />
-      </ChartPanel>
-
-      <div className="analytics-grid">
-
-        <ChartPanel
-            title="Distribuição dos scores"
-            subtitle="Scores dos alertas recuperados"
-            description="O score é uma saída do modelo e não representa necessariamente uma probabilidade calibrada de fraude."
+        <Panel
+            title="Prioridade preventiva"
+            subtitle="Distribuição dos clientes avaliados"
+            className="reference-panel risk-panel"
         >
-          <FraudScoreChart alerts={alerts.data ?? []} />
-        </ChartPanel>
+          <PriorityBars values={distribution} />
 
-        <ChartPanel
-            title="Alertas por instituição"
-            subtitle="Distribuição dos registros recuperados"
-        >
-          <DistributionChart
-              values={fraudInstitutions}
-              unit="alertas"
+          <StrategicInsight
+              title="Leitura da prioridade preventiva"
+              paragraphs={[
+                `A classificação preventiva identifica ${share(high)} dos clientes avaliados com prioridade alta de acompanhamento.`,
+
+                `Em ${share(undetermined)} das avaliações, as evidências disponíveis não permitem concluir a prioridade preventiva. A classificação indeterminada não representa ausência de risco.`,
+              ]}
           />
-        </ChartPanel>
+        </Panel>
+
+        {canViewPortfolio && (
+            <Panel
+                title="Exposição financeira"
+                subtitle="Comprometimento e resultado financeiro"
+                className="reference-panel risk-panel"
+            >
+              <DataState
+                  query={portfolio}
+                  empty="Indicadores de exposição indisponíveis."
+              >
+                <ReferenceMetrics
+                    className="macro-metrics risk-exposure-metrics"
+                    items={[
+                      {
+                        label: 'Clientes em situação de atenção',
+                        value: formatCount(attention),
+                        accent: 'danger',
+                      },
+                      {
+                        label: 'Clientes com indicadores disponíveis',
+                        value: formatCount(exposure?.length) + ' de ' + formatCount(portfolio.data?.registrosIndicadores),
+                      },
+                    ]}
+                />
+
+                <StrategicInsight
+                    title="Leitura da exposição financeira"
+                    paragraphs={[
+                      'A região de atenção reúne clientes com comprometimento igual ou superior a 100% e resultado financeiro negativo.',
+
+                      portfolio.data && exposure
+                          ? `Para ${formatCount(portfolio.data.registrosIndicadores - exposure.length)} registros, não estão disponíveis ambos os indicadores necessários à comparação.`
+                          : 'A disponibilidade dos indicadores limita a abrangência da análise.',
+
+                      'A exposição financeira complementa a avaliação preventiva, sem substituir a classificação de risco.',
+                    ]}
+                />
+              </DataState>
+            </Panel>
+        )}
 
       </div>
 
     </DataState>
 
-    <div className="metric-grid three-metrics">
-      <MetricCard
-          label="Alertas transacionais"
-          value={formatCount(alerts.data?.length)}
-          icon="shield"
-          accent="yellow"
-          footnote="Últimos 30 dias · Transações sinalizadas"
-      />
+    {canViewPortfolio && (
+        <DataState
+            query={portfolio}
+            empty="Indicadores de exposição indisponíveis."
+        >
+          {portfolio.data && (
+              <FinancialExposureChart data={portfolio.data} />
+          )}
+        </DataState>
+    )}
 
-      <MetricCard
-          label="Clientes com alertas"
-          value={formatCount(affectedClients)}
-          icon="users"
-          accent="blue"
-          footnote="Clientes distintos com transações sinalizadas"
-      />
-
-      <MetricCard
-          label="Referência da análise"
-          value={dateLabel(date)}
-          icon="trend"
-          footnote="Data de referência selecionada"
-      />
-    </div>
-
-    <ChartPanel
+    <Panel
         title="Incidência dos fatores de risco"
-        subtitle="Distribuição das evidências preventivas por critério"
-        description="Identifica os fatores financeiros mais incidentes e a cobertura informacional de cada critério."
+        subtitle={
+            'Distribuição das evidências financeiras por critério · ' +
+            formatCount(total) + ' clientes avaliados'
+        }
+        className="reference-panel"
     >
       <DataState
           query={preventive}
           empty="Nenhuma avaliação preventiva disponível."
       >
-        {preventive.data &&
+        {preventive.data && (
             <RiskFactorsChart data={preventive.data} />
-        }
+        )}
       </DataState>
-    </ChartPanel>
+    </Panel>
+
+    <h2 className="history-chart-heading">
+      Monitoramento transacional
+    </h2>
+
+    <DataState
+        query={alerts}
+        empty="Nenhum resultado de monitoramento disponível."
+    >
+
+      <div className="financial-history-grid risk-grid risk-monitoring-grid">
+
+        <Panel
+            title="Alertas transacionais"
+            subtitle="Últimos 30 dias · Relacionamento PagBank"
+            className="reference-panel risk-panel"
+        >
+          <ReferenceMetrics
+              className="macro-metrics risk-alert-metrics"
+              items={[
+                {
+                  label: 'Alertas transacionais',
+                  value: formatCount(alertCount),
+                  accent: 'danger',
+                },
+                {
+                  label: 'Clientes com alertas',
+                  value: formatCount(affectedClients),
+                },
+              ]}
+          />
+
+          <CompositionBar
+              items={Object.entries(fraudInstitutions).map(
+                  ([institution, value]) => ({
+                    label: institution === 'PAGBANK'
+                        ? 'PagBank'
+                        : institution,
+                    value,
+                    color: institutionColors[institution]
+                        ?? chartColors.neutral,
+                  })
+              )}
+          />
+        </Panel>
+
+        <Panel
+            title="Abrangência do monitoramento"
+            subtitle="Escopo da análise transacional"
+            className="reference-panel risk-panel"
+        >
+          <StrategicInsight
+              title="Elegibilidade transacional"
+              paragraphs={[
+                'O detector avalia movimentações compatíveis com os atributos necessários ao modelo.',
+
+                'A consulta disponibiliza as transações sinalizadas, mas não informa a quantidade total de movimentações avaliadas.',
+
+                'Transações não avaliadas não devem ser interpretadas como livres de suspeitas.',
+              ]}
+          />
+        </Panel>
+
+      </div>
+
+      <div className="financial-history-grid risk-grid risk-chart-grid">
+
+        <Panel
+            title="Evolução temporal dos alertas"
+            subtitle="Distribuição diária das ocorrências"
+            className="reference-panel risk-panel"
+        >
+          <FraudTimelineChart alerts={alerts.data ?? []} />
+
+          <p className="live-caption">
+            A distribuição temporal identifica datas de maior
+            concentração das movimentações sinalizadas,
+            orientando o acompanhamento das ocorrências.
+          </p>
+        </Panel>
+
+        <Panel
+            title="Distribuição dos scores"
+            subtitle="Pontuações dos alertas recuperados"
+            className="reference-panel risk-panel"
+        >
+          <FraudScoreChart alerts={alerts.data ?? []} />
+
+          <p className="live-caption">
+            O score representa a sinalização produzida pelo
+            modelo, não necessariamente uma probabilidade
+            calibrada de fraude.
+          </p>
+        </Panel>
+
+      </div>
+
+      <Panel
+          title="Concentração temporal dos alertas"
+          subtitle="Distribuição por dia da semana e faixa horária"
+          className="reference-panel"
+      >
+        <FraudHeatmapChart alerts={alerts.data ?? []} />
+      </Panel>
+
+      <Panel
+          title="Síntese do monitoramento transacional"
+          className="reference-panel"
+      >
+        <div className="strategic-synthesis">
+
+          <StrategicInsight
+              title="Alcance do monitoramento"
+              paragraphs={[
+                `Foram recuperados ${formatCount(alertCount)} alertas transacionais, associados a ${formatCount(affectedClients)} clientes distintos.`,
+
+                'A análise da distribuição temporal, das instituições e dos scores permite contextualizar as ocorrências e complementar a investigação individual. Um mesmo cliente pode apresentar múltiplos alertas.',
+              ]}
+          />
+
+          <StrategicInsight
+              title="Limites da interpretação"
+              paragraphs={[
+                'Os alertas representam suspeitas, não fraudes confirmadas. A ausência de alertas não comprova a ausência de transações suspeitas.',
+
+                'Os resultados devem ser interpretados considerando o escopo do detector e a disponibilidade de informações transacionais.',
+              ]}
+          />
+
+        </div>
+
+        <div className="risk-transaction-selection">
+
+          <label htmlFor="risk-transaction">
+            Consultar transações sinalizadas
+          </label>
+
+          <div className="risk-transaction-controls">
+
+            <select
+                id="risk-transaction"
+                value={selectedAlert
+                    ? String(selectedAlert.id)
+                    : ''}
+                onChange={event =>
+                    setSelectedAlertId(event.target.value)
+                }
+            >
+              <option value="">
+                Selecione uma transação
+              </option>
+
+              {(alerts.data ?? []).map(alert => {
+                const client = clientsById.get(alert.clienteId);
+
+                return (
+                    <option
+                        key={alert.id}
+                        value={String(alert.id)}
+                        disabled={!client}
+                    >
+                      {`Transação ${alert.transacaoId} · ${dateLabel(alert.dataHoraTransacao)} · ${
+                          client
+                              ? clientIdentifier(client.idCliente)
+                              : 'Identificador indisponível'
+                      }`}
+                    </option>
+                );
+              })}
+            </select>
+
+            <button
+                className="assistant-access-button"
+                disabled={!selectedAlertClient}
+                onClick={() => {
+                  if (selectedAlertClient) {
+                    onClient(selectedAlertClient);
+                  }
+                }}
+            >
+              Abrir ficha
+            </button>
+          </div>
+        </div>
+      </Panel>
+    </DataState>
+
+    <h2 className="history-chart-heading">
+      Consulta e acompanhamento
+    </h2>
 
     <Panel
-        title="Priorização do acompanhamento preventivo"
-        subtitle="Clientes classificados por prioridade e evidências confirmadas"
+        title="Priorização do acompanhamento"
+        subtitle="Consulta das prioridades e evidências individuais"
+        className="reference-panel clients-panel"
     >
       <DataState
           query={preventive}
-          empty="Nenhuma prioridade preventiva para a data selecionada."
+          empty="Nenhuma prioridade preventiva disponível."
       >
-        {preventive.data &&
+        {preventive.data && (
             <PriorityTable
                 data={preventive.data}
                 clients={clientsById}
                 onSelect={onClient}
             />
-        }
-      </DataState>
-    </Panel>
-
-    <Panel
-        title="Monitoramento de transações suspeitas"
-        subtitle={date
-            ? 'PagBank · ' + dateLabel(inicioDoPeriodo(date, 30)) + ' a ' + dateLabel(date)
-            : 'PagBank · 30 dias'}
-    >
-      <DataState
-          query={alerts}
-          empty="Nenhum resultado disponível para o período selecionado."
-      >
-        <p className="live-caption">
-          Os alertas representam suspeitas identificadas pelo modelo,
-          não confirmações de fraude.
-        </p>
-
-        {alerts.data?.length === 0
-            ? <div className="breakdown-empty">
-              Nenhum alerta registrado no período.
-            </div>
-            : <div className="table-scroll live-table">
-              <table>
-                <thead>
-                <tr>
-                  <th>Transação</th>
-                  <th>Cliente</th>
-                  <th>Data</th>
-                  <th>Instituição</th>
-                  <th>Score</th>
-                  <th>Motivo</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                {alerts.data?.map(alert => {
-                  const client = clientsById.get(alert.clienteId);
-
-                  return <tr key={alert.id}>
-                    <td>#{alert.transacaoId}</td>
-
-                      <td>
-                        {client
-                            ? <button
-                                className="text-button client-identifier"
-                                onClick={() => onClient(client)}
-                            >
-                              {clientIdentifier(client.idCliente)}
-                            </button>
-                            : 'Identificador indisponível'}
-                      </td>
-
-                    <td>{dateLabel(alert.dataHoraTransacao)}</td>
-
-                    <td>
-                      {alert.instituicaoOrigem === 'PAGBANK'
-                          ? 'PagBank'
-                          : alert.instituicaoOrigem}
-                    </td>
-
-                    <td>
-                      {alert.score == null
-                          ? '—'
-                          : percent(alert.score * 100)}
-                    </td>
-
-                    <td>{alert.motivo || '—'}</td>
-                  </tr>;
-                })}
-                </tbody>
-              </table>
-            </div>
-        }
-      </DataState>
-    </Panel>
-
-    <Panel
-        title="Aprofundamento individual"
-        subtitle="Classificação de risco financeiro e evidências do cliente"
-    >
-      <ClientPicker
-          clients={clients}
-          cliente={cliente}
-          onSelect={onSelect}
-      />
-
-      <DataState
-          query={risk}
-          empty={cliente
-              ? 'Nenhuma avaliação financeira para a data selecionada.'
-              : 'Selecione um cliente para aprofundar a análise.'}
-      >
-        {risk.data && <RiskResult data={risk.data} />}
+        )}
       </DataState>
     </Panel>
 

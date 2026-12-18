@@ -138,8 +138,6 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                         type: 'line',
                         yAxisIndex: 1,
                         data: accumulated,
-                        symbol: 'circle',
-                        symbolSize: 4,
                         ...linePresentation,
 
                         lineStyle: {
