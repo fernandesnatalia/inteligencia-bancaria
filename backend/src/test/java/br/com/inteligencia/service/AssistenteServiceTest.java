@@ -71,7 +71,7 @@ class AssistenteServiceTest {
     void encaminhaContextoFinanceiroAoModelo() {
         when(contextoFinanceiroService.consultar(543L, referencia))
                 .thenReturn(Map.of(
-                        "clienteId", 543L,
+                        "identificadorCliente", "CLI-00001002",
                         "riscoFinanceiro", "ALTO"));
 
         service.conversar(
@@ -79,6 +79,9 @@ class AssistenteServiceTest {
                 "Qual é o risco financeiro?",
                 543L,
                 referencia);
+
+        verify(requestSpec).user(contains(
+                "identificadorCliente=CLI-00001002"));
 
         verify(requestSpec).user(contains("riscoFinanceiro=ALTO"));
     }

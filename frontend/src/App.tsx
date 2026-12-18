@@ -659,6 +659,7 @@ function Workspace({access, onLogout,}: {
                       key={[(chatClient?.id ?? 'carteira'), date].join(':')}
                       cliente={chatClient}
                       date={date}
+                      access={access}
                       onBack={() =>
                           chatClient
                               ? goToClient(chatClient)
@@ -3081,20 +3082,45 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
   );
 }
 
-const clientQuestions = [
-  'Quais são as entradas e saídas?',
-  'Qual é o resultado financeiro?',
-  'Quais evidências sustentam a avaliação deste cliente?',
-];
-
-function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: string; onBack: () => void;
+function Assistente({ cliente, date, access, onBack }: {
+  cliente: Cliente | null;
+  date: string;
+  access: Permissions;
+  onBack: () => void;
 }) {
   const greeting = cliente
-      ? 'Posso ajudar a interpretar os resultados financeiros do cliente ' +
-      clientIdentifier(cliente.idCliente) +
-      '.'
-      : 'Olá, sou seu assistente virtual. Faça uma pergunta sobre os resultados da carteira.';
+      ? `Olá! Posso auxiliar na consulta e interpretação dos resultados financeiros do cliente 
+      ${clientIdentifier(cliente.idCliente)}, respeitando suas permissões de acesso.\n\nComo posso ajudar?`
+      : 'Olá! Sou o assistente de inteligência estratégica da Soreon.\n\nPosso auxiliar na consulta e interpretação ' +
+      'dos resultados financeiros, das avaliações preventivas, dos perfis comportamentais e das oportunidades de relacionamento da ' +
+      'carteira, respeitando suas permissões de acesso.\n\nComo posso ajudar?';
 
+  const questions = [
+    {
+      icon: 'chart' as const,
+      text: cliente
+          ? 'Como está o desempenho financeiro deste cliente?'
+          : 'Como está o desempenho financeiro da carteira?',
+    },
+    ...(access.risk ? [{
+      icon: 'shield' as const,
+      text: cliente
+          ? 'Quais evidências sustentam a avaliação de risco deste cliente?'
+          : 'Quais fatores sustentam as avaliações de risco?',
+    }] : []),
+    ...(access.business ? [{
+      icon: 'users' as const,
+      text: cliente
+          ? 'Qual é o perfil comportamental deste cliente?'
+          : 'Quais são os perfis comportamentais identificados?',
+    }] : []),
+    {
+      icon: 'trend' as const,
+      text: cliente
+          ? 'Quais são as perspectivas financeiras deste cliente?'
+          : 'Quais são as perspectivas financeiras da carteira?',
+    },
+  ];
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<
       { author: 'assistant' | 'user'; text: string }[]
@@ -3151,36 +3177,33 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
   }
 
   return (
-      <>
-        <PageHeading
-            eyebrow="ASSISTENTE CONVERSACIONAL"
-            title="Converse com seus dados"
-            description="Interprete indicadores e avaliações do recorte PagBank."
-            right={
-                cliente && (
-                    <button className="button button-secondary" onClick={onBack}>
-                      Voltar à ficha
-                    </button>
-                )
-            }
-        />
+      <div className="reference-page">
+        <div className="page-heading-row">
+          <ReferenceHeading icon="chat">
+            Assistente
+          </ReferenceHeading>
+
+          {cliente && (
+              <button
+                  className="assistant-access-button"
+                  onClick={onBack}
+              >
+                Voltar à ficha
+              </button>
+          )}
+        </div>
+
+        <p className="live-caption">
+          Consulta e interpretação contextualizada dos resultados
+          financeiros e estratégicos da carteira.
+        </p>
 
         <section className="chat-panel">
           <div className="chat-top">
-            <div className="chat-assistant-mark">
-              <Icon name="spark" size={20} />
-            </div>
-
-            <div>
-              <b>Assistente virtual</b>
-              <small>
-                {cliente ? clientIdentifier(cliente.idCliente) : 'Consulta geral'} ·{' '}
-                {dateLabel(date)}
-              </small>
-            </div>
+            <h3>Assistente de inteligência estratégica</h3>
 
             <button
-                className="text-button"
+                className="assistant-access-button"
                 disabled={sending}
                 onClick={() => {
                   setConversationId(crypto.randomUUID());
@@ -3189,8 +3212,28 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
                   setError('');
                 }}
             >
+              <Icon name="chat" size={16} />
               Nova conversa
             </button>
+          </div>
+
+          <div className="chat-context">
+          <span>
+            <Icon name="users" size={16} />
+            {cliente
+                ? clientIdentifier(cliente.idCliente)
+                : 'Consulta geral da carteira'}
+          </span>
+
+            <span>
+            <Icon name="calendar" size={16} />
+              {dateLabel(date)}
+          </span>
+
+            <span>
+            <Icon name="bank" size={16} />
+            PagBank
+          </span>
           </div>
 
           <div
@@ -3199,33 +3242,31 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
               role="log"
               aria-label="Histórico da conversa"
           >
-            {[{ author: 'assistant', text: greeting }, ...messages].map((message, index) => (
-                <div className={'chat-message message-' + message.author} key={index}>
-                  <div className="chat-message-avatar">
-                    {message.author === 'assistant' ? (
-                        <Icon name="spark" size={15} />
-                    ) : (
-                        <Icon name="user" size={15} />
-                    )}
-                  </div>
+            {[{ author: 'assistant', text: greeting }, ...messages]
+                .map((message, index) => (
+                    <div
+                        className={'chat-message message-' + message.author}
+                        key={index}
+                    >
+                      <div className="chat-author">
+                        {message.author === 'assistant'
+                            ? 'Assistente'
+                            : 'Você'}
+                      </div>
 
-                  <div className="chat-bubble">
-                    <div className="chat-author">
-                      {message.author === 'assistant' ? 'Assistente' : 'Você'}
+                      <div className="chat-bubble">
+                        {message.author === 'assistant' ? (
+                            <div className="chat-markdown">
+                              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                {message.text}
+                              </ReactMarkdown>
+                            </div>
+                        ) : (
+                            <p>{message.text}</p>
+                        )}
+                      </div>
                     </div>
-
-                    {message.author === 'assistant' ? (
-                        <div className="chat-markdown">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {message.text}
-                          </ReactMarkdown>
-                        </div>
-                    ) : (
-                        <p>{message.text}</p>
-                    )}
-                  </div>
-                </div>
-            ))}
+                ))}
 
             {sending && (
                 <p role="status" className="live-caption">
@@ -3234,17 +3275,18 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
             )}
           </div>
 
-          {cliente && (
+          {messages.length === 0 && (
               <div className="chat-suggestions">
                 <span>Perguntas sugeridas</span>
 
-                {clientQuestions.map((suggestion) => (
+                {questions.map(question => (
                     <button
-                        key={suggestion}
+                        key={question.text}
                         disabled={sending}
-                        onClick={() => setInput(suggestion)}
+                        onClick={() => setInput(question.text)}
                     >
-                      {suggestion}
+                      <Icon name={question.icon} size={20} />
+                      {question.text}
                     </button>
                 ))}
               </div>
@@ -3255,9 +3297,9 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
           <form className="chat-input-row" onSubmit={send}>
             <input
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
+                onChange={event => setInput(event.target.value)}
                 disabled={sending}
-                placeholder="Escreva sua pergunta…"
+                placeholder="Escreva sua pergunta sobre os dados da carteira..."
                 aria-label="Mensagem para o assistente"
             />
 
@@ -3266,17 +3308,48 @@ function Assistente({cliente, date, onBack,}: { cliente: Cliente | null; date: s
                 type="submit"
                 disabled={sending || !input.trim() || !date}
             >
-              <Icon name="send" size={15} /> Enviar
+              Enviar <Icon name="send" size={16} />
             </button>
           </form>
 
           <div className="chat-disclaimer">
             {date
-                ? 'As respostas apoiam a análise da equipe.'
+                ? 'As respostas são geradas por inteligência artificial e devem ser interpretadas como apoio à tomada de decisão.'
                 : 'Selecione uma data de referência para enviar a mensagem.'}
           </div>
         </section>
-      </>
+
+        <div className="financial-history-section">
+          <div className="strategic-insight">
+            <h3>
+              <Icon name="lightbulb" size={18} />
+              Sobre o assistente
+            </h3>
+
+            <p>
+              O assistente de inteligência estratégica da Soreon oferece uma interface conversacional para consulta,
+              interpretação e contextualização das informações financeiras e estratégicas disponibilizadas pela plataforma.
+            </p>
+
+            <p>
+              Sua finalidade é facilitar a compreensão dos indicadores financeiros, das avaliações de risco, dos perfis
+              comportamentais, das oportunidades de relacionamento e das perspectivas financeiras, respeitando a abrangência
+              das informações disponíveis e as permissões do profissional autenticado.
+            </p>
+
+            <div className="chat-about-disclaimer">
+              <p>
+                As respostas geradas por inteligência artificial
+                constituem subsídios analíticos de apoio à tomada de
+                decisão. Não substituem a avaliação profissional,
+                não representam decisões automatizadas e devem ser
+                interpretadas considerando o contexto e as limitações
+                dos dados analisados.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
   );
 }
 
