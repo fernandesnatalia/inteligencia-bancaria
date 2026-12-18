@@ -3399,13 +3399,6 @@ tbody tr:last-child td {
     padding: 70px 45px 48px 42px;
 }
 
-.reference-shell .reference-content.clients-content {
-    width: 100%;
-    padding: clamp(22px, 4vh, 36px) clamp(12px, 2vw, 32px);
-    display: flex;
-    flex-direction: column;
-}
-
 .clients-panel {
     flex: 1 0 auto;
     padding: clamp(12px, 1.6vw, 24px);
@@ -3422,7 +3415,7 @@ tbody tr:last-child td {
 
 .clients-panel .panel-period,
 .clients-panel .pill {
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .clients-panel .search-box,
@@ -6559,6 +6552,7 @@ elementos renderizados pelo remark-gfm.*/
     color: var(--heading);
     font-size: 16px;
     font-weight: 500;
+    margin-bottom: 14px;
 }
 
 .reference-shell .strategic-insight p {
@@ -6687,5 +6681,85 @@ elementos renderizados pelo remark-gfm.*/
 @media (max-width: 640px) {
     .reference-shell .macro-metrics.financial-metrics-wide {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Tabelas interativas e paginação */
+
+.table-sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.table-sort-button span {
+    opacity: 0.65;
+}
+
+.table-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-width: 112px;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Carteira de clientes */
+
+.reference-shell .analytics-kpi-grid.clients-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.clients-panel .list-toolbar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.clients-panel .search-box {
+    max-width: none;
+    width: 100%;
+}
+
+.clients-panel .compact-filter {
+    min-width: 0;
+}
+
+.reference-shell .clients-panel table td {
+    font-size: 20px;
+}
+
+.reference-shell .clients-panel table td .table-main {
+    font-size: inherit;
+}
+
+.clients-panel table {
+    min-width: 620px;
+}
+
+@media (max-width: 700px) {
+    .reference-shell .analytics-kpi-grid.clients-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .clients-panel .list-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .client-explorer-pagination {
+        flex-wrap: wrap;
     }
 }

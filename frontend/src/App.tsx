@@ -613,7 +613,7 @@ function Workspace({access, onLogout,}: {
                 </>
             )}
 
-            {screen === 'clientes' && <Clientes onClient={goToClient} />}
+            {screen === 'clientes' && (<Clientes onClient={goToClient} onChat={() => openChat()} />)}
 
             {screen === 'inteligencia' && selectedClient && (
                 <Inteligencia
@@ -2415,60 +2415,142 @@ function TransactionsTable({transactions, origin,}: {
   );
 }
 
-function Clientes({ onClient }: { onClient: (cliente: Cliente) => void }) {
+function Clientes({ onClient, onChat }: {
+  onClient: (cliente: Cliente) => void;
+  onChat: () => void;
+}) {
   const clients = useQuery(api.clientes);
+
   const [query, setQuery] = useState('');
   const [consent, setConsent] = useState('all');
+  const [investments, setInvestments] = useState('all');
+  const [page, setPage] = useState(1);
 
-  const filtered = useMemo(
-      () =>
-          (clients.data ?? []).filter(
-              (client) =>
-                  clientIdentifier(client.idCliente).toUpperCase().includes(query.trim().toUpperCase()) &&
-                  (consent === 'all' || client.openFinance === (consent === 'yes')),
-          ),
-      [clients.data, query, consent],
+  type SortField = 'idCliente' | 'idade' | 'openFinance' | 'possuiInvestimentos';
+
+  const [sort, setSort] = useState<{
+    field: SortField;
+    ascending: boolean;
+  }>({
+    field: 'idCliente',
+    ascending: true,
+  });
+
+  const total = clients.data?.length;
+  const consented = clients.data?.filter(
+      client => client.openFinance
+  ).length;
+  const invested = clients.data?.filter(
+      client => client.possuiInvestimentos
+  ).length;
+
+  const share = (value?: number) =>
+      total && value != null
+          ? percent(value / total * 100) + ' da carteira'
+          : undefined;
+
+  const filtered = useMemo(() => {
+    return (clients.data ?? [])
+        .filter(client =>
+            clientIdentifier(client.idCliente)
+                .toUpperCase()
+                .includes(query.trim().toUpperCase()) &&
+            (consent === 'all' ||
+                client.openFinance === (consent === 'yes')) &&
+            (investments === 'all' ||
+                client.possuiInvestimentos === (investments === 'yes'))
+        )
+        .sort((a, b) => {
+          const first = a[sort.field];
+          const second = b[sort.field];
+
+          if (first == null && second == null) return 0;
+          if (first == null) return 1;
+          if (second == null) return -1;
+
+          const comparison = Number(first) - Number(second);
+
+          return sort.ascending ? comparison : -comparison;
+        });
+  }, [clients.data, query, consent, investments, sort]);
+
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+
+  const visibleClients = filtered.slice(
+      (currentPage - 1) * pageSize,
+      currentPage * pageSize
   );
 
+  function changeSort(field: SortField) {
+    setSort(previous => ({
+      field,
+      ascending: previous.field === field
+          ? !previous.ascending
+          : true,
+    }));
+    setPage(1);
+  }
+
+  const columns: { field: SortField; label: string }[] = [
+    { field: 'idCliente', label: 'Identificador' },
+    { field: 'idade', label: 'Idade' },
+    { field: 'openFinance', label: 'Open Finance' },
+    { field: 'possuiInvestimentos', label: 'Investimentos' },
+  ];
+
   return (
-      <>
-        <PageHeading
-            eyebrow="BASE DE CLIENTES"
-            title="Base de clientes"
-            description="Consulte os perfis bancários por identificador e acesse os resultados financeiros individuais."
-            right={
-              <div className="page-stat">
-                <strong>{formatCount(clients.data?.length)}</strong>
-                <span>clientes na base</span>
-              </div>
-            }
-        />
+      <div className="reference-page">
+        <div className="page-heading-row">
+          <ReferenceHeading icon="user">
+            Base de clientes
+          </ReferenceHeading>
 
-        <div className="clients-summary">
-          <div>
-            <span className="summary-dot dot-mint" />
-            <div>
-              <strong>{formatCount(clients.data?.filter((item) => item.openFinance).length)}</strong>
-              <small>Open Finance ativo</small>
-            </div>
-          </div>
-
-          <div>
-            <span className="summary-dot dot-lime" />
-            <div>
-              <strong>
-                {formatCount(clients.data?.filter((item) => item.possuiInvestimentos).length)}
-              </strong>
-              <small>Possuem investimentos</small>
-            </div>
-          </div>
+          <button
+              className="assistant-access-button"
+              onClick={onChat}
+          >
+            <Icon name="chat" size={17} />
+            Consultar assistente
+          </button>
         </div>
+
+        <p className="live-caption">
+          Consulta dos perfis bancários da carteira, das condições de
+          compartilhamento das informações financeiras e dos resultados
+          analíticos individuais.
+        </p>
+
+        <ReferenceMetrics
+            className="macro-metrics financial-metrics financial-metrics-wide clients-metrics"
+            items={[
+              {
+                label: 'Clientes na base',
+                value: formatCount(total),
+                note: 'Carteira cadastrada',
+              },
+              {
+                label: 'Open Finance habilitado',
+                value: formatCount(consented),
+                note: share(consented),
+              },
+              {
+                label: 'Possuem investimentos',
+                value: formatCount(invested),
+                note: share(invested),
+              },
+            ]}
+        />
 
         <Panel
             className="clients-panel"
             title="Carteira de clientes"
+            subtitle="Localize um cliente e acesse sua análise financeira individual."
             action={
-              <span className="panel-period">{formatCount(filtered.length)} resultados</span>
+              <span className="panel-period">
+                {formatCount(total)} clientes na base
+              </span>
             }
         >
           <div className="list-toolbar">
@@ -2477,21 +2559,41 @@ function Clientes({ onClient }: { onClient: (cliente: Cliente) => void }) {
               <input
                   aria-label="Pesquisar clientes"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
                   placeholder="Buscar por identificador"
+                  onChange={event => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
               />
             </label>
 
             <label className="filter-control compact-filter">
-              <Icon name="filter" size={15} />
               <select
-                  aria-label="Filtrar por consentimento"
+                  aria-label="Filtrar por habilitação de Open Finance"
                   value={consent}
-                  onChange={(event) => setConsent(event.target.value)}
+                  onChange={event => {
+                    setConsent(event.target.value);
+                    setPage(1);
+                  }}
               >
-                <option value="all">Todos os consentimentos</option>
-                <option value="yes">Open Finance ativo</option>
-                <option value="no">Sem Open Finance</option>
+                <option value="all">Open Finance</option>
+                <option value="yes">Habilitado</option>
+                <option value="no">Não habilitado</option>
+              </select>
+            </label>
+
+            <label className="filter-control compact-filter">
+              <select
+                  aria-label="Filtrar por investimentos"
+                  value={investments}
+                  onChange={event => {
+                    setInvestments(event.target.value);
+                    setPage(1);
+                  }}
+              >
+                <option value="all">Investimentos</option>
+                <option value="yes">Possuem investimentos</option>
+                <option value="no">Não possuem investimentos</option>
               </select>
             </label>
           </div>
@@ -2500,67 +2602,138 @@ function Clientes({ onClient }: { onClient: (cliente: Cliente) => void }) {
             {filtered.length === 0 ? (
                 <EmptyState
                     title="Nenhum cliente encontrado"
-                    detail="Ajuste os filtros ou verifique se a base foi importada."
+                    detail="Ajuste os filtros para consultar outros clientes."
                 />
             ) : (
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                    <tr>
-                      <th>Identificador do cliente</th>
-                      <th>Idade</th>
-                      <th>Open Finance</th>
-                      <th>Investimentos</th>
-                      <th />
-                    </tr>
-                    </thead>
-
-                    <tbody>
-                    {filtered.map((client) => (
-                        <tr key={client.id}>
-                          <td>
-                        <span className="client-avatar small">
-                          <Icon name="user" size={16} />
-                        </span>
-                            <span className="table-main client-identifier">
-                          {clientIdentifier(client.idCliente)}
-                        </span>
-                          </td>
-
-                          <td>{client.idade == null ? '—' : client.idade + ' anos'}</td>
-
-                          <td>
-                            <StatusPill tone={client.openFinance ? 'good' : 'neutral'}>
-                              {client.openFinance ? 'Consentido' : 'Não consentido'}
-                            </StatusPill>
-                          </td>
-
-                          <td>
-                            {client.possuiInvestimentos == null
-                                ? '—'
-                                : client.possuiInvestimentos
-                                    ? 'Sim'
-                                    : 'Não'}
-                          </td>
-
-                          <td>
-                            <button
-                                className="row-open"
-                                onClick={() => onClient(client)}
-                                aria-label={'Abrir ' + clientIdentifier(client.idCliente)}
+                <>
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                      <tr>
+                        {columns.map(column => (
+                            <th
+                                key={column.field}
+                                aria-sort={
+                                  sort.field !== column.field ? 'none' : sort.ascending ? 'ascending' : 'descending'
+                                }
                             >
-                              <Icon name="arrow" size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                    ))}
-                    </tbody>
-                  </table>
-                </div>
+                              <button
+                                  className="table-sort-button"
+                                  onClick={() => changeSort(column.field)}
+                              >
+                                {column.label}
+                                <span>
+                                  {sort.field === column.field ? sort.ascending ? '↑' : '↓' : '↕'}
+                                </span>
+                              </button>
+                            </th>
+                        ))}
+                        <th>Ficha individual</th>
+                      </tr>
+                      </thead>
+
+                      <tbody>
+                      {visibleClients.map(client => (
+                          <tr key={client.id}>
+                            <td>
+                              <span className="table-main">
+                                {clientIdentifier(client.idCliente)}
+                              </span>
+                            </td>
+
+                            <td>
+                              {client.idade == null ? '—' : client.idade + ' anos'}
+                            </td>
+
+                            <td>
+                              {client.openFinance ? 'Habilitado' : 'Não habilitado'}
+                            </td>
+
+                            <td>
+                              {client.possuiInvestimentos == null ? '—' : client.possuiInvestimentos ? 'Sim' : 'Não'}
+                            </td>
+
+                            <td>
+                              <button
+                                  className="assistant-access-button table-action"
+                                  onClick={() => onClient(client)}
+                                  aria-label={'Abrir ficha de ' + clientIdentifier(client.idCliente)}
+                              >
+                                Ver ficha
+                                <span aria-hidden="true">↗</span>
+                              </button>
+                            </td>
+                          </tr>
+                      ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="client-explorer-pagination">
+                    <span>
+                      {formatCount(filtered.length)} clientes encontrados
+                    </span>
+
+                    <div className="pagination-controls">
+                      <button
+                          className="assistant-access-button"
+                          disabled={currentPage === 1}
+                          onClick={() => setPage(currentPage - 1)}
+                      >
+                        ‹
+                      </button>
+
+                      <span>
+                        {currentPage} de {totalPages}
+                      </span>
+
+                      <button
+                          className="assistant-access-button"
+                          disabled={currentPage === totalPages}
+                          onClick={() => setPage(currentPage + 1)}
+                      >
+                        ›
+                      </button>
+                    </div>
+                  </div>
+                </>
             )}
           </DataState>
         </Panel>
-      </>
+
+        <div className="financial-history-section">
+          <div className="strategic-insight">
+            <h3>
+              <Icon name="shield" size={17} />
+              Compartilhamento e abrangência das informações
+            </h3>
+
+            <p>
+              O consentimento simulado do Open Finance permite ampliar a
+              análise financeira para além do relacionamento PagBank,
+              considerando as informações disponíveis de outras instituições.
+            </p>
+
+            <p>
+              A ausência de consentimento não impede a análise das
+              movimentações realizadas no PagBank, mas limita a abrangência
+              das informações consolidadas.
+            </p>
+          </div>
+
+          <div className="strategic-insight">
+            <h3>Inteligência individual</h3>
+
+            <p>
+              A ficha individual reúne os indicadores financeiros,
+              avaliações preventivas, perfil comportamental, oportunidades
+              de relacionamento e perspectivas financeiras disponíveis
+              para cada cliente.
+            </p>
+          </div>
+
+        </div>
+      </div>
   );
 }
 
