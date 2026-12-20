@@ -1,10 +1,12 @@
 ﻿import { useState, type ReactNode } from 'react';
 import { api, inicioDoPeriodo, type Cliente, type OrigemDados } from './api';
-import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, type StatusCriterio, type StatusResultado, type TipoOportunidade,} from './strategicApi';
-import { ApiNotice, Icon, MetricCard, PageHeading, Panel, StatusPill, money, percent } from './ui';
+import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, type StatusCriterio, type StatusResultado,
+  type TipoOportunidade,} from './strategicApi';
+import { ApiNotice, Icon, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
 import { DistributionChart } from './components/charts/DistributionChart';
-import {BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors, segmentationColors,} from './components/charts/BaseChart';
+import { BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors, evidenceColors, segmentationColors,}
+  from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
 import { FraudScoreChart } from './components/charts/FraudScoreChart';
@@ -21,8 +23,7 @@ const riskLabels: Record<CategoriaRisco, string> = {
   ALTO: 'Alto', MODERADO: 'Moderado', BAIXO: 'Baixo', INDETERMINADO: 'Indeterminado',
 };
 
-function getRecordLabel<K extends string>(labels: Record<K, string>, value: string, fallback = value
-): string {
+function getRecordLabel<K extends string>(labels: Record<K, string>, value: string, fallback = value): string {
   return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value as K] : fallback;
 }
 
@@ -75,9 +76,7 @@ export function DataState({ query, empty, children }: { query: QueryResult<unkno
   return children;
 }
 
-export function PercentageBars({values,}: {
-  values?: Record<string, number> | null;
-}) {
+export function PercentageBars({values,}: { values?: Record<string, number> | null; }) {
   const entries = Object.entries(values ?? {})
       .filter(([, value]) => Number.isFinite(value) && value >= 0)
       .sort((a, b) => b[1] - a[1]);
@@ -120,12 +119,7 @@ export function PercentageBars({values,}: {
   );
 }
 
-export function HorizontalBreakdown({values, unit = 'percent', emptyLabel = 'Sem distribuição disponível', colors}: {
-  values?: Record<string, number> | null;
-  unit?: 'percent' | 'count';
-  emptyLabel?: string;
-  colors?: Record<string, string>;
-}) {
+export function HorizontalBreakdown({values, unit = 'percent', emptyLabel = 'Sem distribuição disponível', colors}: { values?: Record<string, number> | null; unit?: 'percent' | 'count'; emptyLabel?: string; colors?: Record<string, string>; }) {
   const entries = Object.entries(values ?? {})
       .filter(([, value]) => Number.isFinite(value));
 
@@ -141,11 +135,7 @@ export function HorizontalBreakdown({values, unit = 'percent', emptyLabel = 'Sem
   />;
 }
 
-export function ClientPicker({ clients, cliente, onSelect }: {
-  clients: QueryResult<Cliente[]>;
-  cliente: Cliente | null;
-  onSelect: (cliente: Cliente | null) => void;
-}) {
+export function ClientPicker({ clients, cliente, onSelect }: { clients: QueryResult<Cliente[]>; cliente: Cliente | null; onSelect: (cliente: Cliente | null) => void; }) {
   const [search, setSearch] = useState('');
   const [consent, setConsent] = useState('all');
   const [page, setPage] = useState(0);
@@ -359,7 +349,8 @@ function Evidence({ items }: { items: string[] }) {
 
         if (!match) return part.trim();
 
-        const label = match[1].trim();
+        const rawLabel = match[1].trim();
+        const label = getRecordLabel(opportunityLabels, rawLabel);
         const value = match[2].trim();
 
         if (!value || /^(null|undefined|nan|[+-]?infinity|n\/a)$/i.test(value)
@@ -406,10 +397,7 @@ type ReferenceMetric = {
   progress?: number;
 };
 
-export function ReferenceMetrics({items, className,}: {
-  items: ReferenceMetric[];
-  className: string;
-}) {
+export function ReferenceMetrics({items, className,}: { items: ReferenceMetric[]; className: string; }) {
   return (
       <div className={'analytics-kpi-grid ' + className}>
         {items.map(item => {
@@ -461,10 +449,7 @@ export function ReferenceMetrics({items, className,}: {
   );
 }
 
-export function StrategicInsight({title, paragraphs,}: {
-  title: string;
-  paragraphs: string[];
-}) {
+export function StrategicInsight({title, paragraphs,}: { title: string; paragraphs: string[]; }) {
   return (
       <div className="strategic-insight">
         <h3>
@@ -479,13 +464,7 @@ export function StrategicInsight({title, paragraphs,}: {
   );
 }
 
-export function CompositionBar({items,}: {
-  items: {
-    label: string;
-    value: number;
-    color: string;
-  }[];
-}) {
+export function CompositionBar({items,}: { items: { label: string; value: number; color: string; }[]; }) {
   const total = items.reduce(
       (sum, item) => sum + item.value, 0,
   );
@@ -540,9 +519,7 @@ export function CompositionBar({items,}: {
   );
 }
 
-export function PriorityBars({values,}: {
-  values?: Record<string, number> | null;
-}) {
+export function PriorityBars({values,}: { values?: Record<string, number> | null; }) {
   const levels = ['Alta', 'Média', 'Baixa', 'Indeterminada'];
 
   const total = levels.reduce(
@@ -589,11 +566,7 @@ export function PriorityBars({values,}: {
   );
 }
 
-function PriorityTable({data, clients, onSelect,}: {
-  data: Priorizacao;
-  clients: Map<number, Cliente>;
-  onSelect: (cliente: Cliente) => void;
-}) {
+function PriorityTable({data, clients, onSelect,}: { data: Priorizacao; clients: Map<number, Cliente>; onSelect: (cliente: Cliente) => void; }) {
   const [search, setSearch] = useState('');
   const [priority, setPriority] = useState('TODOS');
   const [page, setPage] = useState(1);
@@ -1406,195 +1379,495 @@ export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
 
 export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelection) {
   const clients = useQuery(api.clientes);
-  const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date);
-  const opportunities = useQuery(date && cliente ? strategicApi.oportunidades : null, cliente?.id ?? 0, date);
-  const profiles = useQuery(date ? strategicApi.analiseSegmentos : null, date);
 
-  const clientsById = new Map(clients.data?.map(item => [item.id, item]));
+  const commercial = useQuery(
+      date ? strategicApi.prioridadeComercial : null, date,
+  );
 
-  const high = commercial.data?.determinados.filter(item => item.prioridade === 'ALTA').length;
-  const medium = commercial.data?.determinados.filter(item => item.prioridade === 'MEDIA').length;
-  const low = commercial.data?.determinados.filter(item => item.prioridade === 'BAIXA').length;
-  const undetermined = commercial.data?.indeterminados.length;
+  const opportunities = useQuery(
+      date && cliente ? strategicApi.oportunidades : null,
+      cliente?.id ?? 0, date,
+  );
 
-  const total = commercial.data
-      ? commercial.data.determinados.length + commercial.data.indeterminados.length
+  const profiles = useQuery(
+      date ? strategicApi.analiseSegmentos : null, date,
+  );
+
+  const clientsById = new Map(
+      clients.data?.map(item => [item.id, item]),
+  );
+
+  const data = commercial.data;
+
+  const evaluated = data
+      ? [...data.determinados, ...data.indeterminados]
+      : [];
+
+  const total = data ? evaluated.length : undefined;
+  const determined = data?.determinados.length;
+
+  const high = data?.determinados.filter(
+      item => item.prioridade === 'ALTA',
+  ).length;
+
+  const coverage = total && determined != null
+      ? determined / total * 100
       : undefined;
 
-  const distribution = commercial.data && total
-      ? {
-        [`Alta (${formatCount(high)})`]: (high ?? 0) / total * 100,
-        [`Média (${formatCount(medium)})`]: (medium ?? 0) / total * 100,
-        [`Baixa (${formatCount(low)})`]: (low ?? 0) / total * 100,
-        [`Indeterminada (${formatCount(undetermined)})`]: (undetermined ?? 0) / total * 100,
-      }
-      : undefined;
+  const priorityLevels = [
+    { key: 'ALTA', label: 'Alta' },
+    { key: 'MEDIA', label: 'Média' },
+    { key: 'BAIXA', label: 'Baixa' },
+  ];
 
-  return <div className="live-page">
+  const categories = [
+    { key: 'CENTRALIZACAO_BANCARIA', label: 'Centralização bancária' },
+    { key: 'FORMACAO_RESERVAS', label: 'Formação de reservas' },
+    { key: 'CRESCIMENTO_CAPACIDADE_FINANCEIRA', label: 'Crescimento financeiro' },
+  ];
 
-    <Panel
-        title="Potencial comercial por segmento"
-        subtitle="Comportamento financeiro × oportunidades estratégicas"
-    >
-      <DataState
-          query={profiles}
-          empty="Cruzamento comercial indisponível."
-      >
-        {profiles.data &&
-            <OpportunityMatrixChart data={profiles.data} />
-        }
-      </DataState>
-    </Panel>
+  const incidence = categories.map(category => {
+    const counts = {
+      confirmados: 0,
+      naoConfirmados: 0,
+      indeterminados: 0,
+      indisponiveis: 0,
+    };
 
-    <div className="metric-grid three-metrics">
+    evaluated.forEach(item => {
+      const evidence = data?.justificativas[item.clienteId]?.find(
+          value => value.startsWith(category.key + ':'),
+      );
 
-      <MetricCard
-          label="Clientes avaliados"
-          value={formatCount(total)}
-          icon="users"
-          footnote="Priorização comercial"
-      />
+      const status = evidence?.split(':')[1]?.trim();
 
-      <MetricCard
-          label="Prioridade comercial alta"
-          value={formatCount(high)}
-          icon="trend"
-          accent="lime"
-          footnote={total && high != null
-              ? percent(high / total * 100) + ' dos clientes avaliados'
-              : 'Percentual indisponível'}
-      />
+      if (status === 'CONFIRMADO') counts.confirmados++;
+      else if (status === 'NAO_CONFIRMADO') counts.naoConfirmados++;
+      else if (status === 'INDETERMINADO') counts.indeterminados++;
+      else counts.indisponiveis++;
+    });
 
-      <MetricCard
-          label="Prioridade indeterminada"
-          value={formatCount(undetermined)}
-          icon="warning"
-          accent="yellow"
-          footnote={total && undetermined != null
-              ? percent(undetermined / total * 100) + ' dos clientes avaliados'
-              : 'Percentual indisponível'}
-      />
+    return {
+      ...category,
+      ...counts,
+      coverage: total
+          ? (counts.confirmados + counts.naoConfirmados) / total * 100
+          : undefined,
+    };
+  });
 
-    </div>
+  const leading = total
+      ? Math.max(...incidence.map(item => item.confirmados))
+      : 0;
 
-    <div className="dashboard-grid-main live-panels">
+  const leadingNames = incidence
+      .filter(item => item.confirmados === leading)
+      .map(item => item.label)
+      .join(', ');
 
-      <Panel
-          title="Distribuição da prioridade comercial"
-          subtitle="Participação percentual sobre os clientes avaliados"
-      >
-        <DataState
-            query={commercial}
-            empty="Nenhuma priorização comercial disponível para esta data."
-        >
-          <HorizontalBreakdown
-              values={distribution}
-              colors={priorityColors}
-              emptyLabel="Nenhum cliente retornado para esta avaliação."
-          />
-        </DataState>
-      </Panel>
+  return (
+      <div className="reference-page commercial-page">
 
-      <Panel
-          title="Critérios de potencial comercial"
-          subtitle="Dimensões consideradas na priorização"
-      >
+        {/* Inteligência comercial */}
 
-        <ul className="live-opportunities">
+        <section className="commercial-section">
+          <h2 className="history-chart-heading">
+            Inteligência comercial
+          </h2>
 
-          <li>
-            <div className="live-result-heading">
-              <strong>Centralização bancária</strong>
-              <Icon name="bank" size={18} />
-            </div>
-            <p>Potencial de concentração do relacionamento financeiro na instituição.</p>
-          </li>
+          <p className="live-caption">
+            Avaliação das oportunidades de relacionamento · 30 dias
+          </p>
 
-          <li>
-            <div className="live-result-heading">
-              <strong>Crescimento da capacidade financeira</strong>
-              <Icon name="trend" size={18} />
-            </div>
-            <p>Evidências de evolução da capacidade financeira do cliente.</p>
-          </li>
-
-          <li>
-            <div className="live-result-heading">
-              <strong>Formação de reservas</strong>
-              <Icon name="wallet" size={18} />
-            </div>
-            <p>Potencial de constituição de reservas financeiras.</p>
-          </li>
-
-        </ul>
-
-      </Panel>
-
-    </div>
-
-    <Panel
-        title="Priorização do acompanhamento comercial"
-        subtitle="Clientes ordenados por prioridade e oportunidades identificadas"
-    >
-      <DataState
-          query={commercial}
-          empty="Nenhuma prioridade comercial para a data selecionada."
-      >
-        {commercial.data &&
-            <PriorityTable
-                data={commercial.data}
-                clients={clientsById}
-                onSelect={onClient}
+          <DataState
+              query={commercial}
+              empty="Nenhuma priorização comercial disponível para esta data."
+          >
+            <ReferenceMetrics
+                className="macro-metrics commercial-metrics"
+                items={[
+                  {
+                    label: 'Clientes avaliados',
+                    value: formatCount(total),
+                    note: 'População avaliada',
+                  },
+                  {
+                    label: 'Prioridades determinadas',
+                    value: formatCount(determined),
+                    note: percent(coverage) + ' dos clientes avaliados',
+                  },
+                  {
+                    label: 'Prioridade comercial alta',
+                    value: formatCount(high),
+                    note: percent(
+                        total && high != null
+                            ? high / total * 100
+                            : undefined,
+                    ) + ' dos clientes avaliados',
+                  },
+                ]}
             />
-        }
-      </DataState>
-    </Panel>
 
-    <Panel
-        title="Aprofundamento individual"
-        subtitle="Avaliação de oportunidades e evidências financeiras"
-        action={cliente &&
-            <button
-                className="text-button"
-                onClick={() => onClient(cliente)}
-            >
-              Abrir ficha
-            </button>
-        }
-    >
+            <div className="commercial-priority-grid">
 
-      <ClientPicker
-          clients={clients}
-          cliente={cliente}
-          onSelect={onSelect}
-      />
+              <Panel
+                  title="Prioridades identificadas"
+                  subtitle={`Distribuição entre os ${formatCount(determined)} clientes com classificação determinada`}
+                  className="reference-panel"
+              >
+                {determined ? (
+                    <div className="priority-bars">
+                      {priorityLevels.map(level => {
+                        const count = data!.determinados.filter(
+                            item => item.prioridade === level.key,
+                        ).length;
 
-      <DataState
-          query={opportunities}
-          empty={cliente
-              ? 'Nenhuma avaliação de oportunidades para esta data.'
-              : 'Selecione um cliente para consultar as evidências.'}
-      >
+                        const share = count / determined * 100;
 
-        {opportunities.data?.length
-            ? <OpportunityDetails items={opportunities.data} />
-            : <div className="breakdown-empty">
-              Nenhuma oportunidade retornada para este cliente.
+                        return (
+                            <div key={level.key}>
+                              <div className="priority-bar-label">
+                                <span>{level.label}</span>
+                                <span>
+                                  {formatCount(count)} · {percent(share)}
+                                </span>
+                              </div>
+
+                              <div className="priority-bar-track">
+                                <div style={{
+                                  width: share + '%',
+                                  backgroundColor: priorityColors[level.label],
+                                }} />
+                              </div>
+                            </div>
+                        );
+                      })}
+                    </div>
+                ) : (
+                    <p className="breakdown-empty">
+                      Nenhuma prioridade determinada.
+                    </p>
+                )}
+
+                <p className="commercial-note">
+                  {determined && high != null
+                      ? `${percent(high / determined * 100)} dos clientes com classificação determinada apresentam prioridade alta.`
+                      : 'Não há classificação determinada neste recorte.'}
+                </p>
+              </Panel>
+
+              <Panel
+                  title="Cobertura da classificação comercial"
+                  className="reference-panel"
+              >
+                <div className="commercial-coverage">
+                  <strong>{percent(coverage)}</strong>
+
+                  <div className="priority-bar-track">
+                    <div style={{
+                      width: (coverage ?? 0) + '%',
+                      backgroundColor: chartColors.mint,
+                    }} />
+                  </div>
+
+                  <div className="priority-bar-label">
+                    <span>Classificação determinada</span>
+                    <span>{formatCount(determined)}</span>
+                  </div>
+
+                  <div className="priority-bar-label">
+                    <span>Classificação indeterminada</span>
+                    <span>{formatCount(data?.indeterminados.length)}</span>
+                  </div>
+                </div>
+
+                <p className="commercial-note">
+                  A insuficiência de evidências limita a determinação da prioridade comercial, mas não impede a
+                  identificação de oportunidades específicas de relacionamento.
+                </p>
+              </Panel>
+
             </div>
-        }
+          </DataState>
+        </section>
 
-      </DataState>
+        {/* Oportunidades de relacionamento */}
 
-    </Panel>
+        <section className="commercial-section">
 
-  </div>;
+          <h2 className="history-chart-heading">
+            Oportunidades de relacionamento
+          </h2>
+
+          <p className="live-caption">
+            Incidência das condições financeiras que fundamentam o potencial de relacionamento.
+          </p>
+
+          <DataState
+              query={commercial}
+              empty="Nenhuma avaliação comercial disponível."
+          >
+            <ReferenceMetrics
+                className="macro-metrics commercial-metrics"
+                items={incidence.map(item => ({
+                  label: item.label,
+                  value: formatCount(item.confirmados),
+                  note: (
+                      total
+                          ? percent(item.confirmados / total * 100)
+                          : '—'
+                  ) + ' dos clientes avaliados',
+                }))}
+            />
+
+          </DataState>
+        </section>
+
+        <section className="commercial-section">
+
+          <h2 className="history-chart-heading">
+            Comportamento e potencial comercial
+          </h2>
+
+          <p className="live-caption">
+            Incidência das oportunidades nos diferentes perfis comportamentais.
+          </p>
+
+          <div className="commercial-analysis-grid">
+
+            <Panel
+                title="Incidência e cobertura das oportunidades"
+                className="reference-panel"
+            >
+              <DataState
+                  query={commercial}
+                  empty="Nenhuma avaliação comercial disponível."
+              >
+              <div className="commercial-analysis-chart">
+                <div className="coverage-legend">
+                  {[
+                    ['Confirmado', evidenceColors.confirmed],
+                    ['Não confirmado', evidenceColors.notConfirmed],
+                    ['Indeterminado na priorização', evidenceColors.undetermined],
+                    ['Indisponível', evidenceColors.missing],
+                  ].map(([label, color]) => (
+                      <span key={label}>
+                        <i style={{ backgroundColor: color }} />
+                        {label}
+                      </span>
+                  ))}
+                </div>
+
+                {total ? (
+                    <div className="commercial-incidence">
+                      {incidence.map(item => {
+                        const parts = [
+                          {
+                            label: 'confirmados',
+                            value: item.confirmados,
+                            color: evidenceColors.confirmed,
+                          },
+                          {
+                            label: 'não confirmados',
+                            value: item.naoConfirmados,
+                            color: evidenceColors.notConfirmed,
+                          },
+                          {
+                            label: 'indeterminados',
+                            value: item.indeterminados,
+                            color: evidenceColors.undetermined,
+                          },
+                          {
+                            label: 'indisponíveis',
+                            value: item.indisponiveis,
+                            color: evidenceColors.missing,
+                          },
+                        ];
+
+                        return (
+                            <div key={item.key}>
+                              <div className="priority-bar-label">
+                                <span>{item.label}</span>
+                                <span>
+                                  {percent(item.confirmados / total * 100)}
+                                  {' '}confirmados
+                                </span>
+                              </div>
+
+                              <div className="coverage-track">
+                                {parts.map(part => (
+                                    <div
+                                        key={part.label}
+                                        title={formatCount(part.value) + ' ' + part.label}
+                                        style={{
+                                          width: part.value / total * 100 + '%',
+                                          backgroundColor: part.color,
+                                        }}
+                                    />
+                                ))}
+                              </div>
+
+                              <div className="commercial-counts">
+                                {parts.map(part => (
+                                    <span key={part.label}>
+                                      {formatCount(part.value)} {part.label}
+                                    </span>
+                                ))}
+                              </div>
+                            </div>
+                        );
+                      })}
+                    </div>
+                ) : (
+                    <p className="breakdown-empty">
+                      Nenhum cliente avaliado.
+                    </p>
+                )}
+              </div>
+
+              <div className="commercial-coverage-grid">
+                {incidence.map(item => (
+                    <div key={item.key}>
+                      <span>{item.label}</span>
+                      <strong>{percent(item.coverage)}</strong>
+                      <small>Cobertura da avaliação</small>
+                    </div>
+                ))}
+              </div>
+
+              <StrategicInsight
+                  title="Leitura das oportunidades comerciais"
+                  paragraphs={[
+                    leading > 0
+                        ? `Maior quantidade de confirmações: ${leadingNames} (${formatCount(leading)}). A comparação deve 
+                        considerar a cobertura de cada critério.` : 'Não foram identificadas confirmações neste recorte. ' +
+                        'Isso não implica ausência de potencial.', 'A centralização bancária exige informações consolidadas ' +
+                    'e consentimento Open Finance vigente. Um mesmo cliente pode apresentar mais de uma oportunidade de relacionamento.',
+                  ]}
+              />
+
+              </DataState>
+            </Panel>
+
+            <Panel
+                title="Potencial comercial por segmento"
+                subtitle="Segmentação de 90 dias · Oportunidades de 30 dias"
+                className="reference-panel"
+            >
+              <DataState
+                  query={profiles}
+                  empty="Cruzamento comercial indisponível."
+              >
+                {profiles.data && (
+                    <OpportunityMatrixChart data={profiles.data} />
+                )}
+              </DataState>
+            </Panel>
+
+          </div>
+        </section>
+
+        {/* Síntese comercial */}
+
+        <Panel
+            title="Síntese comercial da carteira"
+            className="reference-panel"
+        >
+          <div className="strategic-synthesis">
+
+            <StrategicInsight
+                title="Potencial de relacionamento"
+                paragraphs={[
+                  data && total
+                      ? leading > 0
+                          ? `${leadingNames} apresenta a maior quantidade de confirmações, com ${formatCount(leading)} clientes. 
+                          Entre os critérios avaliados, foram observadas as seguintes incidências: ${incidence.map(item =>
+                              `${item.label.toLowerCase()} (${formatCount(item.confirmados)} clientes)`
+                          ).join(', ')}. Esses resultados subsidiam a identificação de possibilidades de ampliação do 
+                          relacionamento financeiro.` : 'Nenhuma oportunidade foi confirmada no recorte analisado. A ' +
+                          'ausência de confirmações deve ser interpretada considerando a disponibilidade das evidências.'
+                      : 'A avaliação das oportunidades está indisponível.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Disponibilidade das evidências"
+                paragraphs={[
+                  data && total
+                      ? `A cobertura das avaliações corresponde a ${incidence.map(item =>
+                          `${percent(item.coverage)} para ${item.label.toLowerCase()}`
+                      ).join(', ')}. A disponibilidade de evidências deve ser considerada na comparação entre as 
+                      oportunidades e na interpretação do potencial comercial da carteira.`
+                      : 'A cobertura das avaliações está indisponível.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Relacionamento e perfil comportamental"
+                paragraphs={[
+                  profiles.data?.segmentos.length
+                      ? `A centralização bancária apresenta confirmações em ${profiles.data.segmentos.filter(segment =>
+                          (segment.oportunidades['CENTRALIZACAO_BANCARIA']?.confirmados ?? 0) > 0
+                      ).length} dos ${profiles.data.segmentos.length} segmentos comportamentais apresentados. O 
+                      cruzamento entre perfis e oportunidades permite compreender diferentes possibilidades de 
+                      relacionamento, respeitando as particularidades financeiras de cada grupo.`
+                      : 'O cruzamento entre oportunidades e perfis comportamentais está indisponível.',
+                ]}
+            />
+
+            <StrategicInsight
+                title="Priorização comercial"
+                paragraphs={[
+                  determined != null && high != null && determined > 0
+                      ? `Dos ${formatCount(determined)} clientes com prioridade comercial determinada, ${formatCount(high)} 
+                      apresentam prioridade alta, representando ${percent(high / determined * 100)} desse grupo. A existência 
+                      de ${formatCount(data?.indeterminados.length)} classificações indeterminadas e a cobertura de 
+                      ${percent(coverage)} devem ser consideradas na interpretação dos resultados para toda a população avaliada.`
+                      : data ? 'Não há prioridades comerciais determinadas neste recorte. A insuficiência de evidências impede ' +
+                          'conclusões abrangentes sobre a carteira.' : 'A priorização comercial está indisponível.',
+                ]}
+            />
+
+          </div>
+
+          <p className="commercial-note">
+            Os resultados subsidiam a análise estratégica do relacionamento bancário, não substituindo a avaliação
+            individual nem os critérios de elegibilidade para produtos e serviços financeiros.
+          </p>
+        </Panel>
+
+        {/* Consulta e acompanhamento */}
+
+        <section className="commercial-section">
+
+          <h2 className="history-chart-heading">
+            Consulta e acompanhamento
+          </h2>
+
+          <Panel
+              title="Priorização do acompanhamento comercial"
+              subtitle="Consulta das prioridades e evidências individuais"
+              className="reference-panel"
+          >
+            <DataState
+                query={commercial}
+                empty="Nenhuma prioridade comercial para a data selecionada."
+            >
+              {data && (
+                  <PriorityTable
+                      data={data}
+                      clients={clientsById}
+                      onSelect={onClient}
+                  />
+              )}
+            </DataState>
+          </Panel>
+        </section>
+      </div>
+  );
 }
 
-export function MovementComparison({entradas, saidas, showSummary = true,}: {
-  entradas?: number | null;
-  saidas?: number | null;
-  showSummary?: boolean;
-}) {
+export function MovementComparison({entradas, saidas, showSummary = true,}: { entradas?: number | null; saidas?: number | null; showSummary?: boolean; }) {
   if (entradas == null || saidas == null) {
     return <p className="breakdown-empty">
       Movimentação financeira indisponível para este recorte.
@@ -1797,9 +2070,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: {
   </>;
 }
 
-export function StrategicHeading({ screen }: {
-  screen: 'riscos' | 'segmentacao' | 'previsoes' | 'oportunidades';
-}) {
+export function StrategicHeading({ screen }: { screen: 'riscos' | 'segmentacao' | 'previsoes' | 'oportunidades'; }) {
   if (screen === 'riscos') {
     return <PageHeading
         eyebrow="INTELIGÊNCIA PREVENTIVA"

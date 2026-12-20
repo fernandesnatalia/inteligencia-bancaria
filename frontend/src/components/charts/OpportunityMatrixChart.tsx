@@ -1,9 +1,5 @@
-import {chartColors, segmentationColors, evidenceColors,} from './BaseChart';
+import { chartColors, segmentationColors } from './BaseChart';
 import type { SegmentAnalysis } from '../../strategicApi';
-
-type Props = {
-    data: SegmentAnalysis;
-};
 
 const categories = [
     {
@@ -20,9 +16,19 @@ const categories = [
     },
 ];
 
-export function OpportunityMatrixChart({ data }: Props) {
+const format = (value: number) =>
+    value.toLocaleString('pt-BR', {
+        maximumFractionDigits: 1,
+    }) + '%';
 
-    const segments = data.segmentos;
+const count = (value: number) =>
+    value.toLocaleString('pt-BR');
+
+export function OpportunityMatrixChart({ data }: { data: SegmentAnalysis }) {
+
+    const segments = [...data.segmentos].sort(
+        (a, b) => b.clientes - a.clientes,
+    );
 
     if (!segments.length) {
         return <p className="breakdown-empty">
@@ -30,49 +36,46 @@ export function OpportunityMatrixChart({ data }: Props) {
         </p>;
     }
 
-    function format(value: number) {
-        return value.toLocaleString('pt-BR', {
-            maximumFractionDigits: 1,
-        }) + '%';
-    }
-
-    const totals = categories.map(category => {
-
-        const result = {
-            name: category.label,
-            confirmados: 0,
-            naoConfirmados: 0,
-            indeterminados: 0,
-            indisponiveis: 0,
-        };
-
-        for (const segment of segments) {
-
+    const cells = segments.flatMap(segment =>
+        categories.map(category => {
             const criterion = segment.oportunidades[category.key];
 
-            if (!criterion) {
-                result.indisponiveis += segment.clientes;
-                continue;
-            }
+            const evaluated = criterion
+                ? criterion.confirmados + criterion.naoConfirmados
+                : 0;
 
-            result.confirmados += criterion.confirmados;
-            result.naoConfirmados += criterion.naoConfirmados;
-            result.indeterminados += criterion.indeterminados;
-            result.indisponiveis += criterion.indisponiveis;
-        }
+            return {
+                segment, category, criterion, evaluated,
+                value: criterion && evaluated && segment.clientes
+                    ? criterion.confirmados / segment.clientes * 100
+                    : null,
+            };
+        }),
+    );
 
-        return result;
-    });
+    const ranked = cells
+        .filter(cell => cell.value != null && cell.value > 0)
+        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+
+    const highest = ranked[0];
+
+    const leaders = highest
+        ? ranked.filter(cell => cell.value === highest.value)
+        : [];
+
+    const centralization = cells.filter(cell =>
+        cell.category.key === 'CENTRALIZACAO_BANCARIA'
+        && (cell.criterion?.confirmados ?? 0) > 0,
+    ).length;
 
     return <>
-
-        <details className="matrix-details">
-            <summary>Detalhamento das avaliações por segmento</summary>
+        <div className="commercial-analysis-chart">
             <div className="table-scroll">
-                <table className="opportunity-matrix">
+                <table className="opportunity-matrix commercial-matrix">
                     <thead>
                     <tr>
                         <th>Segmento</th>
+
                         {categories.map(category => (
                             <th key={category.key}>
                                 {category.label}
@@ -85,156 +88,124 @@ export function OpportunityMatrixChart({ data }: Props) {
                     {segments.map(segment => (
                         <tr key={segment.segmento}>
                             <td>
-                                <strong>{segment.segmento}</strong>
-                                <small>{segment.clientes} clientes</small>
+                                <div
+                                    className="commercial-segment-name"
+                                    style={{
+                                        borderColor: segmentationColors[segment.segmento]
+                                            ?? chartColors.neutral,
+                                    }}
+                                >
+                                    <strong>{segment.segmento}</strong>
+                                    <small>{count(segment.clientes)} clientes</small>
+                                </div>
                             </td>
 
-                            {categories.map(category => {
-                                const criterion =
-                                    segment.oportunidades[category.key];
+                            {cells
+                                .filter(cell => cell.segment === segment)
+                                .map(cell => (
+                                    <td key={cell.category.key}>
+                                        <div className="commercial-matrix-cell">
+                                            <strong>
+                                                {cell.value == null
+                                                    ? '—'
+                                                    : format(cell.value)}
+                                            </strong>
 
-                                const evaluated = criterion
-                                    ? criterion.confirmados + criterion.naoConfirmados
-                                    : 0;
-
-                                const value = criterion && evaluated && segment.clientes
-                                    ? criterion.confirmados / segment.clientes * 100
-                                    : null;
-
-                                return (
-                                    <td key={category.key}>
-                                        {value === null ? '—' : (
-                                            <>
-                                                <strong>{format(value)}</strong>
-                                                <div className="matrix-track">
-                                                    <div
-                                                        className="matrix-fill"
-                                                        style={{
-                                                            width: `${value}%`,
-                                                            backgroundColor:
-                                                                segmentationColors[segment.segmento]
-                                                                ?? chartColors.neutral,
-                                                        }}
-                                                    />
-                                                </div>
-                                            </>
-                                        )}
+                                            <div className="matrix-track">
+                                                <div
+                                                    className="matrix-fill"
+                                                    style={{
+                                                        width: (cell.value ?? 0) + '%',
+                                                        backgroundColor:
+                                                            segmentationColors[segment.segmento]
+                                                            ?? chartColors.neutral,
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
                                     </td>
-                                );
-                            })}
+                                ))}
                         </tr>
                     ))}
                     </tbody>
                 </table>
             </div>
-        </details>
+        </div>
 
-        <p className="live-caption">
-            Cada percentual representa a proporção de clientes com
-            oportunidade confirmada sobre o total do segmento.
-            O símbolo — indica ausência de avaliação determinada.
-        </p>
+        <div className="commercial-coverage-grid commercial-matrix-summary">
 
-        <h3 className="history-chart-heading">
-            Cobertura da avaliação por oportunidade
-        </h3>
+            <div>
+                <span>Maior incidência observada</span>
 
-        <div className="opportunity-coverage">
-            {totals.map(item => {
-                const parts = [
-                    { label: 'Confirmados', value: item.confirmados, color: evidenceColors.confirmed },
-                    { label: 'Não confirmados', value: item.naoConfirmados, color: evidenceColors.notConfirmed },
-                    { label: 'Indeterminados', value: item.indeterminados, color: evidenceColors.undetermined },
-                    { label: 'Indisponíveis', value: item.indisponiveis, color: evidenceColors.missing },
-                ];
+                <strong>
+                    {highest?.value != null
+                        ? format(highest.value)
+                        : '—'}
+                </strong>
 
-                const total = parts.reduce((sum, part) => sum + part.value, 0);
-
-                return (
-                    <div key={item.name}>
-                        <span>{item.name}</span>
-
-                        <div className="coverage-track">
-                            {parts.map(part => (
-                                <div
-                                    key={part.label}
-                                    title={`${part.label}: ${part.value}`}
-                                    style={{
-                                        width: `${total ? part.value / total * 100 : 0}%`,
-                                        backgroundColor: part.color,
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                );
-            })}
-
-            <div className="coverage-legend">
-                {Object.entries({
-                    'Confirmados': evidenceColors.confirmed,
-                    'Não confirmados': evidenceColors.notConfirmed,
-                    'Indeterminados': evidenceColors.undetermined,
-                    'Indisponíveis': evidenceColors.missing,
-                }).map(([label, color]) => (
-                    <span key={label}>
-                <i style={{ backgroundColor: color }} />
-                        {label}
-            </span>
+                {leaders.map(cell => (
+                    <small key={cell.segment.segmento + cell.category.key}>
+                        {cell.category.label} · {cell.segment.segmento}
+                    </small>
                 ))}
             </div>
+
+            <div>
+                <span>Centralização bancária</span>
+                <strong>{centralization} de {segments.length}</strong>
+                <small>Segmentos com oportunidades confirmadas</small>
+            </div>
+
         </div>
 
-        <div className="table-scroll">
-            <table>
-                <thead>
-                <tr>
-                    <th>Segmento</th>
-                    <th>Oportunidade</th>
-                    <th>Confirmados</th>
-                    <th>Não confirmados</th>
-                    <th>Indeterminados</th>
-                    <th>Indisponíveis</th>
-                    <th>Cobertura</th>
-                </tr>
-                </thead>
+        <div className="commercial-analysis-reading">
+            <h3>Leitura do potencial por segmento</h3>
 
-                <tbody>
-                {segments.flatMap(segment =>
-                    categories.map(category => {
+            <p className="live-caption">
+                A comparação entre perfis considera as confirmações sobre o total de cada segmento. Diferentes
+                coberturas de avaliação podem limitar a interpretação.
+            </p>
 
-                        const criterion = segment.oportunidades[category.key];
+            <details className="matrix-details">
+                <summary>
+                    Consultar detalhamento das avaliações por segmento
+                </summary>
 
-                        if (!criterion) return null;
+                <div className="table-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Segmento</th>
+                            <th>Oportunidade</th>
+                            <th>Confirmados</th>
+                            <th>Não confirmados</th>
+                            <th>Indeterminados</th>
+                            <th>Indisponíveis</th>
+                            <th>Cobertura</th>
+                        </tr>
+                        </thead>
 
-                        const evaluated =
-                            criterion.confirmados + criterion.naoConfirmados;
+                        <tbody>
+                        {cells.map(({ segment, category, criterion, evaluated }) => (
+                            <tr key={segment.segmento + category.key}>
+                                <td>{segment.segmento}</td>
+                                <td>{category.label}</td>
 
-                        return <tr key={segment.segmento + category.key}>
-                            <td>{segment.segmento}</td>
-                            <td>{category.label}</td>
-                            <td>{criterion.confirmados}</td>
-                            <td>{criterion.naoConfirmados}</td>
-                            <td>{criterion.indeterminados}</td>
-                            <td>{criterion.indisponiveis}</td>
-                            <td>
-                                {segment.clientes
-                                    ? format(evaluated / segment.clientes * 100)
-                                    : '—'}
-                            </td>
-                        </tr>;
-                    })
-                )}
-                </tbody>
-            </table>
+                                <td>{criterion ? count(criterion.confirmados) : '—'}</td>
+
+                                <td>{criterion ? count(criterion.naoConfirmados) : '—'}</td>
+
+                                <td>{criterion ? count(criterion.indeterminados) : '—'}</td>
+
+                                <td>{count(criterion?.indisponiveis ?? segment.clientes)}</td>
+
+                                <td>{segment.clientes ? format(evaluated / segment.clientes * 100) : '—'}</td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
         </div>
-
-        <p className="live-caption">
-            A segmentação utiliza 90 dias de indicadores PagBank.
-            As oportunidades utilizam avaliações de 30 dias na mesma
-            data de referência. O cruzamento apoia a interpretação
-            estratégica e não determina automaticamente ofertas.
-        </p>
-
     </>;
 }

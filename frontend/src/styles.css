@@ -8106,3 +8106,345 @@ elementos renderizados pelo remark-gfm.*/
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Potencial comercial */
+
+.commercial-view,
+.commercial-page {
+    gap: 18px;
+    min-width: 0;
+}
+
+.commercial-page {
+    container-type: inline-size;
+}
+
+.commercial-view .page-heading-row .reference-heading,
+.commercial-view > .live-caption {
+    margin: 0;
+}
+
+.commercial-section {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.reference-shell .commercial-section > .history-chart-heading {
+    font-size: 21px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.commercial-section > .live-caption {
+    margin: -8px 0 0;
+}
+
+/* Disposição dos painéis comerciais */
+
+.commercial-analysis-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 16px;
+}
+
+.commercial-analysis-chart {
+    min-width: 0;
+}
+
+.commercial-analysis-reading {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+}
+
+/* Tipografia da matriz comercial */
+
+.reference-shell .commercial-matrix th {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.reference-shell .commercial-segment-name strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.reference-shell .commercial-segment-name small {
+    font-size: 14px;
+}
+
+.reference-shell .commercial-page .matrix-details summary {
+    font-size: 16px;
+    line-height: 1.6;
+    font-weight: 500;
+}
+
+.commercial-page .matrix-details {
+    border-color: var(--border);
+}
+
+/* Alinhamento das linhas divisórias */
+
+@container (min-width: 681px) {
+    .commercial-priority-grid {
+        grid-template-rows: auto auto auto;
+    }
+
+    .commercial-priority-grid > .reference-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: subgrid;
+        grid-row: 1 / span 3;
+        align-items: start;
+        justify-items: stretch;
+    }
+
+    .commercial-priority-grid .panel-heading,
+    .commercial-priority-grid .commercial-note {
+        margin: 0;
+    }
+
+    .commercial-priority-grid .priority-bars,
+    .commercial-priority-grid .commercial-coverage,
+    .commercial-priority-grid .priority-bar-track,
+    .commercial-priority-grid .commercial-note {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* Visualização desktop */
+
+@container (min-width: 980px) {
+    .commercial-analysis-grid {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-rows: repeat(4, min-content);
+    }
+
+    .commercial-analysis-grid > .reference-panel {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: 1 / span 4;
+        align-items: start;
+        min-width: 0;
+    }
+
+    .commercial-analysis-grid .panel-heading {
+        grid-row: 1;
+        margin: 0;
+    }
+
+    .commercial-analysis-grid .commercial-analysis-chart {
+        grid-row: 2;
+    }
+
+    .commercial-analysis-grid .commercial-coverage-grid {
+        grid-row: 3;
+        margin: 0;
+        padding: 16px 0 0;
+    }
+
+    .commercial-analysis-grid > .reference-panel > .strategic-insight,
+    .commercial-analysis-grid .commercial-analysis-reading {
+        grid-row: 4;
+        margin: 0;
+        padding-top: 16px;
+    }
+
+    .commercial-analysis-grid .matrix-details {
+        margin-top: 16px;
+    }
+
+    .commercial-matrix-cell {
+        padding: 12px 8px;
+    }
+}
+
+/* Indicadores */
+
+.reference-shell .analytics-kpi-grid.commercial-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.reference-shell .commercial-metrics .analytics-kpi {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 18px 20px;
+    min-height: 0;
+}
+
+.reference-shell .commercial-metrics .analytics-kpi-value strong {
+    font-size: 30px;
+}
+
+/* Prioridades comerciais */
+
+.commercial-priority-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+}
+
+.commercial-priority-grid > .reference-panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.reference-shell .commercial-page .panel-heading h2 {
+    font-size: 25px;
+    font-weight: 500;
+}
+
+.commercial-page .priority-bar-track,
+.commercial-page .coverage-track {
+    height: 10px;
+}
+
+/* Cobertura da classificação */
+
+.commercial-coverage > strong {
+    display: block;
+    margin: 4px 0 12px;
+    font-size: 28px;
+    color: var(--value);
+}
+
+.commercial-coverage .priority-bar-label {
+    margin: 12px 0;
+}
+
+.commercial-note {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.commercial-priority-grid .commercial-note {
+    margin-top: auto;
+}
+
+/* Incidência das oportunidades */
+
+.commercial-incidence {
+    display: grid;
+    gap: 22px;
+    margin: 20px 0;
+}
+
+.commercial-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.commercial-coverage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px 0;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.commercial-coverage-grid > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.commercial-coverage-grid span,
+.commercial-coverage-grid small {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.commercial-coverage-grid strong {
+    font-size: 23px;
+    color: var(--value);
+}
+
+/* Matriz comercial */
+
+.commercial-matrix {
+    width: 100%;
+    min-width: 520px;
+    table-layout: fixed;
+}
+
+.reference-shell .commercial-matrix th,
+.reference-shell .commercial-matrix td {
+    white-space: normal;
+    text-align: center;
+    border-bottom: none;
+    padding: 8px;
+}
+
+.reference-shell .commercial-matrix th:first-child,
+.reference-shell .commercial-matrix td:first-child {
+    text-align: left;
+    width: 28%;
+}
+
+.commercial-segment-name {
+    border-left: 4px solid var(--muted);
+    padding-left: 12px;
+}
+
+.commercial-matrix-cell {
+    padding: 16px 12px;
+    border-radius: 8px;
+    background: #242d2d;
+}
+
+.commercial-matrix-cell strong {
+    font-size: 20px;
+    color: var(--value);
+}
+
+.commercial-matrix-caption {
+    text-align: center;
+}
+
+.commercial-matrix-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Navegação */
+
+.commercial-view > .panel-navigation {
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
+/* Responsividade */
+
+@container (max-width: 680px) {
+    .commercial-priority-grid {
+        grid-template-columns: minmax(2, 1fr);
+    }
+}
+
+@container (max-width: 520px) {
+    .reference-shell .analytics-kpi-grid.commercial-metrics,
+    .commercial-coverage-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

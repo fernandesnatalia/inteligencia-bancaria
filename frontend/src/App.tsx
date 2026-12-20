@@ -280,10 +280,7 @@ function App() {
   );
 }
 
-function Workspace({access, onLogout,}: {
-  access: Permissions;
-  onLogout: () => void;
-}) {
+function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => void; }) {
   const [screen, setScreen] = useState<Tela>(
       access.dashboard ? 'dashboard' : access.risk ? 'riscos' : 'oportunidades',
   );
@@ -648,7 +645,7 @@ function Workspace({access, onLogout,}: {
                 />
             )}
 
-            {strategic && screen !== 'riscos' && screen !== 'segmentacao' && (
+            {strategic && screen !== 'riscos' && screen !== 'segmentacao' && screen !== 'oportunidades' && (
                 <>
                   <StrategicHeading screen={screen} />
 
@@ -746,7 +743,53 @@ function Workspace({access, onLogout,}: {
 
             {screen === 'previsoes' && <Forecasts {...selection} onChat={openChat} />}
 
-            {screen === 'oportunidades' && access.business && <Opportunities {...selection} />}
+            {screen === 'oportunidades' && access.business && (
+                <div className="reference-page commercial-view">
+
+                  <div className="page-heading-row">
+                    <ReferenceHeading icon="trend">
+                      Potencial comercial
+                    </ReferenceHeading>
+
+                    <button
+                        className="assistant-access-button"
+                        onClick={() => openChat()}
+                    >
+                      <Icon name="chat" size={17} />
+                      Consultar assistente
+                    </button>
+                  </div>
+
+                  <p className="live-caption">
+                    Identificação de oportunidades de relacionamento bancário a partir do
+                    comportamento financeiro dos clientes, considerando as características
+                    da carteira e a disponibilidade das evidências comerciais.
+                  </p>
+
+                  <div className="risk-date">
+                    <ReferenceDate date={date} setDate={filters.setDate} />
+                  </div>
+
+                  <Opportunities {...selection} />
+
+                  <div className="panel-navigation">
+                    <button
+                        className="text-button"
+                        onClick={() => setScreen('segmentacao')}
+                    >
+                      Segmentação comportamental <Icon name="arrow" size={15} />
+                    </button>
+
+                    <button
+                        className="text-button"
+                        onClick={() => setScreen('previsoes')}
+                    >
+                      Perspectivas financeiras <Icon name="arrow" size={15} />
+                    </button>
+                  </div>
+
+                </div>
+            )}
 
             {screen === 'assistente' && (
                 <>
