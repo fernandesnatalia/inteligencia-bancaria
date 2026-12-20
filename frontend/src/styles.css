@@ -3595,7 +3595,7 @@ button.reference-metric:hover {
 
 .reference-panel {
     min-width: 0;
-    padding: 24px;
+    padding: var(--painel-padding);
     background: linear-gradient(155deg, #1b1c1c, #0c0e0e 88%);
     border: 1px solid #323737;
     border-radius: 18px;
@@ -4478,10 +4478,6 @@ button.reference-metric:hover {
     min-width: 0;
 }
 
-.reference-dashboard-panels .macro-metrics {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
-}
-
 .reference-dashboard-panels .macro-metrics .reference-metric {
     min-height: 118px;
     padding: 14px 12px;
@@ -4673,12 +4669,12 @@ button.reference-metric:hover {
 }
 
 .reference-shell .panel {
-    padding: 24px;
+    padding: var(--painel-padding);
     border-radius: 16px;
 }
 
 .reference-shell .panel-heading {
-    margin-bottom: 22px;
+    margin-bottom: var(--painel-espacamento);
     gap: 16px;
     flex-wrap: wrap;
 }
@@ -4762,20 +4758,17 @@ button.reference-metric:hover {
 
 .analytics-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 190px), 1fr)
-  );
-    gap: 18px;
-    margin-block: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--kpi-largura-minima)), 1fr));
+    gap: var(--kpi-espacamento);
+    margin-block: 12px;
 }
 
 .analytics-kpi {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 145px;
-    padding: 22px;
+    min-height: 0;
+    padding: var(--kpi-padding);
     border: 1px solid #303938;
     border-radius: 14px;
     background: linear-gradient(145deg, #191e1f, #111516);
@@ -4885,8 +4878,8 @@ button.reference-metric:hover {
     font-size: var(--texto-analise);
     line-height: 1.7;
     border-top: 1px solid #303938;
-    padding-top: 16px;
-    margin-top: 16px;
+    padding-top: 12px;
+    margin-top: 12px;
 }
 
 .reference-shell .reference-dashboard-panels {
@@ -4985,9 +4978,6 @@ button.reference-metric:hover {
 }
 
 @media (max-width: 600px) {
-    .analytics-kpi-grid {
-        grid-template-columns: 1fr;
-    }
 
     .reference-shell .reference-content {
         padding: 14px;
@@ -5039,27 +5029,11 @@ button.reference-metric:hover {
     box-sizing: border-box;
 }
 
-.reference-shell .analytics-kpi-grid.macro-metrics {
-    grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 190px), 1fr)
-  );
-}
-
-.reference-shell
-.reference-dashboard-panels
-.analytics-kpi-grid {
-    grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 140px), 1fr)
-  );
-}
-
 .reference-shell
 .reference-dashboard-panels
 .analytics-kpi {
-    min-height: 135px;
-    padding: 18px;
+    min-height: 0;
+    padding: var(--kpi-padding);
 }
 
 .reference-shell
@@ -5072,11 +5046,11 @@ button.reference-metric:hover {
 }
 
 .reference-shell .analytics-chart-panel {
-    min-height: 420px;
+    min-height: 0;
 }
 
 .reference-shell .analytics-chart-content {
-    margin-block: 16px;
+    margin-block: 8px;
 }
 
 .reference-shell .live-page {
@@ -5114,16 +5088,6 @@ button.reference-metric:hover {
     font-size: var(--texto-rodape);
 }
 
-@media (max-width: 700px) {
-    .reference-shell .analytics-kpi-grid,
-    .reference-shell .analytics-kpi-grid.macro-metrics,
-    .reference-shell
-    .reference-dashboard-panels
-    .analytics-kpi-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 /* Identificação visual dos clientes */
 
 .client-avatar,
@@ -5153,19 +5117,12 @@ button.reference-metric:hover {
     gap: 24px;
 }
 
-.reference-shell .analytics-kpi-grid.macro-metrics {
-    grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 240px), 1fr)
-  );
-}
-
 .reference-shell .analytics-kpi-value strong {
     font-size: var(--kpi-valor);
     line-height: 1.3;
     letter-spacing: -0.5px;
     word-break: normal;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
 }
 
 .reference-shell .panel-heading p,
@@ -5806,7 +5763,7 @@ elementos renderizados pelo remark-gfm.*/
 .financial-movement-bars {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--painel-espacamento);
 }
 
 .financial-movement-bars span,
@@ -5863,11 +5820,12 @@ elementos renderizados pelo remark-gfm.*/
 
 .financial-movement-bars h3 {
     font-size: var(--titulo-painel);
+    margin: 0;
 }
 
 .financial-insight {
-    margin-top: 28px;
-    padding: 24px 0 8px;
+    margin-top: 16px;
+    padding: 12px 0 8px;
     border-top: 1px solid #303938;
 }
 
@@ -5936,11 +5894,6 @@ elementos renderizados pelo remark-gfm.*/
     flex-direction: column;
     height: 100%;
     min-width: 0;
-}
-
-.reference-shell .strategic-overview .macro-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
 }
 
 .reference-shell .strategic-overview .analytics-kpi {
@@ -6216,11 +6169,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .strategic-overview .macro-metrics {
-    min-height: 120px;
+    min-height: 0;
 }
 
 .strategic-panel-distribution {
-    min-height: 136px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -6262,14 +6215,10 @@ elementos renderizados pelo remark-gfm.*/
 /* Indicadores financeiros */
 
 .reference-shell .macro-metrics.financial-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
     margin: 12px 0;
 }
 
 .reference-shell .macro-metrics.financial-complementary-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
     margin: 12px 0 0;
 }
 
@@ -6383,21 +6332,13 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Responsividade */
 
-@media (min-width: 1800px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-    }
-}
-
 @media (max-width: 1100px) {
     .financial-history-grid,
     .financial-movement-grid {
         grid-template-columns: 1fr;
     }
 
-    .financial-analysis-summary.financial-summary-plain,
-    .reference-shell .macro-metrics.financial-metrics {
+    .financial-analysis-summary.financial-summary-plain {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -6407,16 +6348,10 @@ elementos renderizados pelo remark-gfm.*/
         grid-template-columns: minmax(0, 1fr);
         gap: 28px;
     }
-
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 640px) {
-    .financial-analysis-summary.financial-summary-plain,
-    .reference-shell .macro-metrics.financial-metrics,
-    .reference-shell .macro-metrics.financial-complementary-metrics {
+    .financial-analysis-summary.financial-summary-plain {
         grid-template-columns: 1fr;
     }
 }
@@ -6443,22 +6378,16 @@ elementos renderizados pelo remark-gfm.*/
     color: var(--financial-negative);
 }
 
-.reference-shell .macro-metrics.financial-metrics-wide {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px 32px;
-}
-
 .reference-shell .financial-metrics-wide .analytics-kpi {
     background: var(--surface);
     border: none;
     border-radius: 8px;
-    padding: 16px 20px;
+    padding: var(--kpi-padding);
     min-width: 0;
     min-height: 0;
 }
 
 .reference-shell .macro-metrics.financial-concentration-metric {
-    grid-template-columns: minmax(0, 1fr);
     margin: auto 0 0;
 }
 
@@ -6466,16 +6395,7 @@ elementos renderizados pelo remark-gfm.*/
     min-height: 0;
 }
 
-@media (max-width: 1100px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 640px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: minmax(0, 1fr);
-    }
 
     .financial-history-section {
         padding: 14px;
@@ -6483,10 +6403,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 @media (max-width: 640px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 12px;
-    }
 
     .financial-history-section {
         padding: 0;
@@ -6502,7 +6418,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .financial-movement-bars {
-    gap: 20px;
+    gap: var(--painel-espacamento);
 }
 
 .financial-movement-bars .movement-track {
@@ -6587,6 +6503,7 @@ elementos renderizados pelo remark-gfm.*/
     font-size: var(--kpi-valor);
     font-weight: 600;
     letter-spacing: -0.3px;
+    overflow-wrap: anywhere;
 }
 
 .reference-shell .analytics-kpi-description {
@@ -6666,7 +6583,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .financial-situation-panel .financial-movement-bars {
     margin: auto 0;
-    padding: 24px 0;
+    padding: 12px 0;
 }
 
 .financial-situation-panel .financial-movement-bars .movement-track {
@@ -6674,8 +6591,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .financial-situation-panel .financial-history-section .financial-complementary-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
     margin-top: auto;
     padding-top: 20px;
     border-top: 1px solid var(--border);
@@ -6683,9 +6598,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .financial-complementary.financial-history-section
 .macro-metrics.financial-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-    gap: 16px;
     margin: 0;
     padding: 0;
     border: none;
@@ -6716,17 +6629,8 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 @media (max-width: 1100px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 
     .financial-situation-panel .financial-history-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@media (max-width: 640px) {
-    .reference-shell .macro-metrics.financial-metrics-wide {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -6782,10 +6686,6 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Carteira de clientes */
 
-.reference-shell .analytics-kpi-grid.clients-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .clients-panel .list-toolbar {
     display: grid;
     grid-template-columns: 2fr 1fr 1fr;
@@ -6815,9 +6715,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 @media (max-width: 700px) {
-    .reference-shell .analytics-kpi-grid.clients-metrics {
-        grid-template-columns: 1fr;
-    }
 
     .clients-panel .list-toolbar {
         grid-template-columns: 1fr;
@@ -7127,15 +7024,10 @@ elementos renderizados pelo remark-gfm.*/
     justify-content: flex-start;
 }
 
-.reference-shell .analytics-kpi-grid.risk-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-}
-
 .reference-shell .risk-metrics > div {
     background: var(--surface);
     border-radius: 12px;
-    padding: 20px;
+    padding: var(--kpi-padding);
 }
 
 .reference-shell .risk-metrics .analytics-kpi {
@@ -7171,18 +7063,6 @@ elementos renderizados pelo remark-gfm.*/
     padding-top: 20px;
     border-top: 1px solid var(--border);
     background: transparent;
-}
-
-@media (max-width: 1100px) {
-    .reference-shell .analytics-kpi-grid.risk-metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 640px) {
-    .reference-shell .analytics-kpi-grid.risk-metrics {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 /* Tipografia dos gráficos de riscos e fraudes */
@@ -7404,7 +7284,6 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .risk-page .risk-panel .analytics-kpi-grid {
     margin: 0;
-    gap: 18px;
 }
 
 .reference-shell .risk-page .risk-panel .analytics-kpi {
@@ -7796,16 +7675,14 @@ elementos renderizados pelo remark-gfm.*/
 /* Indicadores */
 
 .reference-shell .analytics-kpi-grid.segmentation-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
-    gap: 16px;
 }
 
 .reference-shell .segmentation-metrics .analytics-kpi {
     background: var(--surface);
     border: none;
     border-radius: 8px;
-    padding: 18px 20px;
+    padding: var(--kpi-padding);
     min-height: 0;
 }
 
@@ -7946,12 +7823,6 @@ elementos renderizados pelo remark-gfm.*/
 
 @container (max-width: 1000px) {
     .reference-shell .segmentation-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@container (max-width: 560px) {
-    .reference-shell .analytics-kpi-grid.segmentation-metrics {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -8202,15 +8073,13 @@ elementos renderizados pelo remark-gfm.*/
 /* Indicadores */
 
 .reference-shell .analytics-kpi-grid.commercial-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
     margin: 0;
 }
 
 .reference-shell .commercial-metrics .analytics-kpi {
     background: var(--surface);
     border-radius: 8px;
-    padding: 18px 20px;
+    padding: var(--kpi-padding);
     min-height: 0;
 }
 
@@ -8363,7 +8232,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 @container (max-width: 520px) {
-    .reference-shell .analytics-kpi-grid.commercial-metrics,
     .commercial-coverage-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -8437,8 +8305,6 @@ elementos renderizados pelo remark-gfm.*/
 /* Indicadores */
 
 .reference-shell .analytics-kpi-grid.forecast-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
     margin: 0;
 }
 
@@ -8446,7 +8312,7 @@ elementos renderizados pelo remark-gfm.*/
 .reference-shell .forecast-individual .analytics-kpi {
     background: var(--surface);
     border-radius: 8px;
-    padding: 18px 20px;
+    padding: var(--kpi-padding);
     min-height: 0;
 }
 
@@ -8571,12 +8437,6 @@ elementos renderizados pelo remark-gfm.*/
 
 }
 
-@container (max-width: 620px) {
-    .reference-shell .analytics-kpi-grid.forecast-metrics {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
 /* Alinhamento dos textos explicativos */
 
 .reference-shell .reference-content p:not(
@@ -8635,22 +8495,18 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .client-intelligence-page
 .analytics-kpi-grid.client-profile-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
-    gap: 16px;
 }
 
 .reference-shell .client-intelligence-page
 .analytics-kpi-grid.client-financial-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
-    gap: 16px;
 }
 
 .client-intelligence-page .analytics-kpi {
     min-width: 0;
     border-radius: 8px;
-    padding: 18px;
+    padding: var(--kpi-padding);
     background: var(--surface);
 }
 
@@ -8782,16 +8638,9 @@ elementos renderizados pelo remark-gfm.*/
     .client-intelligence-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-
-    .reference-shell .client-intelligence-page
-    .analytics-kpi-grid.client-financial-metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @container client-intelligence (max-width: 620px) {
-    .reference-shell .client-intelligence-page
-    .analytics-kpi-grid.client-profile-metrics,
     .client-transaction-filters {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -8826,12 +8675,12 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .client-intelligence-page .panel {
     min-width: 0;
-    padding: 22px;
+    padding: var(--painel-padding);
     border-radius: 10px;
 }
 
 .reference-shell .client-intelligence-page .panel-heading {
-    margin-bottom: 18px;
+    margin-bottom: var(--painel-espacamento);
 }
 
 .reference-shell .client-intelligence-page .panel-heading h2 {
@@ -8879,25 +8728,7 @@ elementos renderizados pelo remark-gfm.*/
 /* Indicadores */
 
 .reference-shell .client-intelligence-page .analytics-kpi-grid {
-    gap: 14px;
     margin: 0;
-}
-
-.reference-shell .client-intelligence-page
-.analytics-kpi-grid.client-financial-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.reference-shell .client-intelligence-page
-.analytics-kpi-grid.client-profile-metrics,
-.reference-shell .client-intelligence-page
-.analytics-kpi-grid.client-risk-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.reference-shell .client-intelligence-page
-.analytics-kpi-grid.client-forecast-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .reference-shell .client-intelligence-page
@@ -8907,7 +8738,7 @@ elementos renderizados pelo remark-gfm.*/
 .reference-shell .client-intelligence-page
 .client-forecast-metrics .analytics-kpi {
     background: var(--surface-soft, #202727);
-    padding: 18px;
+    padding: var(--kpi-padding);
     border-radius: 8px;
     min-height: 0;
 }
@@ -9175,22 +9006,11 @@ elementos renderizados pelo remark-gfm.*/
     .client-forecast-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-
-    .reference-shell .client-intelligence-page
-    .analytics-kpi-grid.client-financial-metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @container client-intelligence (max-width: 620px) {
     .reference-shell .client-intelligence-page .panel {
         padding: 14px;
-    }
-
-
-    .reference-shell .client-intelligence-page
-    .analytics-kpi-grid.client-profile-metrics {
-        grid-template-columns: minmax(0, 1fr);
     }
 
 
@@ -9225,6 +9045,11 @@ elementos renderizados pelo remark-gfm.*/
 
     --espacamento-pagina: 18px;
     --cor-subtitulo: #899792;
+    --kpi-largura-minima: 180px;
+    --kpi-espacamento: 12px;
+    --kpi-padding: 12px;
+    --painel-padding: 20px;
+    --painel-espacamento: 14px;
 }
 
 /* Estrutura compartilhada das páginas */
