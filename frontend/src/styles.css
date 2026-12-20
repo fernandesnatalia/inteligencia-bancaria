@@ -6014,15 +6014,19 @@ elementos renderizados pelo remark-gfm.*/
     padding: 20px 0;
 }
 
-@media (max-width: 1500px) {
+@container dashboard (max-width: 1250px) {
     .reference-shell .reference-dashboard-panels.strategic-overview {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 1000px) {
+@container dashboard (max-width: 1000px) {
     .reference-shell .reference-dashboard-panels.strategic-overview {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .strategic-overview .strategic-panel-distribution {
+        min-height: auto;
     }
 }
 
@@ -6712,6 +6716,8 @@ elementos renderizados pelo remark-gfm.*/
     border: none;
     box-shadow: none;
     padding: 0;
+    container-type: inline-size;
+    container-name: financial-situation;
 }
 
 .reference-shell .financial-situation-panel
@@ -6810,6 +6816,26 @@ elementos renderizados pelo remark-gfm.*/
     .reference-shell .macro-metrics.financial-metrics-wide {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+@container financial-situation (max-width: 1000px) {
+    .financial-situation-panel .financial-history-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Tipografia dos gráficos financeiros */
+
+.reference-shell .financial-situation-panel .overview-movement-label span {
+    font-size: 16px;
+}
+
+.reference-shell .financial-situation-panel .overview-movement-label strong {
+    font-size: 17px;
+}
+
+.reference-shell .financial-situation-panel .financial-history-section > .history-chart-heading {
+    font-size: 20px;
 }
 
 /* Tabelas interativas e paginação */
@@ -7249,6 +7275,40 @@ elementos renderizados pelo remark-gfm.*/
     }
 }
 
+/* Tipografia dos gráficos de riscos e fraudes */
+
+.reference-shell .risk-page .priority-bar-label {
+    font-size: 16px;
+}
+
+.reference-shell .risk-page .priority-bar-label strong {
+    font-size: 17px;
+}
+
+.reference-shell .risk-page .distribution-legend-row {
+    font-size: 15px;
+}
+
+.reference-shell .risk-page .distribution-legend-row strong {
+    font-size: 17px;
+}
+
+.reference-shell .risk-page .distribution-legend-percent {
+    font-size: 15px;
+}
+
+.reference-shell .risk-page .risk-factor-legend {
+    font-size: 15px;
+}
+
+.reference-shell .risk-page .risk-factor-counts strong {
+    font-size: 18px;
+}
+
+.reference-shell .risk-page .risk-factor-counts span {
+    font-size: 14px;
+}
+
 /* Exposição financeira */
 
 .reference-shell .risk-exposure-grid {
@@ -7494,6 +7554,12 @@ elementos renderizados pelo remark-gfm.*/
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: 20px;
+}
+
+.dashboard-view {
+    container-type: inline-size;
+    container-name: dashboard;
+    min-width: 0;
 }
 
 /* Comprometimento e exposição */
@@ -7779,9 +7845,7 @@ elementos renderizados pelo remark-gfm.*/
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
     }
-}
 
-@container (max-width: 740px) {
     .reference-shell .risk-preventive-grid,
     .reference-shell .risk-exposure-grid,
     .reference-shell .risk-monitoring-grid,
@@ -7794,8 +7858,11 @@ elementos renderizados pelo remark-gfm.*/
     .reference-shell .risk-preventive-grid > .risk-panel {
         display: flex;
         grid-row: auto;
+        grid-template-rows: none;
     }
+}
 
+@container (max-width: 740px) {
     .reference-shell .risk-page .risk-compact-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
@@ -7893,7 +7960,19 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .segmentation-grid .distribution-legend-row {
-    font-size: 14px;
+    font-size: 16px;
+}
+
+.segmentation-grid .distribution-legend-row strong {
+    font-size: 17px;
+}
+
+.segmentation-grid .distribution-legend-percent {
+    font-size: 15px;
+}
+
+.segmentation-grid .classification-coverage .overview-movement-label span {
+    font-size: 16px;
 }
 
 .segmentation-grid .live-caption {
@@ -8007,7 +8086,7 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Responsividade */
 
-@container (max-width: 880px) {
+@container (max-width: 1000px) {
     .reference-shell .segmentation-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -8190,7 +8269,7 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Alinhamento das linhas divisórias */
 
-@container (min-width: 681px) {
+@container (width > 1000px) {
     .commercial-priority-grid {
         grid-template-rows: auto auto auto;
     }
@@ -8436,9 +8515,10 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Responsividade */
 
-@container (max-width: 680px) {
+@container (max-width: 1000px) {
     .commercial-priority-grid {
-        grid-template-columns: minmax(2, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
     }
 }
 
@@ -8447,6 +8527,14 @@ elementos renderizados pelo remark-gfm.*/
     .commercial-coverage-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+.reference-shell .commercial-priority-grid .priority-bar-label {
+    font-size: 16px;
+}
+
+.reference-shell .commercial-priority-grid .priority-bar-label span:last-child {
+    font-size: 17px;
 }
 
 /* Perspectivas financeiras */
@@ -8647,8 +8735,13 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Responsividade */
 
+@container (max-width: 1000px) {
+    .forecast-portfolio-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @container (max-width: 900px) {
-    .forecast-portfolio-grid,
     .forecast-individual-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -8670,6 +8763,688 @@ elementos renderizados pelo remark-gfm.*/
 
 @container (max-width: 620px) {
     .reference-shell .analytics-kpi-grid.forecast-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Alinhamento dos textos explicativos */
+
+.reference-shell .reference-content p:not(
+    .breakdown-empty,
+    .analytics-kpi-description,
+    .analytics-chart-description,
+    .empty-state p,
+    .message-user p
+) {
+    text-align: justify;
+    text-align-last: left;
+}
+
+/* Inteligência do cliente */
+
+.client-intelligence-page {
+    container-name: client-intelligence;
+    container-type: inline-size;
+    min-width: 0;
+    gap: 20px;
+}
+
+.client-intelligence-page .reference-panel {
+    min-width: 0;
+}
+
+.client-intelligence-page .page-heading-row .reference-heading,
+.client-intelligence-page > .history-chart-heading {
+    margin: 0;
+}
+
+.client-intelligence-page > .history-chart-heading {
+    font-size: 21px;
+    font-weight: 500;
+}
+
+/* Identificação */
+
+.client-intelligence-identity {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.client-intelligence-identity h2 {
+    margin: 0;
+    font-size: 26px;
+    color: var(--value);
+}
+
+/* Indicadores */
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-profile-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    gap: 16px;
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-financial-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    gap: 16px;
+}
+
+.client-intelligence-page .analytics-kpi {
+    min-width: 0;
+    border-radius: 8px;
+    padding: 18px;
+    background: var(--surface);
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-value strong {
+    font-size: clamp(16px, 1.5vw, 23px);
+    overflow-wrap: anywhere;
+}
+
+/* Painéis */
+
+.client-intelligence-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+}
+
+.client-intelligence-grid > .reference-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.client-intelligence-page .case-shares dt,
+.client-intelligence-page .case-shares dd {
+    font-size: 16px;
+}
+
+.client-intelligence-page .case-shares dd {
+    text-align: right;
+}
+
+.reference-shell .client-intelligence-page
+.overview-movement-label span {
+    font-size: 16px;
+}
+
+.reference-shell .client-intelligence-page
+.overview-movement-label strong {
+    font-size: 17px;
+}
+
+.client-intelligence-page .movement-track {
+    height: 10px;
+}
+
+/* Segmentação */
+
+.client-segment-result {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border-left: 3px solid var(--muted);
+    background: var(--surface-soft);
+    border-radius: 8px;
+}
+
+.client-segment-result strong {
+    color: var(--value);
+    font-size: 21px;
+}
+
+/* Evidências */
+
+.client-evidence-table {
+    margin-top: 20px;
+}
+
+.client-evidence-table table {
+    min-width: 560px;
+    width: 100%;
+}
+
+.client-evidence-table td {
+    white-space: normal;
+    vertical-align: top;
+}
+
+.client-evidence-details summary {
+    cursor: pointer;
+    color: var(--lime);
+}
+
+.client-evidence-details[open] {
+    min-width: 180px;
+    padding-bottom: 12px;
+}
+
+.client-evidence-details p {
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.client-evidence-details .live-evidence li {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Histórico transacional */
+
+.client-transaction-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.client-transaction-filters input,
+.client-transaction-filters select {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.client-transaction-pagination,
+.client-transaction-pagination > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.client-transaction-pagination {
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.client-intelligence-page > .panel-navigation {
+    justify-content: center;
+}
+
+/* Responsividade */
+
+@container client-intelligence (max-width: 1000px) {
+    .client-intelligence-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reference-shell .client-intelligence-page
+    .analytics-kpi-grid.client-financial-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container client-intelligence (max-width: 620px) {
+    .reference-shell .client-intelligence-page
+    .analytics-kpi-grid.client-profile-metrics,
+    .client-transaction-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .client-intelligence-page .analytics-kpi {
+        padding: 12px;
+    }
+}
+
+/* Inteligência do cliente — identidade visual */
+
+.reference-shell .client-intelligence-page {
+    gap: 18px;
+    min-width: 0;
+    container-type: inline-size;
+    container-name: client-intelligence;
+}
+
+.client-profile-eyebrow {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: -10px;
+}
+
+.client-intelligence-page .page-heading-row {
+    margin-bottom: 0;
+}
+
+.reference-shell .client-intelligence-page .reference-heading {
+    margin: 0;
+    font-size: 28px;
+}
+
+.reference-shell .client-intelligence-page .panel {
+    min-width: 0;
+    padding: 22px;
+    border-radius: 10px;
+}
+
+.reference-shell .client-intelligence-page .panel-heading {
+    margin-bottom: 18px;
+}
+
+.reference-shell .client-intelligence-page .panel-heading h2 {
+    font-size: 23px;
+    font-weight: 500;
+}
+
+.reference-shell .client-intelligence-page h3 {
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.reference-shell .client-intelligence-page p,
+.reference-shell .client-intelligence-page .live-caption {
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.client-intelligence-page .filters {
+    margin: 0;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: 8px;
+}
+
+
+/* Identificação */
+
+.client-intelligence-identity {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.client-intelligence-page .client-identifier {
+    font-size: 25px;
+    font-weight: 600;
+}
+
+.reference-shell .client-profile-metrics .analytics-kpi {
+    padding: 14px 0;
+    min-height: 0;
+    background: transparent;
+}
+
+
+/* Indicadores */
+
+.reference-shell .client-intelligence-page .analytics-kpi-grid {
+    gap: 14px;
+    margin: 0;
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-financial-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-profile-metrics,
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-risk-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-grid.client-forecast-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.reference-shell .client-intelligence-page
+.client-financial-metrics .analytics-kpi,
+.reference-shell .client-intelligence-page
+.client-risk-metrics .analytics-kpi,
+.reference-shell .client-intelligence-page
+.client-forecast-metrics .analytics-kpi {
+    background: var(--surface-soft, #202727);
+    padding: 18px;
+    border-radius: 8px;
+    min-height: 0;
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-label {
+    font-size: 15px;
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-value strong {
+    font-size: clamp(19px, 1.8vw, 26px);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.reference-shell .client-intelligence-page
+.analytics-kpi-description {
+    font-size: 13px;
+}
+
+
+/* Painéis financeiros */
+
+.client-intelligence-grid,
+.client-forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+}
+
+.client-intelligence-grid > .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.client-intelligence-page .overview-movement-label span,
+.client-intelligence-page .overview-movement-label strong {
+    font-size: 16px;
+}
+
+.client-intelligence-page .movement-track {
+    height: 10px;
+}
+
+.client-intelligence-page .financial-movement-bars {
+    gap: 16px;
+}
+
+.client-financial-result {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.client-financial-result span {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.client-financial-result strong {
+    font-size: 25px;
+}
+
+.client-intelligence-page .case-shares {
+    margin: 0;
+}
+
+.client-intelligence-page .case-shares div {
+    align-items: center;
+    padding: 10px 0;
+}
+
+.client-intelligence-page .case-shares dt,
+.client-intelligence-page .case-shares dd {
+    font-size: 15px;
+}
+
+.client-intelligence-page .case-shares dd {
+    text-align: right;
+}
+
+.client-intelligence-page .account-row b {
+    font-size: 16px;
+}
+
+.client-intelligence-page .account-row small {
+    font-size: 13px;
+}
+
+
+/* Avaliação preventiva */
+
+.client-risk-result,
+.client-opportunity-result {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+.client-risk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.client-risk-classification {
+    display: grid;
+    gap: 8px;
+    background: var(--surface-soft);
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.client-risk-classification span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.client-risk-classification strong {
+    font-size: 23px;
+}
+
+.client-risk-classification[data-risk="ALTO"] {
+    background: rgba(201, 99, 112, 0.10);
+    border-color: rgba(201, 99, 112, 0.45);
+    color: #c96370;
+}
+
+.client-risk-classification[data-risk="MODERADO"] {
+    color: #b59450;
+}
+
+.client-risk-classification[data-risk="BAIXO"] {
+    color: #397f89;
+}
+
+.client-risk-composition .composition-bar-track {
+    height: 12px;
+}
+
+.client-risk-composition .distribution-legend {
+    display: none;
+}
+
+
+/* Tabelas de avaliação */
+
+.client-criteria-table {
+    width: 100%;
+    min-width: 480px;
+}
+
+.reference-shell .client-intelligence-page table th,
+.reference-shell .client-intelligence-page table td {
+    font-size: 15px;
+    padding: 13px 10px;
+}
+
+.reference-shell .client-criteria-table td {
+    white-space: normal;
+}
+
+.client-criterion-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.client-criterion-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #91a0a3;
+}
+
+.client-criterion-status[data-status="CONFIRMADO"]::before {
+    background: #c96370;
+}
+
+.client-criterion-status[data-status="NAO_CONFIRMADO"]::before {
+    background: #397f89;
+}
+
+.client-evidence-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--lime);
+    white-space: nowrap;
+}
+
+.client-evidence-panel {
+    padding: 18px;
+    background: var(--surface-soft, #202727);
+    border-radius: 8px;
+}
+
+.client-evidence-panel h3 {
+    margin: 0 0 12px;
+}
+
+.client-evidence-panel .live-evidence {
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 10px 0;
+    padding-left: 18px;
+    overflow-wrap: anywhere;
+}
+
+
+/* Perspectiva financeira */
+
+.client-forecast-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    margin-top: 20px;
+    align-items: start;
+}
+
+.client-forecast-chart {
+    min-width: 0;
+}
+
+.reference-shell .client-forecast-grid .strategic-insight {
+    margin: 0;
+    padding: 16px 0 0;
+}
+
+.reference-shell .client-intelligence-page .strategic-insight p {
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+
+/* Histórico transacional */
+
+.client-intelligence-page .table-main {
+    font-size: 15px;
+}
+
+.client-intelligence-page .table-secondary {
+    font-size: 12px;
+}
+
+.client-intelligence-page .client-transaction-filters {
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.client-intelligence-page .client-transaction-filters input,
+.client-intelligence-page .client-transaction-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    font-size: 14px;
+}
+
+.client-intelligence-page .client-transaction-pagination {
+    padding-top: 16px;
+    font-size: 14px;
+}
+
+
+/* Gestão do consentimento */
+
+.client-consent-panel .integration-toolbar,
+.client-consent-panel .live-actions {
+    justify-content: flex-start;
+    margin: 16px 0 0;
+}
+
+.client-consent-panel .button {
+    width: fit-content;
+    font-size: 14px;
+}
+
+.client-intelligence-page .panel-navigation {
+    justify-content: center;
+}
+
+
+/* Responsividade */
+
+@container client-intelligence (max-width: 950px) {
+    .client-intelligence-grid,
+    .client-forecast-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reference-shell .client-intelligence-page
+    .analytics-kpi-grid.client-financial-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container client-intelligence (max-width: 620px) {
+    .reference-shell .client-intelligence-page .panel {
+        padding: 14px;
+    }
+
+    .reference-shell .client-intelligence-page .panel-heading h2 {
+        font-size: 20px;
+    }
+
+    .reference-shell .client-intelligence-page
+    .analytics-kpi-grid.client-profile-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reference-shell .client-intelligence-page
+    .analytics-kpi-value strong {
+        font-size: 20px;
+    }
+
+    .client-intelligence-page .case-shares dt,
+    .client-intelligence-page .case-shares dd {
+        font-size: 14px;
+    }
+
+    .client-intelligence-page .client-transaction-filters {
         grid-template-columns: minmax(0, 1fr);
     }
 }

@@ -65,6 +65,12 @@ export function FraudScoreChart({
                 enabled: true,
             },
 
+            textStyle: {
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                fontSize: 14,
+                color: chartColors.text,
+            },
+
             tooltip: {
                 trigger: 'axis',
                 axisPointer: {

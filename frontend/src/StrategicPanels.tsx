@@ -324,7 +324,7 @@ type ClientSelection = {
   onClient: (cliente: Cliente) => void;
 };
 
-function Evidence({ items }: { items: string[] }) {
+function Evidence({ items, percentageFields = [], }: { items: string[]; percentageFields?: string[]; }) {
   const labels: Record<string, string> = {
     ALTO: 'Alto',
     MODERADO: 'Moderado',
@@ -366,11 +366,13 @@ function Evidence({ items }: { items: string[] }) {
         const numericValue = Number(value);
 
         if (Number.isFinite(numericValue)) {
-          const formatted = monetaryFields.includes(label)
-              ? money(numericValue)
-              : numericValue.toLocaleString('pt-BR', {
-                maximumFractionDigits: 2,
-              });
+            const formatted = percentageFields.includes(rawLabel)
+                ? percent(numericValue, 2)
+                : monetaryFields.includes(label)
+                    ? money(numericValue)
+                    : numericValue.toLocaleString('pt-BR', {
+                        maximumFractionDigits: 2,
+                    });
 
           return `${label}: ${formatted}`;
         }
@@ -1242,13 +1244,196 @@ export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { c
   </div>;
 }
 
-export function RiskResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.riscoFinanceiro>> }) {
-  return <div className="live-result">
-    <div className="live-result-heading"><strong>Risco {getRecordLabel(riskLabels, data.classificacao, 'Indeterminado').toLowerCase()}</strong>
-      <ResultStatus status={data.status} /></div>
-    <p>{data.periodoDias} dias · {originLabel(data.origemDados)} · {dateLabel(data.dataReferencia)}</p>
-    <Evidence items={data.evidencias} />
-  </div>;
+type ClientCriterion = {
+    id: string;
+    title: string;
+    status: string;
+    details: ReactNode;
+};
+
+function ClientCriteriaTable({items, commercial = false,}: { items: ClientCriterion[]; commercial?: boolean; }) {
+    const [selected, setSelected] = useState<string | null>(null);
+    const active = items.find(item => item.id === selected);
+
+    return (
+        <>
+            <div className="table-scroll">
+                <table className="client-criteria-table">
+                    <thead>
+                    <tr>
+                        <th>{commercial ? 'Oportunidade' : 'Critério avaliado'}</th>
+                        <th>{commercial ? 'Avaliação' : 'Resultado'}</th>
+                        <th>{commercial ? 'Fundamentação' : 'Evidências'}</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    {items.map(item => (
+                        <tr key={item.id}>
+                            <td>{item.title}</td>
+                            <td>
+                                <span
+                                    className="client-criterion-status"
+                                    data-status={item.status}
+                                >
+                                    {getRecordLabel(
+                                        criterionLabels,
+                                        item.status,
+                                        'Indisponível'
+                                    )}
+                                </span>
+                            </td>
+
+                            <td>
+                                <button
+                                    type="button"
+                                    className="text-button client-evidence-toggle"
+                                    aria-expanded={selected === item.id}
+                                    onClick={() => setSelected(
+                                        selected === item.id ? null : item.id
+                                    )}
+                                >
+                                    {selected === item.id
+                                        ? 'Ocultar evidências'
+                                        : 'Ver evidências'}
+
+                                    <span>{selected === item.id ? '⌃' : '⌄'}</span>
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {active && (
+                <div className="client-evidence-panel">
+                    <h3>{active.title}</h3>
+                    {active.details}
+                </div>
+            )}
+        </>
+    );
+}
+
+export function RiskResult({data,}: { data: Awaited<ReturnType<typeof strategicApi.riscoFinanceiro>>; }) {
+    const criteria = data.evidencias.map((item, index) => {
+        const [criterion, ...evidence] = item.split('|');
+        const [title, status] = criterion.split(':');
+
+        return {
+            id: String(index),
+            title: title.trim(),
+            status: status?.trim() || 'INDETERMINADO',
+            evidence: evidence.map(value => value.trim()),
+        };
+    });
+
+    const confirmed = criteria.filter(item => item.status === 'CONFIRMADO').length;
+    const notConfirmed = criteria.filter(item => item.status === 'NAO_CONFIRMADO').length;
+    const undetermined = criteria.filter(item => item.status === 'INDETERMINADO').length;
+
+    return (
+        <div className="client-risk-result">
+            <div className="client-risk-header">
+                <div>
+                    <p className="live-caption">
+                        {data.periodoDias} dias · {originLabel(data.origemDados)}
+                        {' · '}{dateLabel(data.dataReferencia)}
+                    </p>
+
+                    <ResultStatus status={data.status} />
+                </div>
+
+                <div
+                    className="client-risk-classification"
+                    data-risk={data.classificacao}
+                >
+                    <span>Classificação de risco</span>
+
+                    <strong>
+                        {getRecordLabel(
+                            riskLabels,
+                            data.classificacao,
+                            'Indeterminado'
+                        )}
+                    </strong>
+                </div>
+            </div>
+
+            <ReferenceMetrics
+                className="client-risk-metrics"
+                items={[
+                    {
+                        label: 'Critérios confirmados',
+                        value: formatCount(confirmed),
+                        accent: 'danger',
+                    },
+                    {
+                        label: 'Não confirmados',
+                        value: formatCount(notConfirmed),
+                        accent: 'gradient',
+                    },
+                    {
+                        label: 'Indeterminados',
+                        value: formatCount(undetermined),
+                    },
+                ]}
+            />
+
+            <div className="client-risk-composition">
+                <CompositionBar
+                    items={[
+                        {
+                            label: 'Confirmados',
+                            value: confirmed,
+                            color: chartColors.danger,
+                        },
+                        {
+                            label: 'Não confirmados',
+                            value: notConfirmed,
+                            color: chartColors.mint,
+                        },
+                        {
+                            label: 'Indeterminados',
+                            value: undetermined,
+                            color: chartColors.neutral,
+                        },
+                    ]}
+                />
+            </div>
+
+            <ClientCriteriaTable
+                items={criteria.map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    status: item.status,
+                    details: (
+                        <Evidence
+                            items={item.evidence}
+                            percentageFields={[
+                                'Entradas',
+                                'Parcelas',
+                                'Variação',
+                                'Coeficiente de variação',
+                            ]}
+                        />
+                    ),
+                }))}
+            />
+
+            <StrategicInsight
+                title="Leitura preventiva"
+                paragraphs={[
+                    confirmed > 0
+                        ? `Foram identificados ${confirmed} critérios de risco confirmados. As evidências disponíveis 
+                        permitem compreender os fatores relevantes para o acompanhamento das condições financeiras do cliente.`
+                        : 'Não foram identificados critérios confirmados entre as avaliações retornadas. Esse resultado ' +
+                        'deve ser interpretado considerando a disponibilidade das informações e os critérios indeterminados.',
+                ]}
+            />
+        </div>
+    );
 }
 
 export function ForecastResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.previsao>> }) {
@@ -1666,20 +1851,61 @@ export function Forecasts({date, cliente, onSelect, onClient, canViewPortfolio,}
     );
 }
 
-export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
-  return <ul className="live-opportunities">
-    {items.map((item) => <li key={item.id}>
-      <div className="live-result-heading">
-        <strong>{getRecordLabel(opportunityLabels, item.categoria)}</strong>
-        <StatusPill tone={item.statusCriterio === 'CONFIRMADO' ? 'good' : item.statusCriterio === 'INDETERMINADO' ? 'warning' : 'neutral'}>
-          {criterionLabels[item.statusCriterio]}
-        </StatusPill>
-      </div>
-      <small>{item.periodoDias} dias · {originLabel(item.origemDados)} · {dateLabel(item.dataReferencia)}</small>
-      <p>{item.justificativa}</p>
-      <Evidence items={item.evidencias} />
-    </li>)}
-  </ul>;
+export function OpportunityDetails({items,}: { items: Oportunidade[]; }) {
+    const confirmed = items
+        .filter(item => item.statusCriterio === 'CONFIRMADO')
+        .map(item => getRecordLabel(
+            opportunityLabels,
+            item.categoria
+        ).toLowerCase());
+
+    return (
+        <div className="client-opportunity-result">
+            <ClientCriteriaTable
+                commercial
+                items={items.map(item => ({
+                    id: String(item.id),
+                    title: getRecordLabel(
+                        opportunityLabels,
+                        item.categoria
+                    ),
+                    status: item.statusCriterio,
+                    details: (
+                        <>
+                            <p className="live-caption">
+                                {item.periodoDias} dias ·
+                                {' '}{originLabel(item.origemDados)} ·
+                                {' '}{dateLabel(item.dataReferencia)}
+                            </p>
+
+                            <p>{item.justificativa}</p>
+
+                            <Evidence
+                                items={item.evidencias}
+                                percentageFields={[
+                                    'Comprometimento das entradas',
+                                    'Capacidade de poupança',
+                                    'Variação das entradas',
+                                ]}
+                            />
+                        </>
+                    ),
+                }))}
+            />
+
+            <StrategicInsight
+                title="Leitura do relacionamento"
+                paragraphs={[
+                    confirmed.length
+                        ? `As oportunidades confirmadas estão relacionadas a: ${confirmed.join(', ')}. Esses resultados 
+                        subsidiam a avaliação das possibilidades de relacionamento bancário.`
+                        : 'Nenhuma oportunidade foi confirmada entre os critérios avaliados.',
+
+                    'Os critérios indeterminados não devem ser interpretados como ausência de potencial de relacionamento.',
+                ]}
+            />
+        </div>
+    );
 }
 
 export function Opportunities({ date, onClient }: ClientSelection) {
@@ -2200,14 +2426,18 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
 
   return <>
 
-    <BaseChar
+    <BaseChart
         height={380}
         option={{
-          aria: {
-            enabled: true,
-          },
-
-          tooltip: {
+            aria: {
+                enabled: true
+            },
+            textStyle: {
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                fontSize: 14,
+                color: chartColors.text,
+            },
+            tooltip: {
             trigger: 'item',
             formatter: params => {
               const item = Array.isArray(params)
@@ -2318,6 +2548,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
                       y: top - 14,
                       text: money(movement.value),
                       fill: chartColors.text,
+                      fontFamily: '"DM Sans", Arial, sans-serif',
                       fontSize: 11,
                       fontWeight: 600,
                       align: 'center',

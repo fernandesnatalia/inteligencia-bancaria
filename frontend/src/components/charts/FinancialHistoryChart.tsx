@@ -259,6 +259,12 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
                                 enabled: true,
                             },
 
+                            textStyle: {
+                                fontFamily: '"DM Sans", Arial, sans-serif',
+                                fontSize: 14,
+                                color: chartColors.text,
+                            },
+
                             tooltip: {
                                 trigger: 'axis',
                                 valueFormatter: value =>
@@ -374,6 +380,12 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
                     option={{
                         aria: {
                             enabled: true,
+                        },
+
+                        textStyle: {
+                            fontFamily: '"DM Sans", Arial, sans-serif',
+                            fontSize: 14,
+                            color: chartColors.text,
                         },
 
                         tooltip: {
@@ -492,6 +504,12 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
                 height={chartSizes.standard}
                 option={{
                     aria: { enabled: true },
+
+                    textStyle: {
+                        fontFamily: '"DM Sans", Arial, sans-serif',
+                        fontSize: 14,
+                        color: chartColors.text,
+                    },
 
                     tooltip: {
                         trigger: 'axis',

@@ -42,6 +42,12 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                     enabled: true,
                 },
 
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: 14,
+                    color: chartColors.text,
+                },
+
                 tooltip: {
                     trigger: 'axis',
                     axisPointer: {
@@ -59,10 +65,10 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                 },
 
                 grid: {
-                    top: 10,
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
+                    top: 45,
+                    bottom: 10,
+                    left: 10,
+                    right: 10,
                     containLabel: true,
                 },
 

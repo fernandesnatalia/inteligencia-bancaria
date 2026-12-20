@@ -77,6 +77,12 @@ export function SegmentProfileChart({ data, view }: Props) {
                     enabled: true,
                 },
 
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: 14,
+                    color: chartColors.text,
+                },
+
                 tooltip: {
                     trigger: 'item',
                 },
@@ -95,7 +101,7 @@ export function SegmentProfileChart({ data, view }: Props) {
 
                 radar: {
                     center: ['50%', '42%'],
-                    radius: '66%',
+                    radius: '58%',
                     splitNumber: 5,
 
                     indicator: dimensions.map(dimension => ({

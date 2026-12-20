@@ -42,6 +42,12 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                 option={{
                     aria: { enabled: true },
 
+                    textStyle: {
+                        fontFamily: '"DM Sans", Arial, sans-serif',
+                        fontSize: 14,
+                        color: chartColors.text,
+                    },
+
                     tooltip: {
                         trigger: 'item',
                         formatter: '{b}<br/>{c} ' + unit + ' ({d}%)',
@@ -58,6 +64,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                                 text: total.toLocaleString('pt-BR'),
                                 fill: chartColors.text,
                                 fontSize: showPercentLabels ? 40 : 30,
+                                fontFamily: '"DM Sans", Arial, sans-serif',
                                 fontWeight: 700,
                             },
                         },
@@ -68,6 +75,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                             style: {
                                 text: unit,
                                 fill: chartColors.muted,
+                                fontFamily: '"DM Sans", Arial, sans-serif',
                                 fontSize: 13,
                             },
                         },

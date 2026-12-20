@@ -28,10 +28,16 @@ export function FraudTimelineChart({
     }
 
     return <BaseChart
-        height={280}
+        height={340}
         option={{
             aria: {
                 enabled: true,
+            },
+
+            textStyle: {
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                fontSize: 14,
+                color: chartColors.text,
             },
 
             tooltip: {
@@ -72,6 +78,7 @@ export function FraudTimelineChart({
                 },
                 axisLabel: {
                     color: chartColors.muted,
+                    fontSize: 13,
                 },
                 splitLine: {
                     lineStyle: {

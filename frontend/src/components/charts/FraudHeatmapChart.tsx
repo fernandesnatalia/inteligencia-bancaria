@@ -111,6 +111,12 @@ export function FraudHeatmapChart({alerts,}: FraudHeatmapChartProps) {
                         enabled: true,
                     },
 
+                    textStyle: {
+                        fontFamily: '"DM Sans", Arial, sans-serif',
+                        fontSize: 14,
+                        color: chartColors.text,
+                    },
+
                     tooltip: {
                         position: 'top',
 
@@ -146,9 +152,10 @@ export function FraudHeatmapChart({alerts,}: FraudHeatmapChartProps) {
 
                         axisLabel: {
                             color: chartColors.muted,
-                            fontSize: 3,
+                            fontSize: 12,
                             interval: 0,
                             rotate: 0,
+                            margin: 10,
                         },
 
                         splitArea: {
@@ -185,7 +192,7 @@ export function FraudHeatmapChart({alerts,}: FraudHeatmapChartProps) {
 
                         textStyle: {
                             color: chartColors.muted,
-                            fontSize: 12,
+                            fontSize: 13,
                         },
 
                         inRange: {

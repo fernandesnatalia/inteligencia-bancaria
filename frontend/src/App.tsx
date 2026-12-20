@@ -6,10 +6,10 @@ import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
+import { ClientPicker, DataState, Forecasts, MovementComparison, OpportunityDetails,
   Opportunities, ResultStatus, RiskResult, Risks, Segmentation, dateLabel, formatCount, originLabel,} from './StrategicPanels';
 import { strategicApi } from './strategicApi';
-import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
+import { ApiNotice, EmptyState, Icon, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
 import { useQuery } from './useQuery';
 import { PercentageBars } from './StrategicPanels';
@@ -18,6 +18,7 @@ import { ReferenceMetrics, StrategicInsight, CompositionBar, PriorityBars,} from
 import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
 import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
 import { ResourceDistributionChart } from './components/charts/ResourceDistributionChart';
+import { ForecastComparisonChart } from './components/charts/ForecastComparisonChart';
 import { DistributionChart } from './components/charts/DistributionChart';
 
 type Tela =
@@ -105,10 +106,7 @@ function PagBankLogo() {
   );
 }
 
-function Login({onEnter, expired,}: {
-  onEnter: (session: Session, token: string | null) => void;
-  expired: boolean;
-}) {
+function Login({onEnter, expired,}: { onEnter: (session: Session, token: string | null) => void; expired: boolean; }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -869,10 +867,7 @@ function ReferenceDate({date, setDate,}: Pick<FiltersProps, 'date' | 'setDate'>)
   );
 }
 
-function Filters({
-                   period, setPeriod, origin, setOrigin, inicio, fim,
-                   setInicio, setFim, allowConsolidated = true,
-                 }: FiltersProps & { allowConsolidated?: boolean }) {
+function Filters({period, setPeriod, origin, setOrigin, inicio, fim, setInicio, setFim, allowConsolidated = true,}: FiltersProps & { allowConsolidated?: boolean }) {
   return (
       <div className="filters">
 
@@ -953,10 +948,7 @@ const institutions: Record<string, string> = {
   BANCO4: 'Banco 4',
 };
 
-function FinancialMovementBars({entradas, saidas,}: {
-  entradas?: number | null;
-  saidas?: number | null;
-}) {
+function FinancialMovementBars({entradas, saidas,}: { entradas?: number | null; saidas?: number | null; }) {
   if (entradas == null || saidas == null) {
     return (
         <p className="breakdown-empty">
@@ -1003,11 +995,7 @@ function FinancialMovementBars({entradas, saidas,}: {
   );
 }
 
-function ReferenceDashboard({filters, onChat, onNavigate,}: {
-  filters: FiltersProps;
-  onChat: () => void;
-  onNavigate: (tela: Tela) => void;
-}) {
+function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersProps; onChat: () => void; onNavigate: (tela: Tela) => void; }) {
   const { date, period, origin } = filters;
 
   const indicators = useQuery(date ? api.carteira : null, date, period, origin);
@@ -1120,7 +1108,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: {
       : undefined;
 
   return (
-      <div className="reference-page">
+      <div className="reference-page dashboard-view">
         <div className="page-heading-row">
           <ReferenceHeading icon="home">
             Panorama executivo
@@ -1763,13 +1751,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: {
   );
 }
 
-function Analises({filters, access, onClient, onNavigate, onChat,}: {
-  filters: FiltersProps;
-  access: Permissions;
-  onClient: (cliente: Cliente) => void;
-  onNavigate: (tela: Tela) => void;
-  onChat: () => void;
-}) {
+function Analises({filters, access, onClient, onNavigate, onChat,}: { filters: FiltersProps; access: Permissions; onClient: (cliente: Cliente) => void; onNavigate: (tela: Tela) => void; onChat: () => void; }) {
   const { date, period, origin, inicio, fim } = filters;
   const [selected, setSelected] = useState(0);
 
@@ -1929,6 +1911,20 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: {
                       entradas={data?.entradas}
                       saidas={data?.saidas}
                   />
+
+                  <div className="client-financial-result">
+                    <span>Resultado financeiro</span>
+
+                    <strong className={
+                      data?.resultadoFinanceiro == null
+                          ? ''
+                          : data.resultadoFinanceiro < 0
+                              ? 'financial-negative'
+                              : 'financial-positive'
+                    }>
+                      {money(data?.resultadoFinanceiro)}
+                    </strong>
+                  </div>
 
                   <ReferenceMetrics
                       className="macro-metrics financial-complementary-metrics"
@@ -2355,74 +2351,194 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: {
   );
 }
 
-function TransactionsTable({transactions, origin,}: {
-  transactions: Transacao[];
-  origin: OrigemDados;
-}) {
+function TransactionsTable({transactions, origin, interactive = false,}: { transactions: Transacao[]; origin: OrigemDados; interactive?: boolean; }) {
+
+  const [search, setSearch] = useState('');
+  const [direction, setDirection] = useState('');
+  const [category, setCategory] = useState('');
+  const [page, setPage] = useState(0);
+
   const rows = transactions
-      .filter((item) => origin === 'CONSOLIDADA' || item.instituicaoOrigem === 'PAGBANK')
-      .sort((first, second) => second.dataHora.localeCompare(first.dataHora));
+      .filter(item =>
+          origin === 'CONSOLIDADA' ||
+          item.instituicaoOrigem === 'PAGBANK'
+      )
+      .sort((a, b) => b.dataHora.localeCompare(a.dataHora));
+
+  const categories = [...new Set(
+      rows.map(item => item.categoria).filter(Boolean)
+  )].sort();
+
+  const filtered = interactive
+      ? rows.filter(item =>
+          (!direction || item.direcao === direction) &&
+          (!category || item.categoria === category) &&
+          [
+            dateLabel(item.dataHora),
+            item.tipoTransacao,
+            item.categoria,
+            item.modalidade,
+            institutions[item.instituicaoOrigem] ?? item.instituicaoOrigem,
+            money(item.valor),
+          ].join(' ').toLowerCase().includes(search.toLowerCase())
+      )
+      : rows;
+
+  const pageSize = interactive ? 10 : 12;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pages - 1);
+
+  const visible = filtered.slice(
+      currentPage * pageSize,
+      (currentPage + 1) * pageSize,
+  );
 
   if (!rows.length) {
-    return <p className="breakdown-empty">Nenhuma transação para este recorte.</p>;
+    return <p className="breakdown-empty">
+      Nenhuma transação para este recorte.
+    </p>;
   }
 
-  return (
-      <div className="table-scroll">
-        <table>
-          <thead>
-          <tr>
-            <th>Data</th>
-            <th>Movimentação</th>
-            <th>Categoria</th>
-            <th>Instituição</th>
-            <th className="align-right">Valor</th>
-            <th>Tipo</th>
-          </tr>
-          </thead>
+  return <>
+    {interactive && (
+        <div className="client-transaction-filters">
 
-          <tbody>
-          {rows.slice(0, 12).map((item) => (
-              <tr key={item.id}>
-                <td>{dateLabel(item.dataHora)}</td>
-                <td>
-                  <span className="table-main">{item.tipoTransacao || 'Transação'}</span>
-                  <small className="table-secondary">{item.modalidade || '—'}</small>
-                </td>
-                <td>{item.categoria || '—'}</td>
-                <td>{institutions[item.instituicaoOrigem] ?? item.instituicaoOrigem}</td>
-                <td
-                    className={
-                        'align-right ' + (item.direcao === 'ENTRADA' ? 'amount-positive' : '')
-                    }
-                >
-                  {money(item.valor)}
-                </td>
-                <td>
-                  {item.transferenciaMesmoTitular
-                      ? 'Entre contas'
-                      : item.direcao === 'ENTRADA'
-                          ? 'Entrada'
-                          : 'Saída'}
-                </td>
-              </tr>
-          ))}
-          </tbody>
-        </table>
+          <input
+              aria-label="Buscar movimentação"
+              placeholder="Buscar movimentação"
+              value={search}
+              onChange={event => {
+                setSearch(event.target.value);
+                setPage(0);
+              }}
+          />
 
-        {rows.length > 12 && (
-            <p className="live-caption">
-              12 movimentações mais recentes de {formatCount(rows.length)} no recorte.
-            </p>
-        )}
-      </div>
-  );
+          <select
+              aria-label="Tipo de movimentação"
+              value={direction}
+              onChange={event => {
+                setDirection(event.target.value);
+                setPage(0);
+              }}
+          >
+            <option value="">Todos os tipos</option>
+            <option value="ENTRADA">Entrada</option>
+            <option value="SAIDA">Saída</option>
+          </select>
+
+          <select
+              aria-label="Categoria"
+              value={category}
+              onChange={event => {
+                setCategory(event.target.value);
+                setPage(0);
+              }}
+          >
+            <option value="">Todas as categorias</option>
+
+            {categories.map(item => (
+                <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+
+        </div>
+    )}
+
+    <div className="table-scroll">
+      <table>
+
+        <thead>
+        <tr>
+          <th>Data</th>
+          <th>Movimentação</th>
+          <th>Categoria</th>
+          <th>Instituição</th>
+          <th className="align-right">Valor</th>
+          <th>Tipo</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {visible.map(item => (
+            <tr key={item.id}>
+
+              <td>{dateLabel(item.dataHora)}</td>
+
+              <td>
+                  <span className="table-main">
+                    {item.tipoTransacao || 'Transação'}
+                  </span>
+                <small className="table-secondary">
+                  {item.modalidade || '—'}
+                </small>
+              </td>
+
+              <td>{item.categoria || '—'}</td>
+
+              <td>
+                {institutions[item.instituicaoOrigem]
+                    ?? item.instituicaoOrigem}
+              </td>
+
+              <td className={
+                  'align-right ' +
+                  (item.direcao === 'ENTRADA' ? 'amount-positive' : '')
+              }>
+                {money(item.valor)}
+              </td>
+
+              <td>
+                {item.transferenciaMesmoTitular
+                    ? 'Entre contas'
+                    : item.direcao === 'ENTRADA'
+                        ? 'Entrada'
+                        : 'Saída'}
+              </td>
+
+            </tr>
+        ))}
+        </tbody>
+
+      </table>
+    </div>
+
+    {interactive ? (
+        <div className="client-transaction-pagination">
+
+          <span className="live-caption">
+            {formatCount(filtered.length)} movimentações
+          </span>
+
+          <div>
+            <button
+                className="button button-secondary"
+                disabled={currentPage === 0}
+                onClick={() => setPage(currentPage - 1)}
+            >
+              Anterior
+            </button>
+
+            <span>{currentPage + 1} de {pages}</span>
+
+            <button
+                className="button button-secondary"
+                disabled={currentPage >= pages - 1}
+                onClick={() => setPage(currentPage + 1)}
+            >
+              Próxima
+            </button>
+          </div>
+
+        </div>
+    ) : rows.length > 12 && (
+        <p className="live-caption">
+          12 movimentações mais recentes de {formatCount(rows.length)} no recorte.
+        </p>
+    )}
+  </>;
 }
 
-function Clientes({ onClient, onChat }: {
-  onClient: (cliente: Cliente) => void;
-  onChat: () => void;
-}) {
+function Clientes({ onClient, onChat }: { onClient: (cliente: Cliente) => void; onChat: () => void; }) {
   const clients = useQuery(api.clientes);
 
   const [query, setQuery] = useState('');
@@ -2741,14 +2857,7 @@ function Clientes({ onClient, onChat }: {
   );
 }
 
-function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
-  cliente: Cliente;
-  filters: FiltersProps;
-  access: Permissions;
-  onBack: () => void;
-  onChat: (cliente: Cliente) => void;
-  onUpdated: (cliente: Cliente) => void;
-}) {
+function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: { cliente: Cliente; filters: FiltersProps; access: Permissions; onBack: () => void; onChat: (cliente: Cliente) => void; onUpdated: (cliente: Cliente) => void; }) {
   const { date, period, inicio, fim } = filters;
   const id = cliente.id;
 
@@ -2780,6 +2889,10 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
       detail && date ? strategicApi.previsao : null, id, date
   );
 
+  const observed = useQuery(
+      detail && date ? api.indicadoresCliente : null, id, date, 30, 'PAGBANK',
+  );
+
   const risk = useQuery(
       detail && date && access.risk ? strategicApi.riscoFinanceiro : null, id, date,
   );
@@ -2799,6 +2912,18 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
   );
 
   const data = indicators.data;
+
+  const previous = observed.data?.status === 'PROCESSADO'
+      ? observed.data.resultadoFinanceiro
+      : null;
+
+  const predicted = forecast.data?.status === 'PROCESSADO'
+      ? forecast.data.resultadoFinanceiroPrevisto
+      : null;
+
+  const confirmedOpportunities = opportunities.data?.filter(
+      item => item.statusCriterio === 'CONFIRMADO',
+  ).length;
 
   async function updateConsent() {
     if (!detail || updating) return;
@@ -2827,202 +2952,327 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
   }
 
   return (
-      <>
-        <PageHeading
-            eyebrow="PERFIL FINANCEIRO"
-            title="Inteligência do cliente"
-            description="Histórico, consentimento e indicadores em contexto individual."
-            right={
-              <>
-                <button className="button button-secondary" onClick={onBack}>
-                  <Icon name="users" size={15} /> Lista de clientes
-                </button>
+      <div className="reference-page client-intelligence-page">
 
-                {detail && (
-                    <button className="button button-primary" onClick={() => onChat(detail)}>
-                      <Icon name="chat" size={15} /> Conversar com o assistente virtual
-                    </button>
-                )}
-              </>
-            }
-        />
+        <span className="client-profile-eyebrow">
+          Perfil financeiro individual
+        </span>
+
+          <div className="page-heading-row">
+            <ReferenceHeading icon="user">
+              Inteligência do cliente
+            </ReferenceHeading>
+
+            {detail && (
+                <button
+                    className="assistant-access-button"
+                    onClick={() => onChat(detail)}
+                >
+                  <Icon name="chat" size={17} />
+                  Consultar assistente
+                </button>
+            )}
+          </div>
+
+        <p className="live-caption">
+          Análise integrada do perfil financeiro, do comportamento bancário
+          e das perspectivas individuais de relacionamento, considerando
+          os indicadores, as evidências disponíveis e a abrangência financeira
+          autorizada pelo cliente.
+        </p>
 
         <DataState query={cadastro} empty="Cadastro do cliente não encontrado.">
+
           {detail && (
-              <div className="live-page">
-                <div className="customer-profile">
-                  <div className="customer-avatar">
-                    <Icon name="user" size={28} />
+              <>
+                {/* Identificação */}
+
+                <Panel title="Identificação do cliente" className="reference-panel">
+
+                  <div className="client-intelligence-identity">
+                    <h2>{clientIdentifier(detail.idCliente)}</h2>
+
+                    <StatusPill tone={consent ? 'good' : 'neutral'}>
+                      {consent ? 'Open Finance consentido' : 'Somente PagBank'}
+                    </StatusPill>
                   </div>
 
-                  <div className="customer-main">
-                    <div>
-                      <h2 className="client-identifier">{clientIdentifier(detail.idCliente)}</h2>
-                      <StatusPill tone={consent ? 'good' : 'neutral'}>
-                        {consent ? 'Open Finance consentido' : 'Somente PagBank'}
-                      </StatusPill>
-                    </div>
-
-                    <p>
-                      {detail.idade != null && detail.idade + ' anos · '}
-                      {formatCount(displayAccounts?.length)} contas no recorte
-                    </p>
-                  </div>
-
-                  <div className="customer-investment">
-                    <span className="eyebrow">INVESTIMENTOS</span>
-                    <strong>
-                      {detail.possuiInvestimentos == null
-                          ? 'Não informado'
-                          : detail.possuiInvestimentos
-                              ? 'Possui'
-                              : 'Não possui'}
-                    </strong>
-                  </div>
-                </div>
-
-                <Filters {...filters} origin={origin} allowConsolidated={consent} />
-
-                {access.admin && (
-                    <div className="integration-toolbar">
-                      <button
-                          className="button button-secondary"
-                          disabled={updating}
-                          onClick={updateConsent}
-                      >
-                        {updating
-                            ? 'Atualizando…'
-                            : consent
-                                ? 'Revogar consentimento simulado'
-                                : 'Ativar consentimento simulado'}
-                      </button>
-
-                      {changed && !updating && !updateError && (
-                          <span role="status">Consentimento atualizado.</span>
-                      )}
-
-                      {updateError && <ApiNotice>{updateError}</ApiNotice>}
-                    </div>
-                )}
-
-                <Panel
-                    title="Indicadores financeiros"
-                    subtitle={period + ' dias · ' + originLabel(origin)}
-                    className="case-panel"
-                >
-                  <DataState
-                      query={indicators}
-                      empty="Nenhum indicador processado para este recorte."
-                  >
-                    {data && (
-                        <>
-                          <ResultStatus status={data.status} />
-
-                          <ReferenceMetrics
-                              className="case-financial-metrics"
-                              items={[
-                                { label: 'Entradas', value: money(data.entradas), accent: 'lime' },
-                                { label: 'Saídas', value: money(data.saidas) },
-                                {
-                                  label: 'Resultado',
-                                  value: money(data.resultadoFinanceiro),
-                                  accent:
-                                      data.resultadoFinanceiro == null
-                                          ? undefined
-                                          : data.resultadoFinanceiro < 0
-                                              ? 'danger'
-                                              : 'gradient',
-                                },
-                                {
-                                  label: 'Saldo',
-                                  value: money(data.saldoConsolidado),
-                                  accent:
-                                      data.saldoConsolidado == null
-                                          ? undefined
-                                          : data.saldoConsolidado < 0
-                                              ? 'danger'
-                                              : 'lime',
-                                },
-                              ]}
-                          />
-
-                          <div className="case-summary">
-                            <section>
-                              <h3>Despesas por categoria</h3>
-                              <HorizontalBreakdown values={data.distribuicaoDespesas} />
-                            </section>
-
-                            <section>
-                              <h3>Recursos por instituição</h3>
-                              <ResourceDistributionChart values={data.distribuicaoRecursosInstituicao} />
-                            </section>
-                          </div>
-
-                          <dl className="live-facts live-facts-grid">
-                            <div>
-                              <dt>Comprometimento das entradas</dt>
-                              <dd>{percent(data.comprometimentoEntradas, 2)}</dd>
-                            </div>
-                            <div>
-                              <dt>Comprometimento com parcelas</dt>
-                              <dd>{percent(data.comprometimentoParcelas, 2)}</dd>
-                            </div>
-                            <div>
-                              <dt>Frequência de recebimentos recorrentes</dt>
-                              <dd>{percent(data.frequenciaRecebimentosRecorrentes, 2)}</dd>
-                            </div>
-                            <div>
-                              <dt>Variação dos recebimentos</dt>
-                              <dd>{percent(data.coeficienteVariacaoRecebimentos, 2)}</dd>
-                            </div>
-                          </dl>
-                        </>
-                    )}
-                  </DataState>
+                  <ReferenceMetrics
+                      className="macro-metrics client-profile-metrics"
+                      items={[
+                        {
+                          label: 'Idade',
+                          value: detail.idade != null
+                              ? `${detail.idade} anos`
+                              : 'Não informada',
+                        },
+                        {
+                          label: 'Investimentos',
+                          value: detail.possuiInvestimentos == null
+                              ? 'Não informado'
+                              : detail.possuiInvestimentos
+                                  ? 'Possui'
+                                  : 'Não possui',
+                        },
+                        {
+                          label: 'Compartilhamento de dados',
+                          value: consent ? 'Consentido' : 'Não consentido',
+                        },
+                      ]}
+                  />
                 </Panel>
 
-                <div className="dashboard-grid-main">
-                  <Panel title="Contas e instituições" subtitle={originLabel(origin)}>
+                <Filters
+                    {...filters}
+                    origin={origin}
+                    allowConsolidated={consent}
+                />
+
+                {/* Desempenho financeiro */}
+
+                <h2 className="history-chart-heading">
+                  Desempenho financeiro individual
+                </h2>
+
+                <DataState
+                    query={indicators}
+                    empty="Nenhum indicador processado para este recorte."
+                >
+                  {data && (
+                      <>
+                        <ResultStatus status={data.status} />
+
+                        <ReferenceMetrics
+                            className="macro-metrics client-financial-metrics"
+                            items={[
+                              {
+                                label: 'Entradas',
+                                value: money(data.entradas),
+                              },
+                              {
+                                label: 'Saídas',
+                                value: money(data.saidas),
+                              },
+                              {
+                                label: 'Resultado financeiro',
+                                value: money(data.resultadoFinanceiro),
+                                accent: data.resultadoFinanceiro == null
+                                    ? undefined
+                                    : data.resultadoFinanceiro < 0
+                                        ? 'danger'
+                                        : 'lime',
+                              },
+                              {
+                                label: 'Saldo financeiro',
+                                value: money(data.saldoConsolidado),
+                              },
+                            ]}
+                        />
+
+                        <div className="client-intelligence-grid">
+
+                          <Panel
+                              title="Movimentação financeira"
+                              className="reference-panel"
+                          >
+                            <FinancialMovementBars
+                                entradas={data.entradas}
+                                saidas={data.saidas}
+                            />
+
+                            <StrategicInsight
+                                title="Resultado financeiro"
+                                paragraphs={[
+                                  data.resultadoFinanceiro != null
+                                      ? `O resultado financeiro de ${money(data.resultadoFinanceiro)} representa a diferença entre os recursos recebidos e as saídas efetivas do período.`
+                                      : 'Resultado financeiro indisponível.',
+                                ]}
+                            />
+                          </Panel>
+
+                          <Panel
+                              title="Indicadores complementares"
+                              className="reference-panel"
+                          >
+                            <dl className="case-shares">
+
+                              <div>
+                                <dt>Comprometimento das entradas</dt>
+                                <dd>{percent(data.comprometimentoEntradas, 2)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Capacidade de poupança</dt>
+                                <dd>{percent(data.capacidadePoupanca, 2)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Ticket médio</dt>
+                                <dd>{money(data.ticketMedio)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Frequência transacional</dt>
+                                <dd>{formatCount(data.frequenciaTransacional)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Saldo médio</dt>
+                                <dd>{money(data.saldoMedio)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Comprometimento com parcelas</dt>
+                                <dd>{percent(data.comprometimentoParcelas, 2)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Recebimentos recorrentes</dt>
+                                <dd>{percent(data.frequenciaRecebimentosRecorrentes, 2)}</dd>
+                              </div>
+
+                              <div>
+                                <dt>Variação dos recebimentos</dt>
+                                <dd>{percent(data.coeficienteVariacaoRecebimentos, 2)}</dd>
+                              </div>
+
+                            </dl>
+
+                            <p className="live-caption">
+                              {data.comprometimentoEntradas != null
+                                  ? `Para cada R$ 100 recebidos, foram registrados ${money(data.comprometimentoEntradas)} em saídas efetivas no período.`
+                                  : 'Comprometimento financeiro indisponível.'}
+                            </p>
+                          </Panel>
+
+                          <Panel
+                              title="Despesas por categoria"
+                              subtitle="Participação nas saídas financeiras"
+                              className="reference-panel"
+                          >
+                            <PercentageBars values={data.distribuicaoDespesas} />
+
+                            <p className="live-caption">
+                              A distribuição permite identificar as principais
+                              dimensões de utilização dos recursos financeiros
+                              no período analisado.
+                            </p>
+                          </Panel>
+
+                          <Panel
+                              title="Distribuição dos recursos"
+                              subtitle={originLabel(origin)}
+                              className="reference-panel"
+                          >
+                            <ResourceDistributionChart
+                                values={data.distribuicaoRecursosInstituicao}
+                            />
+
+                            <div className="case-consolidated">
+                              <span>Saldo na abrangência selecionada</span>
+                              <strong>{money(data.saldoConsolidado)}</strong>
+                            </div>
+
+                            <p className="live-caption">
+                              Os recursos apresentados respeitam a abrangência
+                              financeira selecionada e o consentimento vigente.
+                            </p>
+                          </Panel>
+
+                        </div>
+                      </>
+                  )}
+                </DataState>
+
+                {/* Relacionamento e comportamento */}
+
+                <h2 className="history-chart-heading">
+                  Relacionamento e comportamento financeiro
+                </h2>
+
+                <div className={
+                  access.business
+                      ? 'client-intelligence-grid'
+                      : 'reference-page'
+                }>
+                  <Panel
+                      title="Contas e instituições"
+                      className="reference-panel"
+                  >
                     <DataState query={accounts} empty="Sem contas disponíveis.">
+
                       <div className="account-list">
+
                         {displayAccounts?.length ? (
-                            displayAccounts.map((account) => (
+                            displayAccounts.map(account => (
                                 <div className="account-row" key={account.id}>
+
                                   <div className="account-logo">
                                     <Icon name="bank" size={17} />
                                   </div>
 
                                   <div>
                                     <b>
-                                      {institutions[account.instituicaoFinanceira] ??
-                                          account.instituicaoFinanceira}
+                                      {institutions[account.instituicaoFinanceira]
+                                          ?? account.instituicaoFinanceira}
                                     </b>
+
                                     <small>
-                                      {account.tipoConta} ·{' '}
-                                      {account.numeroConta
+                                      {account.tipoConta} · {
+                                      account.numeroConta
                                           ? '•••• ' + account.numeroConta.slice(-4)
-                                          : '—'}
+                                          : '—'
+                                    }
                                     </small>
                                   </div>
+
                                 </div>
                             ))
                         ) : (
-                            <p className="breakdown-empty">Nenhuma conta no recorte.</p>
+                            <p className="breakdown-empty">
+                              Nenhuma conta no recorte.
+                            </p>
                         )}
+
                       </div>
                     </DataState>
+
+                    <p className="live-caption">
+                      As instituições apresentadas correspondem aos
+                      relacionamentos disponíveis na abrangência selecionada.
+                    </p>
                   </Panel>
 
                   {access.business && (
-                      <Panel title="Segmentação comportamental" subtitle="90 dias · PagBank">
+                      <Panel
+                          title="Segmentação comportamental"
+                          subtitle="90 dias · PagBank"
+                          className="reference-panel"
+                      >
                         <DataState
                             query={segment}
-                            empty="Nenhuma segmentação processada para esta data."
+                            empty="Nenhuma segmentação processada."
                         >
                           {segment.data && (
                               <>
-                                <p>{segment.data.segmento || 'Segmento indisponível'}</p>
-                                <ResultStatus status={segment.data.status} />
+                                <div className="client-segment-result">
+
+                                  <span>Perfil identificado</span>
+
+                                  <strong>
+                                    {segment.data.segmento ?? 'Indisponível'}
+                                  </strong>
+
+                                  <ResultStatus status={segment.data.status} />
+
+                                </div>
+
+                                <p className="live-caption">
+                                  A classificação comportamental contextualiza
+                                  as características financeiras do cliente
+                                  em relação aos segmentos identificados na carteira.
+                                  Não representa uma classificação isolada de risco.
+                                </p>
                               </>
                           )}
                         </DataState>
@@ -3030,67 +3280,269 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: {
                   )}
                 </div>
 
-                <Panel title="Histórico transacional" subtitle={period + ' dias · ' + originLabel(origin)}>
-                  <DataState
-                      query={transactions}
-                      empty="Selecione uma data para consultar movimentações."
-                  >
-                    <TransactionsTable
-                        transactions={transactions.data ?? []}
-                        origin={origin}
-                    />
-                  </DataState>
-                </Panel>
+                {/* Avaliação preventiva */}
 
-                <div className="case-summary">
-                  <Panel title="Previsão financeira" subtitle="Estimativa · PagBank">
-                    <DataState
-                        query={forecast}
-                        empty="Nenhuma previsão processada para esta data."
-                    >
-                      {forecast.data && <ForecastResult data={forecast.data} />}
-                    </DataState>
-                  </Panel>
+                {access.risk && (
+                    <>
+                      <h2 className="history-chart-heading">
+                        Avaliação preventiva
+                      </h2>
 
-                  {access.risk && (
-                      <Panel title="Risco financeiro" subtitle="Avaliação individual">
+                      <Panel
+                          title="Risco financeiro individual"
+                          subtitle="30 dias · PagBank"
+                          className="reference-panel"
+                      >
                         <DataState
                             query={risk}
-                            empty="Nenhuma avaliação de risco para esta data."
+                            empty="Nenhuma avaliação de risco disponível."
                         >
                           {risk.data && <RiskResult data={risk.data} />}
                         </DataState>
                       </Panel>
-                  )}
-                </div>
+                    </>
+                )}
+
+                {/* Oportunidades */}
 
                 {access.business && (
-                    <Panel title="Oportunidades do cliente">
-                      <DataState
-                          query={opportunities}
-                          empty="Nenhuma avaliação de oportunidades para esta data."
+                    <>
+                      <h2 className="history-chart-heading">
+                        Oportunidades de relacionamento
+                      </h2>
+
+                      <Panel
+                          title="Avaliação das oportunidades"
+                          subtitle="Critérios comerciais e de acompanhamento financeiro"
+                          className="reference-panel"
                       >
-                        {opportunities.data?.length ? (
-                            <OpportunityDetails items={opportunities.data} />
-                        ) : (
-                            <p className="breakdown-empty">Nenhuma oportunidade retornada.</p>
-                        )}
-                      </DataState>
-                    </Panel>
+                        <DataState
+                            query={opportunities}
+                            empty="Nenhuma avaliação de oportunidades disponível."
+                        >
+                          {opportunities.data?.length ? (
+                              <OpportunityDetails items={opportunities.data} />
+                          ) : (
+                              <p className="breakdown-empty">
+                                Nenhuma oportunidade retornada.
+                              </p>
+                          )}
+                        </DataState>
+                      </Panel>
+                    </>
                 )}
-              </div>
+
+                {/* Perspectiva financeira */}
+
+                <h2 className="history-chart-heading">
+                  Perspectiva financeira
+                </h2>
+
+                <Panel
+                    title="Perspectiva financeira individual"
+                    subtitle="Horizonte de previsão de 30 dias · PagBank"
+                    className="reference-panel"
+                >
+                  <DataState
+                      query={forecast}
+                      empty="Nenhuma previsão financeira disponível."
+                  >
+                    <ReferenceMetrics
+                        className="client-forecast-metrics"
+                        items={[
+                          {
+                            label: 'Resultado observado',
+                            value: money(previous),
+                            note: 'Últimos 30 dias',
+                          },
+                          {
+                            label: 'Resultado previsto',
+                            value: money(predicted),
+                            note: 'Próximos 30 dias',
+                          },
+                        ]}
+                    />
+
+                    {forecast.data && (
+                        <ResultStatus status={forecast.data.status} />
+                    )}
+
+                    <div className="client-forecast-grid">
+                      <div className="client-forecast-chart">
+                        <ForecastComparisonChart
+                            observed={previous}
+                            predicted={predicted}
+                        />
+                      </div>
+
+                      <StrategicInsight
+                          title="Leitura da perspectiva individual"
+                          paragraphs={[
+                            previous == null || predicted == null
+                                ? 'Informações insuficientes para comparar os resultados financeiros.'
+                                : predicted > previous
+                                    ? `A comparação entre o resultado observado de ${money(previous)} e a estimativa de 
+                                    ${money(predicted)} indica uma perspectiva de melhoria do resultado financeiro.`
+                                    : predicted < previous
+                                        ? `A estimativa de ${money(predicted)} representa uma redução em relação ao resultado 
+                                        observado de ${money(previous)}, indicando uma perspectiva de maior pressão financeira.`
+                                        : 'A estimativa apresenta manutenção do resultado financeiro em relação ao período observado.',
+
+                            'A perspectiva financeira deve ser interpretada em conjunto com os demais indicadores individuais. ' +
+                            'A previsão representa uma estimativa de resultado financeiro, não uma projeção de saldo bancário.',
+                          ]}
+                      />
+                    </div>
+                  </DataState>
+                </Panel>
+
+                {/* Síntese individual */}
+
+                <Panel
+                    title="Síntese financeira individual"
+                    className="reference-panel"
+                >
+                  <div className="strategic-synthesis">
+
+                    <StrategicInsight
+                        title="Situação financeira"
+                        paragraphs={[
+                          data?.resultadoFinanceiro != null
+                              ? `O resultado financeiro de ${money(data.resultadoFinanceiro)} permite avaliar o equilíbrio entre os recursos recebidos e as saídas efetivas na abrangência selecionada.`
+                              : 'Resultado financeiro indisponível.',
+                        ]}
+                    />
+
+                    {access.business && (
+                        <StrategicInsight
+                            title="Comportamento financeiro"
+                            paragraphs={[
+                              segment.data?.segmento
+                                  ? `O perfil comportamental identificado corresponde ao segmento ${segment.data.segmento}, contribuindo para contextualizar as características financeiras do cliente.`
+                                  : 'Classificação comportamental indisponível.',
+                            ]}
+                        />
+                    )}
+
+                    {access.risk && (
+                        <StrategicInsight
+                            title="Acompanhamento preventivo"
+                            paragraphs={[
+                              risk.data?.classificacao
+                                  ? `A avaliação apresenta classificação de risco ${risk.data.classificacao.toLowerCase()}. A interpretação deve considerar os critérios e as evidências individuais disponíveis.`
+                                  : 'Avaliação preventiva indisponível.',
+                            ]}
+                        />
+                    )}
+
+                    {access.business && (
+                        <StrategicInsight
+                            title="Potencial de relacionamento"
+                            paragraphs={[
+                              confirmedOpportunities != null
+                                  ? `Foram identificadas ${formatCount(confirmedOpportunities)} oportunidades com critérios confirmados. Esses resultados subsidiam o acompanhamento bancário, sem representar elegibilidade automática a produtos.`
+                                  : 'Avaliação das oportunidades indisponível.',
+                            ]}
+                        />
+                    )}
+
+                    <StrategicInsight
+                        title="Perspectiva financeira"
+                        paragraphs={[
+                          predicted != null
+                              ? `O resultado previsto de ${money(predicted)} complementa a compreensão das perspectivas 
+                              financeiras para os próximos 30 dias.`
+                              : 'Estimativa financeira indisponível.',
+                        ]}
+                    />
+
+                  </div>
+
+                  <p className="live-caption">
+                    As informações constituem subsídios analíticos e devem ser interpretadas em conjunto com as evidências
+                    disponíveis, considerando os diferentes recortes financeiros e temporais.
+                  </p>
+                </Panel>
+
+                {/* Histórico */}
+
+                <h2 className="history-chart-heading">
+                  Histórico transacional
+                </h2>
+
+                <Panel
+                    title="Movimentações financeiras"
+                    subtitle={originLabel(origin)}
+                    className="reference-panel"
+                >
+                  <DataState
+                      query={transactions}
+                      empty="Nenhuma movimentação disponível."
+                  >
+                    <TransactionsTable
+                        transactions={transactions.data ?? []}
+                        origin={origin}
+                        interactive
+                    />
+                  </DataState>
+                </Panel>
+
+                {/* Consentimento */}
+
+                <Panel
+                    title="Gestão do consentimento simulado"
+                    className="client-consent-panel"
+                >
+                  <span className="live-caption">Situação atual</span>
+
+                  <StatusPill tone={consent ? 'good' : 'neutral'}>
+                    {consent ? 'Consentido' : 'Não consentido'}
+                  </StatusPill>
+
+                  <p className="live-caption">
+                    O consentimento determina a abrangência das informações compartilhadas para a análise financeira individual.
+                  </p>
+
+                  {access.admin && (
+                      <div className="integration-toolbar">
+
+                        <button
+                            className="button button-secondary"
+                            disabled={updating}
+                            onClick={updateConsent}
+                        >
+                          {updating
+                              ? 'Atualizando…'
+                              : consent
+                                  ? 'Revogar consentimento simulado'
+                                  : 'Ativar consentimento simulado'}
+                        </button>
+
+                        {changed && !updating && !updateError && (
+                            <span role="status">Consentimento atualizado.</span>
+                        )}
+
+                        {updateError && <ApiNotice>{updateError}</ApiNotice>}
+
+                      </div>
+                  )}
+                </Panel>
+
+                <div className="panel-navigation">
+                  <button className="text-button" onClick={onBack}>
+                    Retornar à base de clientes
+                  </button>
+                </div>
+
+              </>
           )}
         </DataState>
-      </>
+
+      </div>
   );
 }
 
-function Assistente({ cliente, date, access, onBack }: {
-  cliente: Cliente | null;
-  date: string;
-  access: Permissions;
-  onBack: () => void;
-}) {
+function Assistente({ cliente, date, access, onBack }: { cliente: Cliente | null; date: string; access: Permissions; onBack: () => void; }) {
   const greeting = cliente
       ? `Olá! Posso auxiliar na consulta e interpretação dos resultados financeiros do cliente 
       ${clientIdentifier(cliente.idCliente)}, respeitando suas permissões de acesso.\n\nComo posso ajudar?`

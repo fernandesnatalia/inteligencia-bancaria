@@ -63,6 +63,12 @@ export function ResourceDistributionChart({ values }: Props) {
     return <BaseChart
         height={Math.max(120, entries.length * 32 + 65)}
         option={{
+            textStyle: {
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                fontSize: 14,
+                color: chartColors.text,
+            },
+
             grid: {
                 top: 15,
                 bottom: 20,
