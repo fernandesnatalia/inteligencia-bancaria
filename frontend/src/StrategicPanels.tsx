@@ -57,6 +57,10 @@ export function originLabel(origin: OrigemDados) {
       : 'Visão integrada - Open Finance';
 }
 
+export function periodLabel(period: number) {
+    return period === 0 ? 'Histórico completo' : `${period} dias`;
+}
+
 export function formatCount(value?: number | null) {
   return value == null ? '—' : numbers.format(value);
 }
@@ -1338,7 +1342,7 @@ export function RiskResult({data,}: { data: Awaited<ReturnType<typeof strategicA
             <div className="client-risk-header">
                 <div>
                     <p className="live-caption">
-                        {data.periodoDias} dias · {originLabel(data.origemDados)}
+                        {periodLabel(data.periodoDias)} · {originLabel(data.origemDados)}
                         {' · '}{dateLabel(data.dataReferencia)}
                     </p>
 
@@ -1439,7 +1443,7 @@ export function RiskResult({data,}: { data: Awaited<ReturnType<typeof strategicA
 export function ForecastResult({ data }: { data: Awaited<ReturnType<typeof strategicApi.previsao>> }) {
   return <div className="live-result">
     <div className="live-result-heading"><strong>{money(data.resultadoFinanceiroPrevisto)}</strong><ResultStatus status={data.status} /></div>
-    <p>Horizonte de {data.horizonteDias} dias após {dateLabel(data.dataReferencia)} · Janela de {data.periodoDias} dias · {originLabel(data.origemDados)}</p>
+    <p>Horizonte de {data.horizonteDias} dias após {dateLabel(data.dataReferencia)} · Janela de análise: {periodLabel(data.periodoDias)} · {originLabel(data.origemDados)}</p>
     <p className="live-caption">Modelo {data.versaoModelo || '—'} · Processamento {dateLabel(data.dataProcessamento)}</p>
   </div>;
 }
@@ -1873,7 +1877,7 @@ export function OpportunityDetails({items,}: { items: Oportunidade[]; }) {
                     details: (
                         <>
                             <p className="live-caption">
-                                {item.periodoDias} dias ·
+                                {periodLabel(item.periodoDias)}·
                                 {' '}{originLabel(item.origemDados)} ·
                                 {' '}{dateLabel(item.dataReferencia)}
                             </p>
@@ -3006,7 +3010,7 @@ export function Segmentation({date, cliente, onSelect, onClient,}: ClientSelecti
 
                   <p className="live-caption">
                     {clientIdentifier(cliente.idCliente)}
-                    {' · '}{individual.data.periodoDias} dias
+                    {' · '}{periodLabel(individual.data.periodoDias)}
                     {' · '}{originLabel(individual.data.origemDados)}
                     {' · '}{dateLabel(individual.data.dataReferencia)}
                   </p>

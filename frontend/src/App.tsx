@@ -14,7 +14,7 @@ import type { IconName } from './ui';
 import { useQuery } from './useQuery';
 import { PercentageBars } from './StrategicPanels';
 import { chartColors, segmentationColors, financialColors } from './components/charts/BaseChart';
-import { ReferenceMetrics, StrategicInsight, CompositionBar, PriorityBars,} from './StrategicPanels';
+import { ReferenceMetrics, StrategicInsight, CompositionBar, PriorityBars, periodLabel} from './StrategicPanels';
 import { FinancialHistoryChart } from './components/charts/FinancialHistoryChart';
 import { ExpenseParetoChart } from './components/charts/ExpenseParetoChart';
 import { ResourceDistributionChart } from './components/charts/ResourceDistributionChart';
@@ -857,6 +857,7 @@ function ReferenceDate({date, setDate,}: Pick<FiltersProps, 'date' | 'setDate'>)
         <input
             aria-label="Data de referência"
             type="date"
+            disabled
             value={date}
             onChange={(event) => setDate(event.target.value)}
         />
@@ -892,6 +893,7 @@ function Filters({period, setPeriod, origin, setOrigin, inicio, fim, setInicio, 
           <span>Data inicial</span>
           <input
               type="date"
+              disabled
               aria-label="Data inicial do filtro"
               value={inicio}
               max={fim || undefined}
@@ -904,6 +906,7 @@ function Filters({period, setPeriod, origin, setOrigin, inicio, fim, setInicio, 
           <span>Data final</span>
           <input
               type="date"
+              disabled
               aria-label="Data final do filtro"
               value={fim}
               min={inicio || undefined}
@@ -914,6 +917,7 @@ function Filters({period, setPeriod, origin, setOrigin, inicio, fim, setInicio, 
         <button
             type="button"
             className="text-button"
+            disabled
             onClick={() => {
               setInicio('');
               setFim('');
@@ -1008,9 +1012,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
   const data = indicators.data;
 
-  const recorte = period + ' dias · ' + (origin === 'PAGBANK'
-          ? 'Relacionamento PagBank'
-          : 'Visão integrada - Open Finance');
+  const recorte = `${periodLabel(period)} · ${originLabel(origin)}`;
 
   function distribution(result: typeof preventive.data) {
     if (!result) return undefined;
@@ -1828,7 +1830,7 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: { filters: F
                 title={access.dashboard
                     ? 'Situação financeira da carteira'
                     : 'Situação financeira do cliente'}
-                subtitle={period + ' dias · ' + originLabel(data?.origemDados ?? origin)}
+                subtitle={periodLabel(period) + ' · ' + originLabel(data?.origemDados ?? origin)}
                 className="reference-panel financial-situation-panel"
             >
                 <ReferenceMetrics
@@ -2054,7 +2056,7 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: { filters: F
 
         <Panel
             title="Distribuição dos recursos financeiros"
-            subtitle={period + ' dias · ' + originLabel(financialOrigin)}
+            subtitle={periodLabel(period) + ' · ' + originLabel(financialOrigin)}
             className="reference-panel financial-situation-panel"
         >
           <ReferenceMetrics
@@ -2110,7 +2112,7 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: { filters: F
         >
           <Panel
               title="Composição das despesas"
-              subtitle={period + ' dias · ' + originLabel(financialOrigin)}
+              subtitle={periodLabel(period) + ' · ' + originLabel(financialOrigin)}
               className="reference-panel financial-situation-panel"
           >
             <div className="financial-history-grid">
@@ -2284,7 +2286,7 @@ function Analises({filters, access, onClient, onNavigate, onChat,}: { filters: F
         <Panel
             title="Consulta individual"
             className="reference-panel"
-            subtitle={period + ' dias · ' + originLabel(effectiveOrigin)}
+            subtitle={periodLabel(period) + ' · ' + originLabel(effectiveOrigin)}
             action={
                 client && (
                     <button className="text-button" onClick={() => onClient(client)}>
