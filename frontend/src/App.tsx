@@ -289,15 +289,15 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
   const [screenFilters, setScreenFilters] = useState<Record<Tela, Recorte>>(() => ({
     dashboard: {
       date: '',
-      period: 30,
-      origin: 'PAGBANK',
+      period: 0,
+      origin: 'CONSOLIDADA',
       inicio: '',
       fim: '',
     },
     analises: {
       date: '',
-      period: 30,
-      origin: 'PAGBANK',
+      period: 0,
+      origin: 'CONSOLIDADA',
       inicio: '',
       fim: '',
     },
@@ -310,8 +310,8 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
     },
     inteligencia: {
       date: '',
-      period: 30,
-      origin: 'PAGBANK',
+      period: 0,
+      origin: 'CONSOLIDADA',
       inicio: '',
       fim: '',
     },
