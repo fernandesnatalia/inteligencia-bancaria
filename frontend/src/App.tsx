@@ -6,10 +6,8 @@ import { clientIdentifier } from './clientIdentifier';
 import { ApiError, apiMessage, sessionExpiredEvent, setApiToken } from './http';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,  Opportunities,
-  ResultStatus, RiskResult, Risks, Segmentation, StrategicHeading, dateLabel, formatCount, originLabel,
-} from './StrategicPanels';
+import { ClientPicker, DataState, ForecastResult, Forecasts, HorizontalBreakdown, MovementComparison, OpportunityDetails,
+  Opportunities, ResultStatus, RiskResult, Risks, Segmentation, dateLabel, formatCount, originLabel,} from './StrategicPanels';
 import { strategicApi } from './strategicApi';
 import { ApiNotice, EmptyState, Icon, PageHeading, Panel, ReferenceHeading, StatusPill, money, percent } from './ui';
 import type { IconName } from './ui';
@@ -452,12 +450,6 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
     setScreen('assistente');
   }
 
-  const strategic =
-      screen === 'riscos' ||
-      screen === 'segmentacao' ||
-      screen === 'previsoes' ||
-      screen === 'oportunidades';
-
   const [screenClients, setScreenClients] = useState<Partial<Record<Tela, Cliente | null>>>({});
 
   const selection = {
@@ -645,16 +637,6 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
                 />
             )}
 
-            {strategic && screen !== 'riscos' && screen !== 'segmentacao' && screen !== 'oportunidades' && (
-                <>
-                  <StrategicHeading screen={screen} />
-
-                  <div className="integration-toolbar">
-                    <ReferenceDate date={date} setDate={filters.setDate} />
-                  </div>
-                </>
-            )}
-
             {screen === 'riscos' && access.risk && (
                 <div className="reference-page">
 
@@ -741,7 +723,57 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
                 </div>
             )}
 
-            {screen === 'previsoes' && <Forecasts {...selection} onChat={openChat} />}
+            {screen === 'previsoes' && (
+                <div className="reference-page forecast-view">
+
+                  <div className="page-heading-row">
+                    <ReferenceHeading icon="trend">
+                      Perspectivas financeiras
+                    </ReferenceHeading>
+
+                    <button
+                        className="assistant-access-button"
+                        onClick={() => openChat(selection.cliente)}
+                    >
+                      <Icon name="chat" size={17} />
+                      Consultar assistente
+                    </button>
+                  </div>
+
+                  <p className="live-caption">
+                    Análise dos resultados financeiros estimados para os próximos 30 dias,
+                    considerando o relacionamento com o PagBank.
+                  </p>
+
+                  <div className="risk-date">
+                    <ReferenceDate date={date} setDate={filters.setDate} />
+                  </div>
+
+                  <Forecasts
+                      {...selection}
+                      canViewPortfolio={access.dashboard}
+                  />
+
+                  <div className="panel-navigation">
+                    <button
+                        className="text-button"
+                        onClick={() => setScreen('analises')}
+                    >
+                      Desempenho financeiro <Icon name="arrow" size={15} />
+                    </button>
+
+                    {access.risk && (
+                        <button
+                            className="text-button"
+                            onClick={() => setScreen('riscos')}
+                        >
+                          Riscos e fraudes <Icon name="arrow" size={15} />
+                        </button>
+                    )}
+                  </div>
+
+                </div>
+            )}
 
             {screen === 'oportunidades' && access.business && (
                 <div className="reference-page commercial-view">

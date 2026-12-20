@@ -13,14 +13,18 @@ export function ForecastComparisonChart({observed, predicted,}: {
         </p>;
     }
 
-    const variation = predicted - observed;
-
-    return <>aplicou parcial, a bolinha ta branca dentro
+    return <>
 
         <BaseChart
-            height={240}
+            height={460}
             option={{
                 aria: { enabled: true },
+
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: 14,
+                    color: chartColors.text,
+                },
 
                 tooltip: {
                     trigger: 'item',
@@ -28,10 +32,10 @@ export function ForecastComparisonChart({observed, predicted,}: {
                 },
 
                 grid: {
-                    top: 45,
-                    bottom: 45,
-                    left: 20,
-                    right: 20,
+                    top: 35,
+                    bottom: 40,
+                    left: 10,
+                    right: 15,
                     containLabel: true,
                 },
 
@@ -44,7 +48,8 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: 14,
+                        margin: 18,
                     },
                 },
 
@@ -53,6 +58,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                     axisLabel: {
                         color: chartColors.muted,
+                        fontSize: 13,
                         formatter: value => money(Number(value), true),
                     },
 
@@ -66,7 +72,8 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                 series: [{
                     type: 'bar',
-                    barMaxWidth: 55,
+                    barWidth: '35%',
+                    barMaxWidth: 110,
 
                     data: [
                         {
@@ -78,6 +85,9 @@ export function ForecastComparisonChart({observed, predicted,}: {
                             },
                             label: {
                                 position: observed < 0 ? 'bottom' : 'top',
+                                fontSize: 16,
+                                fontWeight: 600,
+                                distance: 10,
                             },
                         },
                         {
@@ -93,6 +103,9 @@ export function ForecastComparisonChart({observed, predicted,}: {
                             },
                             label: {
                                 position: predicted < 0 ? 'bottom' : 'top',
+                                fontSize: 16,
+                                fontWeight: 600,
+                                distance: 10,
                             },
                         },
                     ],
@@ -101,47 +114,19 @@ export function ForecastComparisonChart({observed, predicted,}: {
                         show: true,
                         position: 'inside',
                         color: chartColors.text,
+                        fontSize: 16,
                         fontWeight: 600,
+                        distance: 8,
 
-                        formatter: params =>
-                            money(Number(params.value)),
+                        formatter: params => money(Number(params.value)),
                     },
                 }],
             }}
         />
 
-        <div className="financial-analysis-summary">
-
-            <div>
-                <span>Variação financeira estimada</span>
-
-                <strong className={
-                    variation < 0
-                        ? 'financial-negative'
-                        : 'financial-positive'
-                }>
-                    {money(variation)}
-                </strong>
-            </div>
-
-            <div>
-                <span>Perspectiva em relação ao resultado observado</span>
-
-                <strong className="analysis-category">
-                    {variation < 0
-                        ? 'Redução estimada'
-                        : variation > 0
-                            ? 'Crescimento estimado'
-                            : 'Sem variação estimada'}
-                </strong>
-            </div>
-
-        </div>
-
         <p className="live-caption">
-            A barra tracejada representa uma estimativa do modelo.
-            A comparação não constitui uma avaliação da acurácia
-            preditiva, pois o resultado futuro ainda não foi observado.
+            A barra tracejada representa uma estimativa do modelo. A comparação não constitui uma avaliação
+            da acurácia preditiva, pois o resultado futuro ainda não foi observado.
         </p>
 
     </>;

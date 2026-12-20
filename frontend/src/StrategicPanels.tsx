@@ -18,6 +18,7 @@ import { SegmentProfileChart } from './components/charts/SegmentProfileChart';
 import { FinancialExposureChart } from './components/charts/FinancialExposureChart';
 import { OpportunityMatrixChart } from './components/charts/OpportunityMatrixChart';
 import { ForecastComparisonChart } from './components/charts/ForecastComparisonChart';
+import { ForecastDistributionChart } from './components/charts/ForecastDistributionChart';
 
 const riskLabels: Record<CategoriaRisco, string> = {
   ALTO: 'Alto', MODERADO: 'Moderado', BAIXO: 'Baixo', INDETERMINADO: 'Indeterminado',
@@ -1258,107 +1259,411 @@ export function ForecastResult({ data }: { data: Awaited<ReturnType<typeof strat
   </div>;
 }
 
-export function Forecasts({ date, cliente, onSelect, onClient, onChat }: ClientSelection & { onChat: (cliente: Cliente) => void }) {
-  const clients = useQuery(api.clientes);
-  const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date);
-  const observed = useQuery(date && cliente ? api.indicadoresCliente : null, cliente?.id ?? 0, date, 30, 'PAGBANK');
+export function Forecasts({date, cliente, onSelect, onClient, canViewPortfolio,}: ClientSelection & { canViewPortfolio: boolean }) {
 
-  return <div className="live-page">
+    const clients = useQuery(api.clientes);
 
-    <Panel
-        title="Perspectivas financeiras"
-        subtitle="Inteligência preditiva aplicada ao comportamento financeiro"
-    >
-      <p className="live-caption">
-        Projeção do resultado financeiro individual para os próximos 30 dias,
-        considerando o relacionamento financeiro com o PagBank.
-      </p>
+    const portfolio = useQuery(date && canViewPortfolio ? strategicApi.analiseCarteira : null, date,);
 
-      <p className="live-caption">
-        As previsões são estimativas produzidas pelo modelo de Machine Learning,
-        não resultados financeiros garantidos.
-      </p>
-    </Panel>
+    const forecast = useQuery(date && cliente ? strategicApi.previsao : null, cliente?.id ?? 0, date, 30, 'PAGBANK',);
 
-    <Panel
-        title="Consulta de previsão financeira"
-        subtitle="Janela de previsão de 30 dias · PagBank"
-    >
-      <ClientPicker
-          clients={clients}
-          cliente={cliente}
-          onSelect={onSelect}
-      />
-    </Panel>
+    const observed = useQuery(date && cliente ? api.indicadoresCliente : null, cliente?.id ?? 0, date, 30, 'PAGBANK',);
 
-    <DataState
-        query={forecast}
-        empty={cliente
-            ? 'Nenhuma previsão processada para esta data.'
-            : 'Selecione um cliente para consultar sua previsão financeira.'}
-    >
-      {forecast.data &&
-          <div className="forecast-highlight live-forecast">
+    const values = (portfolio.data?.previsoes ?? [])
+        .map(item => item.resultadoPrevisto)
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b);
 
-            <div>
-              <div className="eyebrow">
-                RESULTADO FINANCEIRO ESTIMADO
-              </div>
+    const total = values.length;
+    const registered = portfolio.data?.registrosPrevisoes;
+    const population = clients.data?.length;
 
-              <ForecastResult data={forecast.data} />
-            </div>
+    const coverage = population
+        ? total / population * 100
+        : undefined;
 
-            <div className="forecast-highlight-art">
-              <div className="forecast-art-orbit" />
-              <Icon name="trend" size={32} />
-            </div>
+    const negative = values.filter(value => value < 0).length;
+    const positive = values.filter(value => value > 0).length;
+    const neutral = total - negative - positive;
 
-          </div>
-      }
-    </DataState>
+    const average = total
+        ? values.reduce((sum, value) => sum + value, 0) / total
+        : undefined;
 
-    {cliente && <Panel
-        title="Resultado observado × resultado previsto"
-        subtitle="Comparação financeira · PagBank · 30 dias"
-    >
-      <DataState
-          query={observed}
-          empty="Resultado financeiro observado indisponível."
-      >
-        <DataState
-            query={forecast}
-            empty="Previsão financeira indisponível."
-        >
-          <ForecastComparisonChart
-              observed={observed.data?.resultadoFinanceiro}
-              predicted={forecast.data?.resultadoFinanceiroPrevisto}
-          />
-        </DataState>
-      </DataState>
-    </Panel>}
+    const middle = Math.floor(total / 2);
 
-    {cliente &&
-        <div className="live-actions">
+    const median = total
+        ? total % 2
+            ? values[middle]
+            : (values[middle - 1] + values[middle]) / 2
+        : undefined;
 
-          <button
-              className="button button-secondary"
-              onClick={() => onClient(cliente)}
-          >
-            Abrir ficha
-          </button>
+    const previous = observed.data?.status === 'PROCESSADO'
+        ? observed.data.resultadoFinanceiro
+        : null;
 
-          <button
-              className="button button-primary"
-              onClick={() => onChat(cliente)}
-          >
-            <Icon name="chat" size={15} />
-            Consultar assistente
-          </button>
+    const predicted = forecast.data?.status === 'PROCESSADO'
+        ? forecast.data.resultadoFinanceiroPrevisto
+        : null;
 
+    const variation = previous != null && predicted != null
+        ? predicted - previous
+        : null;
+
+    const perspective = variation == null
+        ? 'Indisponível'
+        : variation < 0
+            ? 'Redução estimada'
+            : variation > 0
+                ? 'Crescimento estimado'
+                : 'Sem variação estimada';
+
+    const individualReading = previous != null && predicted != null
+        ? previous < 0 && predicted > 0
+            ? 'A estimativa indica uma possível transição de resultado deficitário para superavitário, sugerindo uma ' +
+            'perspectiva de recuperação do equilíbrio entre entradas e saídas. Essa condição pode subsidiar o ' +
+            'acompanhamento da reorganização financeira e da capacidade de recuperação do cliente.'
+
+            : previous > 0 && predicted < 0
+                ? 'A estimativa indica uma possível transição de resultado superavitário para deficitário, sinalizando ' +
+                'uma perspectiva de deterioração do equilíbrio entre entradas e saídas. Essa condição reforça a importância ' +
+                'do acompanhamento preventivo e da avaliação dos fatores associados ao comportamento financeiro do cliente.'
+
+                : predicted > previous
+                    ? 'O resultado financeiro estimado é superior ao observado nos últimos 30 dias, indicando uma perspectiva ' +
+                    'de melhoria das condições financeiras. A magnitude dessa evolução deve ser analisada em conjunto com o ' +
+                    'comportamento das receitas, despesas e demais indicadores individuais.'
+
+                    : predicted < previous
+                        ? 'O resultado financeiro estimado é inferior ao observado nos últimos 30 dias, indicando uma ' +
+                        'perspectiva de redução do resultado financeiro. Essa condição merece acompanhamento considerando ' +
+                        'a capacidade financeira do cliente e seu comportamento transacional.'
+
+                        : 'O resultado financeiro estimado permanece equivalente ao observado nos últimos 30 dias. Essa ' +
+                        'estabilidade deve ser interpretada considerando a condição financeira atual e os demais indicadores ' +
+                        'individuais.'
+
+        : 'A interpretação da perspectiva financeira individual depende da disponibilidade dos resultados observado e ' +
+        'previsto para os respectivos períodos de análise.';
+
+    return (
+        <div className="reference-page forecast-page">
+
+            {canViewPortfolio && (
+                <section className="forecast-section">
+
+                    <h2 className="history-chart-heading">
+                        Perspectivas financeiras da carteira
+                    </h2>
+
+                    <p className="live-caption">
+                        Horizonte de previsão de 30 dias · Relacionamento PagBank
+                    </p>
+
+                    <DataState
+                        query={portfolio}
+                        empty="Nenhuma previsão disponível para esta referência."
+                    >
+                        <ReferenceMetrics
+                            className="macro-metrics forecast-metrics"
+                            items={[
+                                {
+                                    label: 'Previsões disponíveis',
+                                    value: population != null
+                                        ? formatCount(total) + ' de ' + formatCount(population)
+                                        : formatCount(total),
+                                    note: coverage != null
+                                        ? percent(coverage) + ' de cobertura da base de clientes'
+                                        : formatCount(registered) + ' registros de previsão',
+                                },
+                                {
+                                    label: 'Resultado previsto médio',
+                                    value: money(average),
+                                    note: 'Por cliente com previsão',
+                                },
+                                {
+                                    label: 'Resultado previsto mediano',
+                                    value: money(median),
+                                    note: 'Valor central das previsões',
+                                },
+                            ]}
+                        />
+
+                        <div className="forecast-portfolio-grid">
+
+                            <Panel
+                                title="Distribuição das previsões financeiras"
+                                subtitle="Quantidade de clientes por faixa de resultado estimado"
+                                className="reference-panel"
+                            >
+                                {portfolio.data && (
+                                    <ForecastDistributionChart data={portfolio.data} />
+                                )}
+                            </Panel>
+
+                            <Panel
+                                title="Composição das previsões"
+                                className="reference-panel"
+                            >
+                                <CompositionBar
+                                    items={[
+                                        {
+                                            label: 'Resultados positivos',
+                                            value: positive,
+                                            color: chartColors.mint,
+                                        },
+                                        {
+                                            label: 'Resultados negativos',
+                                            value: negative,
+                                            color: chartColors.danger,
+                                        },
+                                        {
+                                            label: 'Resultados iguais a zero',
+                                            value: neutral,
+                                            color: chartColors.neutral,
+                                        },
+                                    ]}
+                                />
+
+                                <p className="forecast-reading-note">
+                                    {total
+                                        ? negative > positive
+                                        ? 'A predominância de resultados negativos indica uma perspectiva de desequilíbrio entre entradas ' +
+                                            'e saídas para uma parcela relevante dos clientes com previsão disponível. Esse cenário reforça ' +
+                                            'a importância do acompanhamento das condições financeiras e da avaliação preventiva das necessidades ' +
+                                            'de relacionamento bancário.'
+                                        : positive > negative
+                                        ? 'A predominância de resultados positivos indica uma perspectiva favorável de equilíbrio entre entradas ' +
+                                                'e saídas. Esse cenário pode subsidiar a identificação de oportunidades de organização financeira, ' +
+                                                'formação de reservas e desenvolvimento do relacionamento bancário.'
+                                        : 'A equivalência entre as quantidades de resultados positivos e negativos evidencia a importância da ' +
+                                                'análise individual, considerando a magnitude das estimativas e as particularidades financeiras ' +
+                                                'de cada cliente.'
+                                        : 'Não há resultados disponíveis para interpretar a composição das previsões financeiras.'}
+                                </p>
+                            </Panel>
+
+                        </div>
+
+                        <Panel
+                            title="Síntese das perspectivas financeiras"
+                            className="reference-panel"
+                        >
+                            <div className="strategic-synthesis">
+
+                                <StrategicInsight
+                                    title="Equilíbrio financeiro futuro"
+                                    paragraphs={[
+                                        total
+                                            ? `Entre as ${formatCount(total)} previsões disponíveis, ${formatCount(negative)} apresentam r
+                                            esultados negativos, correspondendo a ${percent(negative / total * 100)} da população analisada. 
+                                            A proporção de resultados deficitários permite dimensionar a perspectiva de desequilíbrio entre 
+                                            entradas e saídas no horizonte analisado.`
+                                            : 'Não há previsões disponíveis para avaliar as perspectivas de equilíbrio financeiro da carteira.',
+
+                                        'A análise dessa distribuição contribui para identificar condições que merecem acompanhamento preventivo, ' +
+                                        'considerando também os indicadores financeiros observados e as características individuais dos clientes.',
+                                    ]}
+                                />
+
+                                <StrategicInsight
+                                    title="Magnitude dos resultados estimados"
+                                    paragraphs={[
+                                        average != null && median != null
+                                            ? `O resultado financeiro médio previsto de ${money(average)} e a mediana de ${money(median)} 
+                                            permitem avaliar a magnitude e a tendência central das estimativas financeiras da carteira.`
+                                            : 'A média e a mediana estão indisponíveis para a referência analisada.',
+
+                                        average != null && median != null
+                                            ? average < median
+                                                ? 'A média inferior à mediana sugere que resultados de menor valor exercem influência sobre o ' +
+                                                'resultado médio da carteira. A distribuição por faixas monetárias complementa essa interpretação, ' +
+                                                'permitindo identificar a concentração e a magnitude das diferentes condições financeiras estimadas.'
+                                                : average > median
+                                                    ? 'A média superior à mediana sugere que resultados de maior valor exercem influência sobre o ' +
+                                                    'resultado médio da carteira. A análise da distribuição permite compreender como essas ' +
+                                                    'diferenças se manifestam entre os clientes.'
+                                                    : 'A proximidade entre a média e a mediana não elimina a possibilidade de diferenças relevantes ' +
+                                                    'entre os resultados individuais, tornando necessária a análise complementar da distribuição.'
+                                            : 'A interpretação da magnitude depende da disponibilidade das estimativas financeiras.',
+                                    ]}
+                                />
+
+                                <StrategicInsight
+                                    title="Cobertura da análise preditiva"
+                                    paragraphs={[
+                                        population != null
+                                            ? `${formatCount(total)} dos ${formatCount(population)} clientes da base possuem estimativas financeiras 
+                                            disponíveis para a referência analisada. O acompanhamento da cobertura permite compreender a abrangência 
+                                            da análise preditiva e identificar possíveis limitações relacionadas à disponibilidade das previsões.`
+                                            : `Foram recuperadas ${formatCount(total)} previsões válidas de ${formatCount(registered)} registros. O 
+                                            total de clientes da base está indisponível.`,
+
+                                        'A cobertura representa a disponibilidade das estimativas, não a capacidade do modelo de reproduzir os ' +
+                                        'resultados financeiros futuros. A avaliação do desempenho preditivo depende da comparação posterior com ' +
+                                        'os resultados efetivamente observados.',
+                                    ]}
+                                />
+
+                            </div>
+
+                            <p className="forecast-reading-note">
+                                As previsões constituem estimativas produzidas a partir das informações financeiras disponíveis e dos padrões
+                                identificados pelo modelo de aprendizado de máquina. Os resultados devem ser utilizados como elementos
+                                complementares de análise, não representando projeções de saldo bancário ou garantias de comportamento
+                                financeiro futuro.
+                            </p>
+                        </Panel>
+
+                    </DataState>
+                </section>
+            )}
+
+            <section className="forecast-section">
+
+                <h2 className="history-chart-heading">
+                    Consulta e acompanhamento individual
+                </h2>
+
+                <p className="live-caption">
+                    Análise das perspectivas financeiras individuais a partir da comparação entre o resultado financeiro
+                    observado nos últimos 30 dias e a estimativa para os próximos 30 dias, subsidiando o acompanhamento
+                    de possíveis mudanças nas condições financeiras do cliente.
+                </p>
+
+                <Panel
+                    title="Perspectiva financeira individual"
+                    className="reference-panel"
+                >
+                    <DataState
+                        query={clients}
+                        empty="Nenhum cliente disponível."
+                    >
+                        <select
+                            className="segmentation-client-select"
+                            aria-label="Selecionar cliente"
+                            value={cliente?.id ?? ''}
+                            onChange={event => onSelect(
+                                clients.data?.find(item => String(item.id) === event.target.value,) ?? null,
+                            )}
+                        >
+                            <option value="">Selecione um cliente</option>
+
+                            {[...(clients.data ?? [])]
+                                .sort((a, b) => a.idCliente - b.idCliente)
+                                .map(item => (
+                                    <option key={item.id} value={item.id}>
+                                        {clientIdentifier(item.idCliente)}
+                                    </option>
+                                ))}
+                        </select>
+                    </DataState>
+
+                    {cliente && (
+                        <div className="forecast-individual">
+
+                            <p className="live-caption">
+                                Referência · {dateLabel(date)} · Relacionamento PagBank
+                            </p>
+
+                            <div className="forecast-individual-grid">
+
+                                <div className="forecast-comparison">
+
+                                    <h3>Resultado observado × previsto</h3>
+
+                                    <ForecastComparisonChart
+                                        observed={previous}
+                                        predicted={predicted}
+                                    />
+
+                                </div>
+
+                                <div className="forecast-individual-metrics">
+
+                                    <DataState
+                                        query={observed}
+                                        empty="Resultado financeiro observado indisponível."
+                                    >
+                                        <KpiCard
+                                            label="Resultado financeiro observado"
+                                            value={money(previous)}
+                                            description="Últimos 30 dias"
+                                        />
+                                    </DataState>
+
+                                    <DataState
+                                        query={forecast}
+                                        empty="Nenhuma previsão processada para esta data."
+                                    >
+                                        <KpiCard
+                                            label="Resultado financeiro previsto"
+                                            value={money(predicted)}
+                                            description="Próximos 30 dias"
+                                        />
+                                    </DataState>
+
+                                    <KpiCard
+                                        label="Variação financeira estimada"
+                                        value={money(variation)}
+                                        accent={
+                                            variation == null || variation === 0
+                                                ? 'neutral'
+                                                : variation < 0
+                                                    ? 'danger'
+                                                    : 'mint'
+                                        }
+                                    />
+
+                                    <KpiCard
+                                        label="Perspectiva em relação ao resultado observado"
+                                        value={perspective}
+                                    />
+
+                                </div>
+
+                            </div>
+
+                            <StrategicInsight
+                                title="Leitura da perspectiva individual"
+                                paragraphs={[
+                                    individualReading,
+                                    'A estimativa deve ser interpretada em conjunto com os demais indicadores financeiros ' +
+                                    'individuais. A comparação não mede a acurácia do modelo.',
+                                ]}
+                            />
+
+                            <div className="forecast-footer">
+
+                                <span className="live-caption">
+                                  {forecast.loading
+                                      ? 'Consultando previsão'
+                                      : predicted != null
+                                          ? 'Previsão disponível'
+                                          : 'Previsão indisponível'}
+
+                                    {' · Horizonte de 30 dias'}
+
+                                </span>
+
+                                {forecast.data && (
+                                    <ResultStatus status={forecast.data.status} />
+                                )}
+
+                                <button
+                                    className="text-button"
+                                    onClick={() => onClient(cliente)}
+                                >
+                                    Abrir ficha do cliente <Icon name="arrow" size={15} />
+                                </button>
+
+                            </div>
+                        </div>
+                    )}
+                </Panel>
+            </section>
         </div>
-    }
-
-  </div>;
+    );
 }
 
 export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
@@ -1377,26 +1682,11 @@ export function OpportunityDetails({ items }: { items: Oportunidade[] }) {
   </ul>;
 }
 
-export function Opportunities({ date, cliente, onSelect, onClient }: ClientSelection) {
+export function Opportunities({ date, onClient }: ClientSelection) {
   const clients = useQuery(api.clientes);
-
-  const commercial = useQuery(
-      date ? strategicApi.prioridadeComercial : null, date,
-  );
-
-  const opportunities = useQuery(
-      date && cliente ? strategicApi.oportunidades : null,
-      cliente?.id ?? 0, date,
-  );
-
-  const profiles = useQuery(
-      date ? strategicApi.analiseSegmentos : null, date,
-  );
-
-  const clientsById = new Map(
-      clients.data?.map(item => [item.id, item]),
-  );
-
+  const commercial = useQuery(date ? strategicApi.prioridadeComercial : null, date,);
+  const profiles = useQuery(date ? strategicApi.analiseSegmentos : null, date,);
+  const clientsById = new Map(clients.data?.map(item => [item.id, item]),);
   const data = commercial.data;
 
   const evaluated = data
@@ -1910,8 +2200,8 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
 
   return <>
 
-    <BaseChart
-        height={360}
+    <BaseChar
+        height={380}
         option={{
           aria: {
             enabled: true,

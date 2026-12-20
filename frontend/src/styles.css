@@ -8448,3 +8448,228 @@ elementos renderizados pelo remark-gfm.*/
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Perspectivas financeiras */
+
+.forecast-view,
+.forecast-page {
+    gap: 18px;
+    min-width: 0;
+}
+
+.forecast-view .page-heading-row .reference-heading,
+.forecast-view > .live-caption {
+    margin: 0;
+}
+
+.forecast-page {
+    container-type: inline-size;
+}
+
+/* Composição das previsões */
+
+.forecast-portfolio-grid .composition-bar-track {
+    height: 16px;
+    margin-bottom: 20px;
+}
+
+.forecast-portfolio-grid .distribution-legend {
+    gap: 16px;
+}
+
+.forecast-portfolio-grid .distribution-legend-row {
+    font-size: 16px;
+    grid-template-columns: 12px minmax(0, 1fr) auto 48px;
+}
+
+.forecast-portfolio-grid .distribution-legend-marker {
+    width: 12px;
+    height: 12px;
+}
+
+.forecast-portfolio-grid .distribution-legend-row strong {
+    font-size: 17px;
+}
+
+.forecast-portfolio-grid .distribution-legend-percent {
+    font-size: 15px;
+}
+
+.forecast-portfolio-grid .forecast-reading-note,
+.forecast-portfolio-grid .live-caption {
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* Seções */
+
+.forecast-section,
+.forecast-individual {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.reference-shell .forecast-section > .history-chart-heading {
+    font-size: 21px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.forecast-section > .live-caption {
+    margin: -8px 0 0;
+}
+
+/* Indicadores */
+
+.reference-shell .analytics-kpi-grid.forecast-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.reference-shell .forecast-metrics .analytics-kpi,
+.reference-shell .forecast-individual .analytics-kpi {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 18px 20px;
+    min-height: 0;
+}
+
+.reference-shell .forecast-individual .analytics-kpi {
+    background: var(--surface-2, #202727);
+}
+
+.reference-shell .forecast-metrics .analytics-kpi-value strong,
+.reference-shell .forecast-individual .analytics-kpi-value strong {
+    font-size: clamp(12px, 2.2vw, 22px);
+    overflow-wrap: anywhere;
+}
+
+/* Painéis */
+
+.forecast-portfolio-grid,
+.forecast-individual-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.forecast-individual-grid {
+    align-items: center;
+}
+
+.forecast-individual-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+}
+
+.forecast-individual-metrics > * {
+    min-width: 0;
+}
+
+.reference-shell .forecast-individual-metrics .analytics-kpi {
+    min-width: 0;
+    height: 100%;
+}
+
+.reference-shell .forecast-individual-metrics .analytics-kpi-value strong {
+    font-size: clamp(12px, 1.8vw, 16px);
+    overflow-wrap: anywhere;
+}
+
+.reference-shell .forecast-individual-metrics > .analytics-kpi:last-child .analytics-kpi-value strong {
+    font-size: 17px;
+}
+
+.forecast-portfolio-grid > .reference-panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.reference-shell .forecast-page .panel-heading h2 {
+    font-size: 25px;
+    font-weight: 500;
+}
+
+/* Interpretações */
+
+.forecast-reading-note,
+.forecast-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-top: 16px;
+}
+
+.forecast-reading-note {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.forecast-portfolio-grid > .reference-panel:last-child .forecast-reading-note {
+    margin-top: auto;
+}
+
+/* Consulta individual */
+
+.forecast-individual {
+    margin-top: 16px;
+}
+
+.forecast-comparison h3 {
+    font-size: 22px;
+    margin: 0 0 12px;
+}
+
+.forecast-comparison .live-caption {
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.forecast-footer,
+.forecast-view > .panel-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.forecast-view > .panel-navigation {
+    justify-content: center;
+    margin: 0;
+}
+
+/* Responsividade */
+
+@container (max-width: 900px) {
+    .forecast-portfolio-grid,
+    .forecast-individual-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .forecast-individual-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 520px) {
+    .reference-shell .forecast-individual-metrics .analytics-kpi {
+        padding: 12px;
+    }
+
+    .reference-shell .forecast-individual-metrics .analytics-kpi-label {
+        font-size: 13px;
+    }
+}
+
+@container (max-width: 620px) {
+    .reference-shell .analytics-kpi-grid.forecast-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

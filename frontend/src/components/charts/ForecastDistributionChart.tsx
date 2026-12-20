@@ -16,20 +16,6 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
     const total = values.length;
 
-    const negatives = values.filter(value => value < 0).length;
-    const positives = values.filter(value => value > 0).length;
-    const neutral = total - negatives - positives;
-
-    const average = values.reduce((sum, value) => sum + value, 0) / total;
-
-    const ordered = [...values].sort((a, b) => a - b);
-
-    const middle = Math.floor(total / 2);
-
-    const median = total % 2
-        ? ordered[middle]
-        : (ordered[middle - 1] + ordered[middle]) / 2;
-
     const limit = Math.max(
         1000,
         ...values.map(value => Math.abs(value))
@@ -47,10 +33,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
         const index = Math.min(
             bins.length - 1,
-            Math.max(
-                0,
-                Math.floor(value / step) + 5
-            )
+            Math.max(0, Math.floor(value / step) + 5)
         );
 
         bins[index].count++;
@@ -58,48 +41,16 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
     return <>
 
-        <div className="financial-analysis-summary">
-
-            <div>
-                <span>Previsões negativas</span>
-                <strong className="financial-negative">
-                    {negatives} · {percent(negatives / total * 100)}
-                </strong>
-            </div>
-
-            <div>
-                <span>Previsões positivas</span>
-                <strong className="financial-positive">
-                    {positives} · {percent(positives / total * 100)}
-                </strong>
-            </div>
-
-            <div>
-                <span>Resultado previsto médio</span>
-                <strong>{money(average)}</strong>
-            </div>
-
-            <div>
-                <span>Resultado previsto mediano</span>
-                <strong>{money(median)}</strong>
-            </div>
-
-            <div>
-                <span>Previsões iguais a zero</span>
-                <strong>{neutral}</strong>
-            </div>
-
-            <div>
-                <span>Previsões disponíveis</span>
-                <strong>{total} de {data.registrosPrevisoes}</strong>
-            </div>
-
-        </div>
-
         <BaseChart
-            height={260}
+            height={340}
             option={{
                 aria: { enabled: true },
+
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: 14,
+                    color: chartColors.text,
+                },
 
                 tooltip: {
                     trigger: 'axis',
@@ -112,7 +63,8 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                         const bin = bins[item.dataIndex];
 
                         return [
-                            money(bin.start) + ' a ' + money(bin.end),
+                            money(bin.start) + ' até ' + money(bin.end) +
+                            (item.dataIndex === bins.length - 1 ? ' (inclusive)' : ' (exclusive)'),
                             bin.count + ' clientes',
                             percent(bin.count / total * 100),
                         ].join('<br/>');
@@ -136,14 +88,19 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
                     axisLabel: {
                         color: chartColors.muted,
-                        interval: 0,
+                        hideOverlap: true,
                         rotate: 0,
-                        fontSize: 10,
+                        fontSize: 12,
+                        margin: 12,
                     },
 
                     name: 'Limite inferior da faixa',
                     nameLocation: 'middle',
                     nameGap: 40,
+                    nameTextStyle: {
+                        fontSize: 14,
+                        color: chartColors.muted,
+                    },
                 },
 
                 yAxis: {
@@ -152,6 +109,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
                     axisLabel: {
                         color: chartColors.muted,
+                        fontSize: 13,
                     },
 
                     splitLine: {
@@ -166,7 +124,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                     type: 'bar',
                     name: 'Clientes',
                     barCategoryGap: '15%',
-                    barMaxWidth: 40,
+                    barMaxWidth: 55,
 
                     data: bins.map(bin => ({
                         value: bin.count,
@@ -184,16 +142,19 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                         show: true,
                         position: 'top',
                         color: chartColors.text,
+                        fontSize: 15,
+                        fontWeight: 600,
+                        distance: 6,
                     },
                 }],
             }}
         />
 
         <p className="live-caption">
-            Distribuição dos resultados estimados para os próximos
-            30 dias. A média e a mediana consideram somente
-            previsões disponíveis. As faixas são calculadas
-            dinamicamente a partir dos resultados recuperados.
+            A distribuição apresenta a concentração dos clientes em diferentes faixas de resultado financeiro estimado.
+            A análise permite identificar a frequência e a magnitude dos resultados positivos e negativos, evidenciando
+            diferentes perspectivas de equilíbrio financeiro dentro da carteira. As faixas são definidas a partir das previsões
+            disponíveis, incluindo os resultados iguais a zero na primeira faixa não negativa.
         </p>
 
     </>;
