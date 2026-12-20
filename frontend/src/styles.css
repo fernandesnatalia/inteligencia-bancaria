@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap');
 
 :root {
     font-family: 'DM Sans',Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
@@ -7727,35 +7727,41 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Consulta transacional */
 
-.risk-transaction-selection {
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
+.reference-shell .risk-transaction-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 24px;
+    padding: 0;
+    border: none;
 }
 
-.risk-transaction-selection label {
-    display: block;
-    font-size: 16px;
-    color: var(--muted);
-    margin-bottom: 12px;
-}
-
-.risk-transaction-controls {
+.reference-shell .risk-transaction-controls {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
 }
 
-.risk-transaction-controls select {
+.reference-shell .risk-transaction-controls select {
+    flex: 1;
     width: 100%;
-    max-width: 600px;
+    max-width: 440px;
     min-width: 0;
-    padding: 12px 16px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    min-height: 40px;
+    padding: 10px 14px;
     background: var(--surface);
     color: var(--text);
-    font-size: 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.reference-shell .risk-transaction-controls .assistant-access-button {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 /* Priorização — estabilidade das colunas */
@@ -9446,5 +9452,155 @@ elementos renderizados pelo remark-gfm.*/
 
     .client-intelligence-page .client-transaction-filters {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* TIPOGRAFIA */
+
+.reference-shell {
+    --titulo-tela: 24px;
+    --titulo-painel: 18px;
+    --titulo-analise: 18px;
+    --texto-analise: 12px;
+    --subtitulo-painel: 13px;
+    --espacamento-pagina: 18px;
+    --cor-subtitulo: #899792;
+}
+
+/* Estrutura compartilhada das páginas */
+
+.reference-shell .reference-page {
+    display: grid;
+    gap: var(--espacamento-pagina);
+    min-width: 0;
+    align-content: start;
+}
+
+/* Cabeçalhos das telas */
+
+.reference-shell .page-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+}
+
+.reference-shell .page-heading-row .reference-heading {
+    margin: 0;
+    gap: 10px;
+    font-size: var(--titulo-tela);
+    font-weight: 300;
+    line-height: 1;
+}
+
+.reference-shell .page-heading-row .reference-heading svg {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+/* Descrição introdutória das telas */
+
+.reference-shell .reference-page > .page-heading-row + .live-caption {
+    margin: 0;
+    font-size: var(--texto-analise);
+    line-height: 1.6;
+}
+
+/* Filtros do cabeçalho */
+
+.reference-shell .reference-page > .filters,
+.reference-shell .reference-page > .risk-date {
+    margin: 0;
+    justify-content: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Títulos dos painéis e seções */
+
+.reference-shell .panel .panel-heading h2,
+.reference-shell .reference-page .history-chart-heading,
+.reference-shell .financial-situation-panel .financial-history-section > .history-chart-heading,
+.reference-shell .admin-page h3,
+.reference-shell .chat-top h3,
+.reference-shell .financial-movement-bars h3,
+.reference-shell .forecast-comparison h3 {
+    font-size: var(--titulo-painel);
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+/* Subtítulos descritivos e notas de rodapé */
+
+.reference-shell .panel .panel-heading p,
+.reference-shell .reference-panel .strategic-synthesis + p {
+    font-size: var(--subtitulo-painel);
+    font-weight: 400;
+    color: var(--cor-subtitulo);
+    line-height: 1.5;
+    margin: 5px 0 0;
+}
+
+/* Notas de rodapé das sínteses */
+
+.reference-shell .reference-panel .strategic-synthesis + p {
+    padding-top: 16px;
+}
+
+/* Textos introdutórios e análises */
+
+.reference-shell .page-heading-row + .live-caption,
+.reference-shell .admin-page .live-caption,
+.reference-shell .reference-page .live-caption,
+.reference-shell .reference-page .strategic-insight p,
+.reference-shell .financial-insight p,
+.reference-shell .segment-interpretation p {
+    font-size: var(--texto-analise);
+    line-height: 1.6;
+}
+
+/* Títulos das análises */
+
+.reference-shell .reference-page .strategic-insight h3,
+.reference-shell .financial-insight h3,
+.reference-shell .segment-interpretation h3 {
+    font-size: var(--titulo-analise);
+    font-weight: 500;
+    line-height: 1.4;
+    margin: 0 0 8px;
+}
+
+/* Sínteses finais */
+
+.reference-shell .panel.reference-panel:has(> .strategic-synthesis) {
+    padding: 20px;
+}
+
+.reference-shell .reference-panel:has(> .strategic-synthesis) > .panel-heading {
+    margin-bottom: 0px;
+}
+
+.reference-shell .reference-panel > .strategic-synthesis {
+    gap: 18px;
+    padding: 16px 0 0;
+}
+
+.reference-shell .reference-panel:has(> .strategic-synthesis) > .panel-heading,
+.reference-shell .reference-panel > .strategic-synthesis,
+.reference-shell .reference-panel > .strategic-synthesis + p {
+    border-top: none;
+    border-bottom: none;
+}
+
+/* Responsividade */
+
+@media (max-width: 900px) {
+    .reference-shell {
+        --titulo-tela: 21px;
+        --titulo-painel: 18px;
     }
 }

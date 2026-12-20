@@ -1106,8 +1106,7 @@ export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { c
           <FraudTimelineChart alerts={alerts.data ?? []} />
 
           <p className="live-caption">
-            A distribuição temporal identifica datas de maior
-            concentração das movimentações sinalizadas,
+            A distribuição temporal identifica datas de maior concentração das movimentações sinalizadas,
             orientando o acompanhamento das ocorrências.
           </p>
         </Panel>
@@ -1120,8 +1119,7 @@ export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { c
           <FraudScoreChart alerts={alerts.data ?? []} />
 
           <p className="live-caption">
-            O score representa a sinalização produzida pelo
-            modelo, não necessariamente uma probabilidade
+            O score representa a sinalização produzida pelo modelo, não necessariamente uma probabilidade
             calibrada de fraude.
           </p>
         </Panel>
@@ -1162,60 +1160,8 @@ export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { c
 
         </div>
 
-        <div className="risk-transaction-selection">
-
-          <label htmlFor="risk-transaction">
-            Consultar transações sinalizadas
-          </label>
-
-          <div className="risk-transaction-controls">
-
-            <select
-                id="risk-transaction"
-                value={selectedAlert
-                    ? String(selectedAlert.id)
-                    : ''}
-                onChange={event =>
-                    setSelectedAlertId(event.target.value)
-                }
-            >
-              <option value="">
-                Selecione uma transação
-              </option>
-
-              {(alerts.data ?? []).map(alert => {
-                const client = clientsById.get(alert.clienteId);
-
-                return (
-                    <option
-                        key={alert.id}
-                        value={String(alert.id)}
-                        disabled={!client}
-                    >
-                      {`Transação ${alert.transacaoId} · ${dateLabel(alert.dataHoraTransacao)} · ${
-                          client
-                              ? clientIdentifier(client.idCliente)
-                              : 'Identificador indisponível'
-                      }`}
-                    </option>
-                );
-              })}
-            </select>
-
-            <button
-                className="assistant-access-button"
-                disabled={!selectedAlertClient}
-                onClick={() => {
-                  if (selectedAlertClient) {
-                    onClient(selectedAlertClient);
-                  }
-                }}
-            >
-              Abrir ficha
-            </button>
-          </div>
-        </div>
       </Panel>
+
     </DataState>
 
     <h2 className="history-chart-heading">
@@ -1227,6 +1173,60 @@ export function Risks({date, onClient, canViewPortfolio,}: ClientSelection & { c
         subtitle="Consulta das prioridades e evidências individuais"
         className="reference-panel clients-panel"
     >
+        <div className="risk-transaction-selection">
+
+            <label htmlFor="risk-transaction">
+                Consultar transações sinalizadas
+            </label>
+
+            <div className="risk-transaction-controls">
+
+                <select
+                    id="risk-transaction"
+                    value={selectedAlert
+                        ? String(selectedAlert.id)
+                        : ''}
+                    onChange={event =>
+                        setSelectedAlertId(event.target.value)
+                    }
+                >
+                    <option value="">
+                        Selecione uma transação
+                    </option>
+
+                    {(alerts.data ?? []).map(alert => {
+                        const client = clientsById.get(alert.clienteId);
+
+                        return (
+                            <option
+                                key={alert.id}
+                                value={String(alert.id)}
+                                disabled={!client}
+                            >
+                                {`Transação ${alert.transacaoId} · ${dateLabel(alert.dataHoraTransacao)} · ${
+                                    client
+                                        ? clientIdentifier(client.idCliente)
+                                        : 'Identificador indisponível'
+                                }`}
+                            </option>
+                        );
+                    })}
+                </select>
+
+                <button
+                    className="assistant-access-button"
+                    disabled={!selectedAlertClient}
+                    onClick={() => {
+                        if (selectedAlertClient) {
+                            onClient(selectedAlertClient);
+                        }
+                    }}
+                >
+                    Abrir ficha
+                </button>
+            </div>
+        </div>
+
       <DataState
           query={preventive}
           empty="Nenhuma prioridade preventiva disponível."
@@ -3096,8 +3096,7 @@ export function Segmentation({date, cliente, onSelect, onClient,}: ClientSelecti
                         </DataState>
 
                         <p className="live-caption">
-                          As diferenças em relação às médias do segmento
-                          permitem contextualizar o comportamento financeiro
+                          As diferenças em relação às médias do segmento permitem contextualizar o comportamento financeiro
                           individual, sem estabelecer uma avaliação de risco.
                         </p>
 
@@ -3108,8 +3107,7 @@ export function Segmentation({date, cliente, onSelect, onClient,}: ClientSelecti
           </DataState>
       ) : (
           <p className="live-caption">
-            Selecione um cliente para consultar sua classificação
-            e comparar seus indicadores financeiros com os do segmento.
+            Selecione um cliente para consultar sua classificação e comparar seus indicadores financeiros com os do segmento.
           </p>
       )}
 

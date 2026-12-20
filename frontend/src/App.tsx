@@ -558,7 +558,7 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
             )}
 
             {screen === 'admin' && access.admin && (
-                <>
+                <div className="reference-page">
                   <div className="page-heading-row">
                     <ReferenceHeading icon="settings">
                       Administração
@@ -614,7 +614,7 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
                         });
                       }}
                   />
-                </>
+                </div>
             )}
 
             {screen === 'clientes' && (<Clientes onClient={goToClient} onChat={() => openChat()} />)}
@@ -823,11 +823,8 @@ function Workspace({access, onLogout,}: { access: Permissions; onLogout: () => v
 
             {screen === 'assistente' && (
                 <>
-                  <div className="integration-toolbar">
-                    <ReferenceDate date={date} setDate={filters.setDate} />
-                  </div>
-
                   <Assistente
+                      setDate={filters.setDate}
                       key={[(chatClient?.id ?? 'carteira'), date].join(':')}
                       cliente={chatClient}
                       date={date}
@@ -1074,16 +1071,11 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
   const forecastTotal = forecastValues.length;
 
-  const forecastNegative = forecastValues.filter(
-      value => value < 0
-  ).length;
+  const forecastNegative = forecastValues.filter(value => value < 0).length;
 
-  const forecastPositive = forecastValues.filter(
-      value => value > 0
-  ).length;
+  const forecastPositive = forecastValues.filter(value => value > 0).length;
 
-  const forecastNeutral =
-      forecastTotal - forecastNegative - forecastPositive;
+  const forecastNeutral = forecastTotal - forecastNegative - forecastPositive;
 
   const forecastAverage = forecastTotal
       ? forecastValues.reduce((sum, value) => sum + value, 0)
@@ -1124,7 +1116,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
         </div>
 
         <p className="live-caption">
-          Desempenho financeiro, exposição a riscos e potencial comercial da carteira.
+          Visão integrada da carteira para acompanhamento do desempenho financeiro, exposição a riscos e potencial comercial da carteira.
         </p>
 
         <Filters {...filters} />
@@ -1132,7 +1124,7 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
         <Panel
             title="Desempenho financeiro da carteira"
             subtitle={recorte}
-            className="reference-panel"
+            className="reference-panel dashboard-panel-typography"
         >
           <DataState query={indicators} empty="Sem indicadores disponíveis para este recorte.">
             <ReferenceMetrics
@@ -1273,8 +1265,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
         <div className="reference-dashboard-panels strategic-overview">
           <Panel
               title="Inteligência preventiva"
-              subtitle="30 dias · Relacionamento PagBank"
-              className="reference-panel"
+              subtitle={recorte}
+              className="reference-panel dashboard-panel-typography"
           >
             <DataState query={preventive} empty="Sem priorização preventiva disponível.">
               <ReferenceMetrics
@@ -1334,8 +1326,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
           <Panel
               title="Inteligência comercial"
-              subtitle="30 dias · Relacionamento PagBank"
-              className="reference-panel"
+              subtitle={recorte}
+              className="reference-panel dashboard-panel-typography"
           >
             <DataState query={commercial} empty="Sem priorização comercial disponível.">
               <ReferenceMetrics
@@ -1395,8 +1387,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
           <Panel
               title="Perfil comportamental da carteira"
-              subtitle="90 dias · Relacionamento PagBank"
-              className="reference-panel"
+              subtitle={recorte}
+              className="reference-panel dashboard-panel-typography"
           >
             <DataState query={segmentation} empty="Sem segmentação disponível.">
               <ReferenceMetrics
@@ -1454,7 +1446,6 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
             <Panel
                 title="Monitoramento de fraudes"
-                subtitle="30 dias · Relacionamento PagBank"
                 className="reference-panel"
             >
               <DataState query={alerts} empty="Sem resultados disponíveis.">
@@ -1518,8 +1509,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
             <Panel
                 title="Perspectivas financeiras"
-                subtitle="Horizonte de 30 dias · PagBank"
-                className="reference-panel"
+                subtitle={recorte}
+                className="reference-panel dashboard-panel-typography"
             >
               <DataState
                   query={portfolioAnalysis}
@@ -1593,8 +1584,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
 
             <Panel
                 title="Exposição financeira"
-                subtitle="30 dias · Relacionamento PagBank"
-                className="reference-panel"
+                subtitle={recorte}
+                className="reference-panel dashboard-panel-typography"
             >
               <DataState
                   query={portfolioAnalysis}
@@ -1739,11 +1730,8 @@ function ReferenceDashboard({filters, onChat, onNavigate,}: { filters: FiltersPr
           </div>
 
           <p className="live-caption">
-            A interpretação integrada considera dimensões com períodos,
-            abrangências, critérios e populações próprios. Os resultados
-            constituem subsídios analíticos de apoio à tomada de decisão,
-            não substituem a avaliação profissional e não representam
-            decisões automatizadas.
+            A síntese considera as informações disponíveis nas respectivas janelas de análise e não substituem a avaliação
+            individual dos clientes.
           </p>
         </Panel>
 
@@ -2829,9 +2817,8 @@ function Clientes({ onClient, onChat }: { onClient: (cliente: Cliente) => void; 
             </h3>
 
             <p>
-              O consentimento simulado do Open Finance permite ampliar a
-              análise financeira para além do relacionamento PagBank,
-              considerando as informações disponíveis de outras instituições.
+              O consentimento simulado do Open Finance permite ampliar a análise financeira para além do
+              relacionamento PagBank, considerando as informações disponíveis de outras instituições.
             </p>
 
             <p>
@@ -2953,12 +2940,8 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: { 
 
   return (
       <div className="reference-page client-intelligence-page">
-
-        <span className="client-profile-eyebrow">
-          Perfil financeiro individual
-        </span>
-
           <div className="page-heading-row">
+
             <ReferenceHeading icon="user">
               Inteligência do cliente
             </ReferenceHeading>
@@ -3542,7 +3525,7 @@ function Inteligencia({cliente, filters, access, onBack, onChat, onUpdated,}: { 
   );
 }
 
-function Assistente({ cliente, date, access, onBack }: { cliente: Cliente | null; date: string; access: Permissions; onBack: () => void; }) {
+function Assistente({ cliente, date, setDate, access, onBack }: { cliente: Cliente | null; date: string; setDate: FiltersProps['setDate']; access: Permissions; onBack: () => void; }) {
   const greeting = cliente
       ? `Olá! Posso auxiliar na consulta e interpretação dos resultados financeiros do cliente 
       ${clientIdentifier(cliente.idCliente)}, respeitando suas permissões de acesso.\n\nComo posso ajudar?`
@@ -3652,6 +3635,10 @@ function Assistente({ cliente, date, access, onBack }: { cliente: Cliente | null
           Consulta e interpretação contextualizada dos resultados
           financeiros e estratégicos da carteira.
         </p>
+
+        <div className="risk-date">
+          <ReferenceDate date={date} setDate={setDate} />
+        </div>
 
         <section className="chat-panel">
           <div className="chat-top">
