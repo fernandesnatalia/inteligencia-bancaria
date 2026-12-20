@@ -1,4 +1,4 @@
-import {BaseChart, chartColors, institutionColors,} from './BaseChart';
+import {BaseChart, chartTypography, chartColors, institutionColors,} from './BaseChart';
 
 type Props = {
     values?: Record<string, number> | null;
@@ -65,7 +65,7 @@ export function ResourceDistributionChart({ values }: Props) {
         option={{
             textStyle: {
                 fontFamily: '"DM Sans", Arial, sans-serif',
-                fontSize: 14,
+                fontSize: chartTypography.label,
                 color: chartColors.text,
             },
 
@@ -83,6 +83,7 @@ export function ResourceDistributionChart({ values }: Props) {
             xAxis: {
                 type: 'value',
                 axisLabel: {
+                    fontSize: chartTypography.axis,
                     color: chartColors.muted,
                     formatter: value => format(Number(value)),
                 },
@@ -102,6 +103,7 @@ export function ResourceDistributionChart({ values }: Props) {
                         : name.replace(/^BANCO(\d+)$/i, 'Banco $1')
                 ),
                 axisLabel: {
+                    fontSize: chartTypography.axis,
                     color: chartColors.text,
                 },
                 axisTick: { show: false },
@@ -120,6 +122,7 @@ export function ResourceDistributionChart({ values }: Props) {
                     },
                 })),
                 label: {
+                    fontSize: chartTypography.value,
                     show: true,
                     color: chartColors.text,
                     formatter: params => format(Number(params.value)),

@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 import type { PortfolioAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
@@ -48,7 +48,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
                 textStyle: {
                     fontFamily: '"DM Sans", Arial, sans-serif',
-                    fontSize: 14,
+                    fontSize: chartTypography.label,
                     color: chartColors.text,
                 },
 
@@ -90,7 +90,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                         color: chartColors.muted,
                         hideOverlap: true,
                         rotate: 0,
-                        fontSize: 12,
+                        fontSize: chartTypography.axis,
                         margin: 12,
                     },
 
@@ -98,7 +98,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                     nameLocation: 'middle',
                     nameGap: 40,
                     nameTextStyle: {
-                        fontSize: 14,
+                        fontSize: chartTypography.axis,
                         color: chartColors.muted,
                     },
                 },
@@ -109,7 +109,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
 
                     axisLabel: {
                         color: chartColors.muted,
-                        fontSize: 13,
+                        fontSize: chartTypography.axis,
                     },
 
                     splitLine: {
@@ -142,7 +142,7 @@ export function ForecastDistributionChart({data,}: { data: PortfolioAnalysis; })
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: 15,
+                        fontSize: chartTypography.value,
                         fontWeight: 600,
                         distance: 6,
                     },

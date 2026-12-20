@@ -67,7 +67,7 @@ export function FraudScoreChart({
 
             textStyle: {
                 fontFamily: '"DM Sans", Arial, sans-serif',
-                fontSize: 14,
+                fontSize: chartTypography.label,
                 color: chartColors.text,
             },
 
@@ -104,6 +104,7 @@ export function FraudScoreChart({
                 min: 0,
                 minInterval: 1,
                 axisLabel: {
+                    fontSize: chartTypography.axis,
                     color: chartColors.muted,
                 },
                 splitLine: {
@@ -132,7 +133,7 @@ export function FraudScoreChart({
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: chartTypography.axis,
+                        fontSize: chartTypography.value,
                     },
                 },
             ],

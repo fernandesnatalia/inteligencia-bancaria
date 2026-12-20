@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 import type { PortfolioAnalysis } from '../../strategicApi';
 import { money, percent, Panel } from '../../ui';
 
@@ -111,7 +111,7 @@ export function FinancialExposureChart({data,}: {
 
                             textStyle: {
                                 fontFamily: '"DM Sans", Arial, sans-serif',
-                                fontSize: 14,
+                                fontSize: chartTypography.label,
                                 color: chartColors.text,
                             },
 
@@ -146,7 +146,7 @@ export function FinancialExposureChart({data,}: {
 
                                 axisLabel: {
                                     color: chartColors.muted,
-                                    fontSize: 14,
+                                    fontSize: chartTypography.axis,
                                     hideOverlap: true,
                                     formatter: value =>
                                         Number(value).toLocaleString('pt-BR', {
@@ -168,7 +168,7 @@ export function FinancialExposureChart({data,}: {
 
                                 axisLabel: {
                                     color: chartColors.muted,
-                                    fontSize: 14,
+                                    fontSize: chartTypography.axis,
                                     formatter: value =>
                                         money(Number(value), true),
                                 },

@@ -177,12 +177,12 @@ button:disabled {
 }
 
 .workspace-switch b {
-    font-size: 11px;
+    font-size: var(--texto-analise);
     font-weight: 600;
 }
 
 .workspace-switch small {
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     color: var(--muted);
     margin-top: 2px;
 }
@@ -205,7 +205,7 @@ button:disabled {
 }
 
 .nav-label {
-    font-size: 9px;
+    font-size: var(--texto-controle);
     letter-spacing: 1.15px;
     color: #66706b;
     font-weight: 700;
@@ -226,7 +226,7 @@ button:disabled {
     color: #a1a9a5;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--texto-controle);
     margin: 2px 0;
     transition: background .16s,color .16s;
 }
@@ -251,7 +251,7 @@ button:disabled {
 }
 
 .nav-count {
-    font-size: 9px;
+    font-size: var(--texto-controle);
     padding: 3px 6px;
     border-radius: 20px;
     background: #442923;
@@ -285,12 +285,12 @@ button:disabled {
 }
 
 .side-help b {
-    font-size: 10px;
+    font-size: var(--titulo-analise);
     font-weight: 600;
 }
 
 .side-help p {
-    font-size: 9px;
+    font-size: var(--texto-analise);
     line-height: 1.4;
     color: #9ba49e;
     margin: 4px 0 0;
@@ -341,18 +341,18 @@ button:disabled {
 }
 
 .profile-copy b {
-    font-size: 10px;
+    font-size: var(--texto-analise);
     font-weight: 600;
 }
 
 .profile-copy small {
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     color: var(--muted);
     margin-top: 4px;
 }
 
 .security-caption {
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     color: #69736e;
     padding: 10px 4px 0;
     display: flex;
@@ -394,7 +394,7 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 10px;
+    font-size: var(--texto-rodape);
     color: #75807b;
 }
 
@@ -415,7 +415,7 @@ button:disabled {
 }
 
 .system-status {
-    font-size: 10px;
+    font-size: var(--texto-rodape);
     color: #9ba49e;
     display: flex;
     align-items: center;
@@ -469,12 +469,12 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 10px;
+    font-size: var(--texto-analise);
     color: #d0d5d1;
 }
 
 .top-user b {
-    font-size: 14px;
+    font-size: var(--titulo-analise);
     color: #78827d;
     font-weight: 400;
     margin-left: 3px;
@@ -498,7 +498,7 @@ button:disabled {
     justify-content: space-between;
     padding: 13px 34px 18px;
     color: #606a65;
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     max-width: 1518px;
     width: 100%;
     margin: 0 auto;
@@ -513,7 +513,7 @@ button:disabled {
 }
 
 .eyebrow {
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     color: #8b9891;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -521,7 +521,7 @@ button:disabled {
 
 .page-heading h1 {
     font-family: var(--font-display);
-    font-size: 27px;
+    font-size: var(--titulo-tela);
     line-height: 1.15;
     letter-spacing: -1.05px;
     margin: 8px 0 6px;
@@ -531,7 +531,7 @@ button:disabled {
 .page-heading p {
     margin: 0;
     color: #929b96;
-    font-size: 11px;
+    font-size: var(--texto-analise);
     line-height: 1.6;
 }
 
@@ -551,7 +551,7 @@ button:disabled {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    font-size: 10px;
+    font-size: var(--texto-controle);
     font-weight: 600;
     cursor: pointer;
     transition: transform .15s,background .15s,border .15s;
@@ -593,7 +593,7 @@ button:disabled {
     background: transparent;
     border: 0;
     color: #d4e363;
-    font-size: 9px;
+    font-size: var(--texto-controle);
     font-weight: 600;
     cursor: pointer;
     padding: 4px 0;
@@ -617,7 +617,7 @@ button:disabled {
     align-items: center;
     gap: 8px;
     color: #9ba49e;
-    font-size: 10px;
+    font-size: var(--texto-analise);
     white-space: nowrap;
 }
 
@@ -642,7 +642,7 @@ button:disabled {
     gap: 6px;
     color: #89938d;
     padding: 0 8px;
-    font-size: 9px;
+    font-size: var(--texto-controle);
     white-space: nowrap;
 }
 
@@ -652,7 +652,7 @@ button:disabled {
     border: 0;
     background: transparent;
     color: #d9dfda;
-    font-size: 9px;
+    font-size: var(--texto-controle);
     outline: 0;
 }
 
@@ -686,7 +686,7 @@ button:disabled {
     background: transparent;
     color: #cfd5d1;
     max-width: 180px;
-    font-size: 9px;
+    font-size: var(--texto-controle);
     outline: 0;
     min-height: 29px;
     cursor: pointer;
@@ -721,7 +721,7 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 8px;
+    font-size: var(--texto-legenda);
     letter-spacing: 1.25px;
     color: #aeb7a6;
     font-weight: 700;
@@ -736,7 +736,7 @@ button:disabled {
 
 .hero-copy h2 {
     font-family: var(--font-display);
-    font-size: 23px;
+    font-size: var(--titulo-painel);
     line-height: 1.28;
     letter-spacing: -.65px;
     margin: 10px 0 5px;
@@ -744,7 +744,7 @@ button:disabled {
 }
 
 .hero-copy p {
-    font-size: 10px;
+    font-size: var(--texto-analise);
     color: #a6aea6;
     margin: 0 0 13px;
 }
@@ -754,7 +754,7 @@ button:disabled {
     border: 0;
     color: #d4e363;
     font-weight: 600;
-    font-size: 9px;
+    font-size: var(--texto-controle);
     display: flex;
     align-items: center;
     gap: 7px;
@@ -837,7 +837,7 @@ button:disabled {
     right: 19px;
     bottom: 15px;
     color: #8f9991;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -856,7 +856,7 @@ button:disabled {
     color: #f0b3a1;
     border-radius: 8px;
     padding: 10px 12px;
-    font-size: 10px;
+    font-size: var(--texto-analise);
     display: flex;
     align-items: center;
     gap: 9px;
@@ -906,18 +906,18 @@ button:disabled {
 }
 
 .setup-copy strong {
-    font-size: 10px;
+    font-size: var(--titulo-analise);
 }
 
 .setup-copy p {
-    font-size: 9px;
+    font-size: var(--texto-analise);
     color: #929c96;
     margin: 4px 0 0;
     line-height: 1.5;
 }
 
 .setup-message {
-    font-size: 9px;
+    font-size: var(--texto-analise);
     color: #cbdc86;
     margin-top: 6px;
 }
@@ -937,7 +937,7 @@ button:disabled {
 
 .section-title-row h2 {
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: var(--titulo-secao);
     letter-spacing: -.35px;
     margin: 4px 0 0;
 }
@@ -1002,7 +1002,7 @@ button:disabled {
     align-items: center;
     justify-content: space-between;
     color: #9ba39f;
-    font-size: 9px;
+    font-size: var(--kpi-label);
     position: relative;
     z-index: 1;
 }
@@ -1019,7 +1019,7 @@ button:disabled {
 
 .metric-value {
     font-family: var(--font-display);
-    font-size: 20px;
+    font-size: var(--kpi-valor);
     font-weight: 700;
     letter-spacing: -.6px;
     color: #eff2ef;
@@ -1036,7 +1036,7 @@ button:disabled {
     align-items: center;
     gap: 7px;
     color: #858e89;
-    font-size: 8px;
+    font-size: var(--kpi-descricao);
     position: relative;
     z-index: 1;
 }
@@ -1069,17 +1069,8 @@ button:disabled {
     margin-bottom: 13px;
 }
 
-.panel-heading h2 {
-    font-family: var(--font-display);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: -.1px;
-    margin: 0;
-    color: #e7ebe7;
-}
-
 .panel-heading p {
-    font-size: 8px;
+    font-size: var(--subtitulo-painel);
     color: #858f89;
     margin: 5px 0 0;
 }
@@ -1089,7 +1080,7 @@ button:disabled {
     align-items: center;
     gap: 5px;
     color: #85908a;
-    font-size: 8px;
+    font-size: var(--subtitulo-painel);
     border: 1px solid #2a3030;
     border-radius: 20px;
     padding: 4px 7px;
@@ -1134,7 +1125,7 @@ button:disabled {
     flex-direction: column;
     justify-content: space-between;
     color: #68726d;
-    font-size: 7px;
+    font-size: var(--texto-legenda);
 }
 
 .chart-plot {
@@ -1205,7 +1196,7 @@ button:disabled {
 }
 
 .bar-group small {
-    font-size: 7px;
+    font-size: var(--texto-legenda);
     color: #737d77;
     margin-top: 7px;
 }
@@ -1214,7 +1205,7 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 15px;
-    font-size: 8px;
+    font-size: var(--texto-legenda);
     color: #9ca49f;
     margin: 3px 0 0 58px;
 }
@@ -1252,7 +1243,7 @@ button:disabled {
     margin: 10px 0 0;
     padding-top: 8px;
     color: #707a74;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     line-height: 1.5;
 }
 
@@ -1265,7 +1256,7 @@ button:disabled {
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
 }
 
 .breakdown-list {
@@ -1284,7 +1275,7 @@ button:disabled {
 .breakdown-label {
     display: flex;
     justify-content: space-between;
-    font-size: 8px;
+    font-size: var(--texto-legenda);
     color: #b2bab5;
 }
 
@@ -1311,7 +1302,7 @@ button:disabled {
     display: grid;
     place-items: center;
     color: #78817c;
-    font-size: 9px;
+    font-size: var(--texto-analise);
 }
 
 .panel-divider {
@@ -1325,12 +1316,12 @@ button:disabled {
     justify-content: space-between;
     align-items: center;
     color: #929b95;
-    font-size: 8px;
+    font-size: var(--texto-legenda);
     padding: 5px 0;
 }
 
 .panel-total b {
-    font-size: 9px;
+    font-size: var(--texto-valor);
     color: #d9dfda;
     font-weight: 600;
 }
@@ -1379,11 +1370,11 @@ button:disabled {
 
 .donut-center b {
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: var(--kpi-valor);
 }
 
 .donut-center small {
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     color: #87918a;
 }
 
@@ -1398,7 +1389,7 @@ button:disabled {
 
 .resource-caption {
     color: #707a74;
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     line-height: 1.4;
     margin-top: 9px;
 }
@@ -1420,7 +1411,7 @@ button:disabled {
 .risk-summary-number strong {
     display: block;
     font-family: var(--font-display);
-    font-size: 35px;
+    font-size: var(--kpi-valor);
     letter-spacing: -1.5px;
     color: #f1f3ee;
 }
@@ -1428,7 +1419,7 @@ button:disabled {
 .risk-summary-number span {
     display: block;
     color: #909a93;
-    font-size: 8px;
+    font-size: var(--kpi-label);
     line-height: 1.5;
 }
 
@@ -1458,7 +1449,7 @@ button:disabled {
 .meter-caption {
     display: flex;
     justify-content: space-between;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     color: #8d9791;
 }
 
@@ -1498,12 +1489,12 @@ button:disabled {
 }
 
 .featured-client-copy b {
-    font-size: 9px;
+    font-size: var(--texto-tabela);
     font-weight: 600;
 }
 
 .featured-client-copy small {
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     color: #828b86;
     margin-top: 3px;
 }
@@ -1561,20 +1552,20 @@ button:disabled {
 }
 
 .opportunity-callout strong {
-    font-size: 10px;
+    font-size: var(--titulo-analise);
 }
 
 .opportunity-callout p {
     margin: 4px 0 7px;
     color: #929c95;
-    font-size: 8px;
+    font-size: var(--texto-analise);
 }
 
 .opportunity-footer {
     border-top: 1px solid #252b29;
     padding-top: 9px;
     color: #7c867f;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     line-height: 1.5;
 }
 
@@ -1588,7 +1579,7 @@ button:disabled {
     padding: 4px 7px;
     background: #1c2120;
     color: #aeb7b1;
-    font-size: 8px;
+    font-size: var(--texto-controle);
     font-weight: 500;
 }
 
@@ -1630,7 +1621,7 @@ button:disabled {
 .loading-line {
     padding: 9px 0;
     color: #8f9993;
-    font-size: 9px;
+    font-size: var(--texto-analise);
     animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
@@ -1651,11 +1642,11 @@ button:disabled {
 
 .page-stat strong {
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: var(--kpi-valor);
 }
 
 .page-stat span {
-    font-size: 8px;
+    font-size: var(--kpi-label);
     color: #8a948e;
     margin-top: 2px;
 }
@@ -1709,11 +1700,11 @@ button:disabled {
 
 .clients-summary strong {
     font-family: var(--font-display);
-    font-size: 16px;
+    font-size: var(--kpi-valor);
 }
 
 .clients-summary small {
-    font-size: 8px;
+    font-size: var(--kpi-descricao);
     color: #89938d;
     margin-top: 3px;
 }
@@ -1744,7 +1735,7 @@ button:disabled {
     background: transparent;
     color: #e3e8e4;
     width: 100%;
-    font-size: 9px;
+    font-size: var(--texto-controle);
 }
 
 .search-box input::placeholder {
@@ -1771,7 +1762,7 @@ th {
     padding: 9px 9px;
     border-bottom: 1px solid #2a302f;
     color: #707a74;
-    font-size: 8px;
+    font-size: var(--texto-tabela);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1780,7 +1771,7 @@ td {
     padding: 10px 9px;
     border-bottom: 1px solid #222827;
     color: #aeb7b1;
-    font-size: 8px;
+    font-size: var(--texto-tabela);
     white-space: nowrap;
 }
 
@@ -1800,13 +1791,13 @@ tbody tr:last-child td {
 .table-main {
     color: #e1e6e2;
     font-weight: 600;
-    font-size: 9px;
+    font-size: var(--texto-tabela);
 }
 
 .table-secondary {
     display: block;
     color: #747e78;
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     margin-top: 3px;
 }
 
@@ -1858,7 +1849,7 @@ tbody tr:last-child td {
 }
 
 .empty-state strong {
-    font-size: 10px;
+    font-size: var(--titulo-analise);
     color: #dbe0dc;
 }
 
@@ -1866,7 +1857,7 @@ tbody tr:last-child td {
     max-width: 335px;
     margin: 5px 0 0;
     color: #7f8983;
-    font-size: 8px;
+    font-size: var(--texto-analise);
     line-height: 1.6;
 }
 
@@ -1928,19 +1919,19 @@ tbody tr:last-child td {
 }
 
 .analysis-total span {
-    font-size: 8px;
+    font-size: var(--kpi-label);
     color: #9aa49d;
 }
 
 .analysis-total strong {
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: var(--kpi-valor);
     letter-spacing: -.5px;
     margin: 9px 0 5px;
 }
 
 .analysis-total small {
-    font-size: 8px;
+    font-size: var(--kpi-descricao);
     color: #78827c;
 }
 
@@ -1993,12 +1984,12 @@ tbody tr:last-child td {
 
 .customer-main h2 {
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: var(--titulo-secao);
     margin: 0;
 }
 
 .customer-main p {
-    font-size: 8px;
+    font-size: var(--texto-analise);
     color: #8a948d;
     margin: 7px 0 0;
 }
@@ -2015,7 +2006,7 @@ tbody tr:last-child td {
 }
 
 .customer-investment .eyebrow {
-    font-size: 7px;
+    font-size: var(--texto-rodape);
 }
 
 .customer-investment strong,.customer-investment small {
@@ -2023,12 +2014,12 @@ tbody tr:last-child td {
 }
 
 .customer-investment strong {
-    font-size: 10px;
+    font-size: var(--kpi-valor);
     margin: 6px 0 3px;
 }
 
 .customer-investment small {
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     color: #7e8881;
 }
 
@@ -2070,11 +2061,11 @@ tbody tr:last-child td {
 }
 
 .account-row b {
-    font-size: 8px;
+    font-size: var(--texto-tabela);
 }
 
 .account-row small {
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     color: #7e8881;
     margin-top: 3px;
 }
@@ -2084,7 +2075,7 @@ tbody tr:last-child td {
     align-items: flex-start;
     gap: 7px;
     color: #7e8882;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     margin: 12px 1px;
     line-height: 1.5;
 }
@@ -2099,7 +2090,7 @@ tbody tr:last-child td {
     background: linear-gradient(100deg,#222219,#1a1d17);
     border-radius: 8px;
     color: #b5b58c;
-    font-size: 9px;
+    font-size: var(--texto-analise);
     margin: 11px 0;
 }
 
@@ -2154,11 +2145,11 @@ tbody tr:last-child td {
 }
 
 .signal-row b {
-    font-size: 8px;
+    font-size: var(--texto-tabela);
 }
 
 .signal-row small {
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     color: #808a84;
     margin-top: 3px;
 }
@@ -2172,17 +2163,17 @@ tbody tr:last-child td {
 
 .priority-number {
     font-family: var(--font-display);
-    font-size: 34px;
+    font-size: var(--kpi-valor);
     color: #d4e363;
     font-weight: 700;
 }
 
 .priority-card b {
-    font-size: 9px;
+    font-size: var(--kpi-label);
 }
 
 .priority-card p {
-    font-size: 8px;
+    font-size: var(--texto-analise);
     color: #828b85;
     line-height: 1.5;
     margin: 4px 0 0;
@@ -2214,7 +2205,7 @@ tbody tr:last-child td {
 
 .forecast-highlight strong {
     font-family: var(--font-display);
-    font-size: 30px;
+    font-size: var(--kpi-valor);
     letter-spacing: -1px;
     display: block;
     margin: 8px 0 5px;
@@ -2225,11 +2216,11 @@ tbody tr:last-child td {
     gap: 4px;
     align-items: center;
     color: #b2d47c;
-    font-size: 9px;
+    font-size: var(--kpi-label);
 }
 
 .forecast-highlight p {
-    font-size: 8px;
+    font-size: var(--texto-analise);
     color: #8a958e;
     margin: 6px 0 0;
 }
@@ -2268,7 +2259,7 @@ tbody tr:last-child td {
     flex-direction: column;
     justify-content: space-between;
     color: #77817b;
-    font-size: 7px;
+    font-size: var(--texto-legenda);
 }
 
 .forecast-chart svg {
@@ -2310,11 +2301,11 @@ tbody tr:last-child td {
 }
 
 .forecast-note b {
-    font-size: 8px;
+    font-size: var(--titulo-analise);
 }
 
 .forecast-note p {
-    font-size: 8px;
+    font-size: var(--texto-analise);
     color: #838d87;
     line-height: 1.6;
     margin: 4px 0 0;
@@ -2340,7 +2331,7 @@ tbody tr:last-child td {
 
 .opportunity-index {
     font-family: var(--font-display);
-    font-size: 13px;
+    font-size: var(--texto-valor);
     color: #738078;
 }
 
@@ -2364,12 +2355,12 @@ tbody tr:last-child td {
 }
 
 .opportunity-client b,.opportunity-reason b {
-    font-size: 8px;
+    font-size: var(--texto-tabela);
     color: #dce1dd;
 }
 
 .opportunity-client small,.opportunity-reason small {
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     color: #808a84;
     margin-top: 4px;
 }
@@ -2416,11 +2407,11 @@ tbody tr:last-child td {
 }
 
 .chat-top b {
-    font-size: 15px;
+    font-size: var(--titulo-painel);
 }
 
 .chat-top small {
-    font-size: 13px;
+    font-size: var(--texto-rodape);
     color: #858f89;
     margin-top: 3px;
 }
@@ -2479,7 +2470,7 @@ tbody tr:last-child td {
 }
 
 .chat-author {
-    font-size: 12px;
+    font-size: var(--texto-analise);
     color: #d4e363;
     font-weight: 600;
 }
@@ -2496,7 +2487,7 @@ tbody tr:last-child td {
 
 .chat-bubble p {
     margin: 5px 0 0;
-    font-size: 14px;
+    font-size: var(--texto-analise);
     overflow-wrap: anywhere;
     color: #c1c9c3;
     line-height: 1.65;
@@ -2511,7 +2502,7 @@ tbody tr:last-child td {
 }
 
 .chat-suggestions>span {
-    font-size: 12px;
+    font-size: var(--texto-analise);
     color: #7c8680;
     width: 100%;
     margin-bottom: 1px;
@@ -2523,7 +2514,7 @@ tbody tr:last-child td {
     border-radius: 20px;
     color: #aab4ad;
     padding: 6px 9px;
-    font-size: 12px;
+    font-size: var(--texto-controle);
     cursor: pointer;
 }
 
@@ -2549,7 +2540,7 @@ tbody tr:last-child td {
     outline: 0;
     color: #e8ece8;
     background: transparent;
-    font-size: 14px;
+    font-size: var(--texto-controle);
     padding: 0 6px;
 }
 
@@ -2558,7 +2549,7 @@ tbody tr:last-child td {
 }
 
 .chat-top .text-button,.chat-input-row .button {
-    font-size: 12px;
+    font-size: var(--texto-controle);
 }
 
 .chat-input-row input::placeholder {
@@ -2569,7 +2560,7 @@ tbody tr:last-child td {
     padding: 0 20px 12px;
     text-align: center;
     color: #9ba7a0;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .login-screen {
@@ -2680,12 +2671,12 @@ tbody tr:last-child td {
 
 .login-card-copy h2 {
     font-family: var(--font-display);
-    font-size: 16px;
+    font-size: var(--titulo-painel);
     margin: 0 0 5px;
 }
 
 .login-card-copy p {
-    font-size: 9px;
+    font-size: var(--texto-analise);
     color: #929c96;
     margin: 0;
 }
@@ -2699,7 +2690,7 @@ tbody tr:last-child td {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 9px;
+    font-size: var(--texto-rodape);
     margin: 20px 0 12px;
 }
 
@@ -2717,7 +2708,7 @@ tbody tr:last-child td {
 
 .login-legal {
     text-align: center;
-    font-size: 7px;
+    font-size: var(--texto-rodape);
     color: #758079;
     margin-top: 14px;
 }
@@ -2728,7 +2719,7 @@ tbody tr:last-child td {
     left: 0;
     right: 0;
     text-align: center;
-    font-size: 8px;
+    font-size: var(--texto-rodape);
     color: #5e6963;
 }
 
@@ -2752,7 +2743,7 @@ tbody tr:last-child td {
     }
 
     .metric-value {
-        font-size: 17px;
+        font-size: var(--kpi-valor);
     }
 
     .dashboard-grid-main {
@@ -2865,7 +2856,7 @@ tbody tr:last-child td {
     }
 
     .page-heading h1 {
-        font-size: 24px;
+        font-size: var(--titulo-tela);
     }
 
     .heading-actions {
@@ -2901,7 +2892,7 @@ tbody tr:last-child td {
     }
 
     .hero-copy h2 {
-        font-size: 19px;
+        font-size: var(--titulo-painel);
     }
 
     .hero-copy p {
@@ -2915,7 +2906,7 @@ tbody tr:last-child td {
     }
 
     .hero-footnote {
-        font-size: 7px;
+        font-size: var(--texto-rodape);
         right: 12px;
     }
 
@@ -2930,7 +2921,7 @@ tbody tr:last-child td {
     }
 
     .metric-value {
-        font-size: 17px;
+        font-size: var(--kpi-valor);
     }
 
     .dashboard-grid-main,.dashboard-grid-bottom,.analysis-main-grid {
@@ -2955,11 +2946,11 @@ tbody tr:last-child td {
     }
 
     .clients-summary small {
-        font-size: 7px;
+        font-size: var(--kpi-descricao);
     }
 
     .clients-summary strong {
-        font-size: 14px;
+        font-size: var(--kpi-valor);
     }
 
     .list-toolbar {
@@ -2980,7 +2971,7 @@ tbody tr:last-child td {
     }
 
     .analysis-total strong {
-        font-size: 16px;
+        font-size: var(--kpi-valor);
     }
 
     .customer-profile {
@@ -3028,7 +3019,7 @@ tbody tr:last-child td {
     }
 
     .forecast-highlight strong {
-        font-size: 25px;
+        font-size: var(--kpi-valor);
     }
 
     .forecast-chart {
@@ -3083,7 +3074,7 @@ tbody tr:last-child td {
     }
 
     .login-copy .eyebrow {
-        font-size: 8px;
+        font-size: var(--texto-rodape);
     }
 
     .login-copy h1 {
@@ -3341,7 +3332,7 @@ tbody tr:last-child td {
     margin: 0;
     padding: 0 39px;
     border-radius: 0;
-    font-size: 16px;
+    font-size: var(--texto-controle);
     color: #e4e5e5;
 }
 
@@ -3385,7 +3376,7 @@ tbody tr:last-child td {
     justify-items: center;
     gap: 7px;
     color: #a6b1ae;
-    font-size: 14px;
+    font-size: var(--texto-rodape);
 }
 
 .reference-sidebar-footer .pagbank-logo {
@@ -3410,12 +3401,12 @@ tbody tr:last-child td {
 }
 
 .clients-panel .panel-heading h2 {
-    font-size: 18px;
+    font-size: var(--titulo-painel);
 }
 
 .clients-panel .panel-period,
 .clients-panel .pill {
-    font-size: 13px;
+    font-size: var(--subtitulo-painel);
 }
 
 .clients-panel .search-box,
@@ -3429,7 +3420,7 @@ tbody tr:last-child td {
 
 .clients-panel .search-box input,
 .clients-panel .compact-filter select {
-    font-size: 13px;
+    font-size: var(--texto-controle);
 }
 
 .clients-panel .compact-filter select {
@@ -3439,11 +3430,11 @@ tbody tr:last-child td {
 
 .clients-panel th,
 .clients-panel td {
-    font-size: 13px;
+    font-size: var(--texto-tabela);
 }
 
 .clients-panel .table-main {
-    font-size: 14px;
+    font-size: var(--texto-tabela);
 }
 
 .reference-heading {
@@ -3451,7 +3442,7 @@ tbody tr:last-child td {
     align-items: center;
     gap: 10px;
     color: var(--mint);
-    font-size: 24px;
+    font-size: var(--titulo-tela);
     font-weight: 400;
     margin: 0 0 45px;
 }
@@ -3502,19 +3493,19 @@ button.reference-metric:hover {
 .reference-metric span,
 .reference-metric small {
     color: #a6b1ae;
-    font-size: 13px;
+    font-size: var(--kpi-label);
 }
 
 .reference-metric strong {
     margin-top: 5px;
-    font-size: clamp(23px, 2.35vw, 34px);
+    font-size: var(--kpi-valor);
     line-height: 1.2;
 }
 
 .reference-metric small {
     margin-top: auto;
     padding-top: 10px;
-    font-size: 11px;
+    font-size: var(--kpi-descricao);
 }
 
 .reference-metric.lime strong {
@@ -3554,7 +3545,7 @@ button.reference-metric:hover {
     border-radius: 8px;
     color: #081111;
     background: var(--mint);
-    font-size: 14px;
+    font-size: var(--texto-controle);
     font-weight: 600;
     cursor: pointer;
 }
@@ -3587,13 +3578,13 @@ button.reference-metric:hover {
 
 .reference-banner h2 {
     margin: 0 0 19px;
-    font-size: 35px;
+    font-size: var(--titulo-painel);
     line-height: 1.14;
 }
 
 .reference-banner p {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--texto-analise);
 }
 
 .reference-dashboard-panels {
@@ -3613,7 +3604,7 @@ button.reference-metric:hover {
 .reference-panel h2,
 .reference-investigations h3 {
     margin: 0 0 9px;
-    font-size: 18px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
 }
 
@@ -3648,7 +3639,7 @@ button.reference-metric:hover {
 }
 
 .reference-donut strong {
-    font-size: clamp(18px, 2.1vw, 30px);
+    font-size: var(--kpi-valor);
 }
 
 .reference-donut span {
@@ -3682,13 +3673,13 @@ button.reference-metric:hover {
 
 .reference-insight {
     margin: 12px 0 8px;
-    font-size: 14px;
+    font-size: var(--texto-analise);
 }
 
 .reference-insight small {
     display: block;
     margin-top: 5px;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .reference-expenses {
@@ -3697,7 +3688,7 @@ button.reference-metric:hover {
 }
 
 .reference-expenses h2 {
-    font-size: 16px;
+    font-size: var(--titulo-painel);
 }
 
 .reference-expenses ul {
@@ -3711,7 +3702,7 @@ button.reference-metric:hover {
     grid-template-columns: minmax(85px, 1fr) minmax(30px, 1.5fr) 49px;
     gap: 12px;
     align-items: center;
-    font-size: 13px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-expenses li span:first-child {
@@ -3733,7 +3724,7 @@ button.reference-metric:hover {
 .reference-expenses p {
     margin: auto 0 0;
     padding-top: 30px;
-    font-size: 14px;
+    font-size: var(--texto-analise);
     line-height: 1.6;
 }
 
@@ -3749,7 +3740,7 @@ button.reference-metric:hover {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
     text-align: center;
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-bars {
@@ -3778,7 +3769,7 @@ button.reference-metric:hover {
     justify-content: center;
     gap: 14px;
     margin-top: 21px;
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-chart-legend span::before {
@@ -3808,12 +3799,12 @@ button.reference-metric:hover {
 
 .reference-volume-summary dt {
     color: #a6b1ae;
-    font-size: 14px;
+    font-size: var(--kpi-label);
 }
 
 .reference-volume-summary dd {
     margin: 4px 0 0;
-    font-size: 25px;
+    font-size: var(--kpi-valor);
     font-weight: 700;
 }
 
@@ -3834,7 +3825,7 @@ button.reference-metric:hover {
 
 .reference-risk-metrics .reference-metric strong {
     margin-top: 12px;
-    font-size: 25px;
+    font-size: var(--kpi-valor);
 }
 
 .reference-risk-metrics .reference-metric small {
@@ -3843,7 +3834,7 @@ button.reference-metric:hover {
     right: 24px;
     padding: 0;
     color: #fff;
-    font-size: 14px;
+    font-size: var(--kpi-descricao);
 }
 
 .reference-investigations {
@@ -3859,7 +3850,7 @@ button.reference-metric:hover {
 
 .reference-investigations td,
 .reference-investigations th {
-    font-size: 13px;
+    font-size: var(--texto-tabela);
     color: #a6b1ae;
     height: 55px;
     padding-inline: 0 12px;
@@ -3867,7 +3858,7 @@ button.reference-metric:hover {
 
 .reference-investigations th {
     height: 30px;
-    font-size: 12px;
+    font-size: var(--texto-tabela);
 }
 
 .reference-investigations td:first-child {
@@ -3876,7 +3867,7 @@ button.reference-metric:hover {
 
 .reference-risk-panel p {
     margin: 31px 16px 8px;
-    font-size: 14px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
 }
 
@@ -3913,13 +3904,13 @@ button.reference-metric:hover {
 }
 .case-context h2 {
     margin: 0;
-    font-size: 24px;
+    font-size: var(--titulo-painel);
 }
 
 .case-context p {
     margin: 4px 0 0;
     color: #a6b1ae;
-    font-size: 13px;
+    font-size: var(--texto-analise);
 }
 
 .case-context time {
@@ -3928,7 +3919,7 @@ button.reference-metric:hover {
 }
 
 .case-context .pill {
-    font-size: 11px;
+    font-size: var(--texto-rodape);
 }
 
 .case-panel {
@@ -3940,11 +3931,11 @@ button.reference-metric:hover {
 }
 
 .case-panel .panel-heading h2 {
-    font-size: 18px;
+    font-size: var(--titulo-painel);
 }
 
 .case-panel .panel-heading p {
-    font-size: 12px;
+    font-size: var(--subtitulo-painel);
 }
 
 .case-panel .reference-metrics {
@@ -3970,7 +3961,7 @@ button.reference-metric:hover {
 }
 
 .case-panel .reference-metric strong {
-    font-size: clamp(18px, 2vw, 26px);
+    font-size: var(--kpi-valor);
 }
 
 .case-panel .reference-metric small {
@@ -3990,11 +3981,11 @@ button.reference-metric:hover {
 
 .case-consolidated span, .case-shares dt, .case-assessment dt {
     color: #a6b1ae;
-    font-size: 13px;
+    font-size: var(--kpi-label);
 }
 .case-consolidated strong {
     color: var(--mint);
-    font-size: 26px;
+    font-size: var(--kpi-valor);
 }
 
 .case-shares, .case-assessment {
@@ -4015,7 +4006,7 @@ button.reference-metric:hover {
 .case-shares dd, .case-assessment dd {
     margin: 0;
     font-weight: 700;
-    font-size: 14px;
+    font-size: var(--texto-analise);
 }
 
 .case-assessment dd {
@@ -4080,7 +4071,7 @@ button.reference-metric:hover {
 
 .reference-login .login-card > p {
     margin: 20px 0 0;
-    font-size: 15px;
+    font-size: var(--texto-analise);
 }
 
 .reference-login-fields {
@@ -4092,7 +4083,7 @@ button.reference-metric:hover {
 .reference-login-fields label {
     display: grid;
     gap: 6px;
-    font-size: 14px;
+    font-size: var(--texto-controle);
 }
 
 .reference-login-fields input {
@@ -4103,7 +4094,7 @@ button.reference-metric:hover {
     border-radius: 10px;
     background: #0e1111;
     color: #f0f3f1;
-    font-size: 15px;
+    font-size: var(--texto-controle);
 }
 
 .reference-login-fields input::placeholder {
@@ -4116,7 +4107,7 @@ button.reference-metric:hover {
     width: 100%;
     background: #ffe52d;
     border-radius: 12px;
-    font-size: 17px;
+    font-size: var(--texto-controle);
     font-weight: 700;
 }
 
@@ -4125,13 +4116,13 @@ button.reference-metric:hover {
     text-align: center;
     color: #a6b1ae;
     margin-top: 12px;
-    font-size: 11px;
+    font-size: var(--texto-rodape);
 }
 
 .integration-context {
     margin-bottom: 12px;
     color: #a6b1ae;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .integration-toolbar, .live-controls, .live-actions {
@@ -4154,7 +4145,7 @@ button.reference-metric:hover {
 
 .reference-overview .reference-metric strong {
     max-width: 100%;
-    font-size: clamp(18px, 1.75vw, 28px);
+    font-size: var(--kpi-valor);
     overflow-wrap: anywhere;
 }
 
@@ -4173,7 +4164,7 @@ button.reference-metric:hover {
 .live-caption,
 .live-result p {
     color: #a6b1ae;
-    font-size: 13px;
+    font-size: var(--texto-analise);
 }
 
 .live-result {
@@ -4199,7 +4190,7 @@ button.reference-metric:hover {
 
 .live-facts dt {
     color: #a6b1ae;
-    font-size: 12px;
+    font-size: var(--kpi-label);
 }
 
 .live-facts dd {
@@ -4228,14 +4219,6 @@ button.reference-metric:hover {
 
 .live-opportunities small {
     color: #a6b1ae;
-}
-
-.live-details summary {
-    cursor: pointer;
-}
-
-.live-evidence {
-    padding-left: 19px;
 }
 
 .case-panel .reference-metrics {
@@ -4327,7 +4310,7 @@ button.reference-metric:hover {
 
     .reference-page .reference-heading {
         margin-bottom: 10px;
-        font-size: 21px;
+        font-size: var(--titulo-tela);
     }
 
     .reference-dashboard-panels {
@@ -4346,7 +4329,7 @@ button.reference-metric:hover {
 
     .reference-metric strong,
     .reference-risk-metrics .reference-metric strong {
-        font-size: 19px;
+        font-size: var(--kpi-valor);
     }
 
     .reference-risk-metrics .reference-metric small {
@@ -4360,7 +4343,7 @@ button.reference-metric:hover {
     }
 
     .reference-banner h2 {
-        font-size: 27px;
+        font-size: var(--titulo-painel);
     }
 
     .reference-banner .reference-button {
@@ -4373,7 +4356,7 @@ button.reference-metric:hover {
     }
 
     .reference-resources li {
-        font-size: 13px;
+        font-size: var(--texto-legenda);
     }
 
     .reference-resources li i {
@@ -4390,11 +4373,11 @@ button.reference-metric:hover {
     }
 
     .reference-volume-summary dd {
-        font-size: 16px;
+        font-size: var(--kpi-valor);
     }
 
     .reference-volume-summary dt {
-        font-size: 11px;
+        font-size: var(--kpi-label);
     }
 
     .reference-login .login-layout {
@@ -4427,7 +4410,7 @@ button.reference-metric:hover {
   align-items: center;
   gap: 6px 18px;
   color: #a6b1ae;
-  font-size: 12px;
+  font-size: var(--texto-rodape);
 }
 @media (max-width: 440px) {
   .reference-overview, .reference-totals {
@@ -4465,7 +4448,7 @@ button.reference-metric:hover {
 }
 
 .macro-metrics .reference-metric > span {
-    font-size: 12px;
+    font-size: var(--kpi-label);
     line-height: 1.4;
     font-weight: 500;
 }
@@ -4473,7 +4456,7 @@ button.reference-metric:hover {
 .macro-metrics .reference-metric > strong {
     display: block;
     margin-block: 12px 8px;
-    font-size: clamp(19px, 1.7vw, 29px);
+    font-size: var(--kpi-valor);
     line-height: 1.2;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -4482,7 +4465,7 @@ button.reference-metric:hover {
 }
 
 .macro-metrics .reference-metric > small {
-    font-size: 11px;
+    font-size: var(--kpi-descricao);
     line-height: 1.5;
 }
 
@@ -4505,7 +4488,7 @@ button.reference-metric:hover {
 }
 
 .reference-dashboard-panels .macro-metrics .reference-metric > strong {
-    font-size: clamp(23px, 2vw, 32px);
+    font-size: var(--kpi-valor);
 }
 
 /* Legibilidade dos resultados analíticos */
@@ -4578,7 +4561,7 @@ button.reference-metric:hover {
     }
 
     .macro-metrics .reference-metric > strong {
-        font-size: 20px;
+        font-size: var(--kpi-valor);
     }
 }
 
@@ -4591,7 +4574,7 @@ button.reference-metric:hover {
 /* Estrutura e navegação */
 
 .reference-shell {
-    font-size: 15px;
+    font-size: var(--texto-analise);
 }
 
 .reference-shell .reference-sidebar {
@@ -4611,7 +4594,7 @@ button.reference-metric:hover {
 }
 
 .reference-sidebar .nav-label {
-    font-size: 11px;
+    font-size: var(--texto-controle);
     font-weight: 600;
     letter-spacing: 1px;
     color: #a0afaa;
@@ -4629,7 +4612,7 @@ button.reference-metric:hover {
     min-height: 46px;
     height: auto;
     padding: 12px;
-    font-size: 14px;
+    font-size: var(--texto-controle);
     gap: 12px;
     border-radius: 8px;
     justify-content: flex-start;
@@ -4665,7 +4648,7 @@ button.reference-metric:hover {
 
 .reference-shell .reference-heading,
 .reference-shell .page-heading h1 {
-    font-size: 30px;
+    font-size: var(--titulo-tela);
     line-height: 1.3;
     font-weight: 600;
     margin-bottom: 12px;
@@ -4673,19 +4656,19 @@ button.reference-metric:hover {
 
 .reference-shell .page-heading p,
 .reference-shell .live-caption {
-    font-size: 14px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
     color: #b0bfba;
 }
 
 .reference-shell .integration-context {
-    font-size: 12px;
+    font-size: var(--texto-rodape);
     color: #a6b1ae;
     margin-bottom: 20px;
 }
 
 .reference-shell .eyebrow {
-    font-size: 12px;
+    font-size: var(--texto-rodape);
     letter-spacing: 1px;
 }
 
@@ -4706,18 +4689,18 @@ button.reference-metric:hover {
 }
 
 .reference-shell .panel-heading p {
-    font-size: 13px;
+    font-size: var(--subtitulo-painel);
     line-height: 1.6;
     color: #aebcb7;
 }
 
 .reference-shell .text-button {
-    font-size: 13px;
+    font-size: var(--texto-controle);
     line-height: 1.5;
 }
 
 .reference-shell .breakdown-empty {
-    font-size: 14px;
+    font-size: var(--texto-analise);
     color: #aebcb7;
 }
 
@@ -4757,7 +4740,7 @@ button.reference-metric:hover {
 .reference-shell .filter-control {
     min-height: 44px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--texto-controle);
     gap: 10px;
     color: #b0bfba;
     border-radius: 8px;
@@ -4765,7 +4748,7 @@ button.reference-metric:hover {
 
 .reference-shell .filter-control input,
 .reference-shell .filter-control select {
-    font-size: 14px;
+    font-size: var(--texto-controle);
     max-width: 260px;
 }
 
@@ -4800,7 +4783,7 @@ button.reference-metric:hover {
 
 .analytics-kpi-label {
     color: #b9c6c1;
-    font-size: 14px;
+    font-size: var(--kpi-label);
     font-weight: 500;
     line-height: 1.5;
 }
@@ -4813,23 +4796,14 @@ button.reference-metric:hover {
     margin-top: 16px;
 }
 
-.analytics-kpi-value strong {
-    font-size: clamp(28px, 2.5vw, 40px);
-    line-height: 1.2;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -1px;
-    overflow-wrap: anywhere;
-}
-
 .analytics-kpi-value > span {
     color: #aebcb7;
-    font-size: 14px;
+    font-size: var(--texto-valor);
 }
 
 .analytics-kpi-description {
     color: #aebcb7;
-    font-size: 13px;
+    font-size: var(--kpi-descricao);
     line-height: 1.6;
     margin: 12px 0 0;
 }
@@ -4853,17 +4827,17 @@ button.reference-metric:hover {
 /* Indicadores existentes */
 
 .reference-shell .reference-metric > span {
-    font-size: 14px;
+    font-size: var(--kpi-label);
     line-height: 1.5;
 }
 
 .reference-shell .reference-metric > strong {
-    font-size: clamp(25px, 2.4vw, 36px);
+    font-size: var(--kpi-valor);
     font-variant-numeric: tabular-nums;
 }
 
 .reference-shell .reference-metric > small {
-    font-size: 12px;
+    font-size: var(--kpi-descricao);
     line-height: 1.6;
 }
 
@@ -4873,13 +4847,13 @@ button.reference-metric:hover {
 }
 
 .reference-shell .metric-value {
-    font-size: 32px;
+    font-size: var(--kpi-valor);
     font-variant-numeric: tabular-nums;
 }
 
 .reference-shell .metric-top,
 .reference-shell .metric-muted {
-    font-size: 13px;
+    font-size: var(--kpi-label);
 }
 
 /* Painéis analíticos */
@@ -4908,7 +4882,7 @@ button.reference-metric:hover {
 
 .analytics-chart-description {
     color: #aebcb7;
-    font-size: 13px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
     border-top: 1px solid #303938;
     padding-top: 16px;
@@ -4923,29 +4897,29 @@ button.reference-metric:hover {
 /* Tabelas analíticas */
 
 .reference-shell table th {
-    font-size: 12px;
+    font-size: var(--texto-tabela);
     font-weight: 600;
     color: #aebcb7;
     padding: 14px 12px;
 }
 
 .reference-shell table td {
-    font-size: 14px;
+    font-size: var(--texto-tabela);
     padding: 16px 12px;
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
 }
 
 .reference-shell .table-main {
-    font-size: 14px;
+    font-size: var(--texto-tabela);
 }
 
 .reference-shell .table-secondary {
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .reference-shell .breakdown-label {
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .breakdown-track {
@@ -5025,7 +4999,7 @@ button.reference-metric:hover {
 
     .reference-shell .reference-heading,
     .reference-shell .page-heading h1 {
-        font-size: 24px;
+        font-size: var(--titulo-tela);
     }
 }
 
@@ -5089,9 +5063,8 @@ button.reference-metric:hover {
 }
 
 .reference-shell
-.reference-dashboard-panels
-.analytics-kpi-value strong {
-    font-size: 32px;
+.reference-dashboard-panels {
+    font-size: var(--texto-analise);
 }
 
 .reference-shell .reference-dashboard-panels {
@@ -5111,34 +5084,34 @@ button.reference-metric:hover {
 }
 
 .reference-shell .live-facts dt {
-    font-size: 13px;
+    font-size: var(--kpi-label);
     color: #b0bfba;
 }
 
 .reference-shell .live-facts dd {
-    font-size: 16px;
+    font-size: var(--kpi-valor);
     font-weight: 600;
 }
 
 .reference-shell .chat-bubble p {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.8;
 }
 
 .reference-shell .chat-author {
-    font-size: 13px;
+    font-size: var(--texto-analise);
 }
 
 .reference-shell .chat-input-row input {
-    font-size: 15px;
+    font-size: var(--texto-controle);
 }
 
 .reference-shell .chat-disclaimer {
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .reference-shell .status-pill {
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 @media (max-width: 700px) {
@@ -5152,13 +5125,6 @@ button.reference-metric:hover {
 }
 
 /* Identificação visual dos clientes */
-
-.client-identifier {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    white-space: nowrap;
-}
 
 .client-avatar,
 .customer-avatar {
@@ -5195,7 +5161,7 @@ button.reference-metric:hover {
 }
 
 .reference-shell .analytics-kpi-value strong {
-    font-size: clamp(22px, 1.5vw, 30px);
+    font-size: var(--kpi-valor);
     line-height: 1.3;
     letter-spacing: -0.5px;
     word-break: normal;
@@ -5204,7 +5170,7 @@ button.reference-metric:hover {
 
 .reference-shell .panel-heading p,
 .reference-shell .live-caption {
-    font-size: 14px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
     color: #b9c6c1;
 }
@@ -5226,7 +5192,7 @@ button.reference-metric:hover {
 
 .financial-analysis-summary span {
     display: block;
-    font-size: 14px;
+    font-size: var(--kpi-label);
     line-height: 1.5;
     color: #b9c6c1;
 }
@@ -5234,7 +5200,7 @@ button.reference-metric:hover {
 .financial-analysis-summary strong {
     display: block;
     margin-top: 12px;
-    font-size: 30px;
+    font-size: var(--kpi-valor);
     font-weight: 700;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
@@ -5242,7 +5208,7 @@ button.reference-metric:hover {
 }
 
 .financial-analysis-summary .analysis-category {
-    font-size: 20px;
+    font-size: var(--kpi-valor);
     text-transform: capitalize;
 }
 
@@ -5286,7 +5252,7 @@ button.reference-metric:hover {
     display: grid;
     gap: 8px;
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--texto-controle);
     color: #b0bfba;
 }
 
@@ -5300,7 +5266,7 @@ button.reference-metric:hover {
     border-radius: 8px;
     background: #111718;
     color: #edf2ef;
-    font-size: 14px;
+    font-size: var(--texto-controle);
 }
 
 .client-explorer-filters input:focus,
@@ -5343,7 +5309,7 @@ button.reference-metric:hover {
 .client-explorer-option strong,
 .client-explorer-selection strong {
     display: block;
-    font-size: 16px;
+    font-size: var(--texto-tabela);
     letter-spacing: 0.3px;
 }
 
@@ -5352,7 +5318,7 @@ button.reference-metric:hover {
 .client-explorer-selection span {
     display: block;
     margin-block: 5px;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
     color: #b0bfba;
 }
 
@@ -5379,7 +5345,7 @@ button.reference-metric:hover {
     justify-content: space-between;
     gap: 12px;
     padding: 10px 0;
-    font-size: 13px;
+    font-size: var(--texto-controle);
 }
 
 .client-explorer-pagination button:disabled {
@@ -5393,24 +5359,13 @@ button.reference-metric:hover {
     }
 }
 
-/* Histórico financeiro */
-
-.history-chart-heading {
-    margin: 28px 0 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #303938;
-    font-size: 18px;
-    font-weight: 600;
-    color: #edf2ef;
-}
-
 /* Cobertura dos indicadores agregados */
 
 .analytic-coverage {
     display: block;
     margin-top: 6px;
     color: #b0bfba;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
     font-weight: 400;
     white-space: nowrap;
 }
@@ -5443,7 +5398,7 @@ button.reference-metric:hover {
 .reference-shell .chat-top h3 {
     margin: 0;
     color: var(--heading);
-    font-size: 18px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
 }
 
@@ -5455,7 +5410,7 @@ button.reference-metric:hover {
     padding: 16px 20px;
     border-bottom: 1px solid #303938;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--texto-analise);
 }
 
 .chat-context span {
@@ -5483,7 +5438,7 @@ button.reference-metric:hover {
 
 .reference-shell .chat-author {
     color: var(--heading);
-    font-size: 14px;
+    font-size: var(--texto-analise);
     font-weight: 500;
 }
 
@@ -5501,7 +5456,7 @@ button.reference-metric:hover {
 }
 
 .reference-shell .chat-bubble p {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.75;
 }
 
@@ -5515,7 +5470,7 @@ button.reference-metric:hover {
 .reference-shell .chat-suggestions > span {
     grid-column: 1 / -1;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--texto-analise);
 }
 
 .reference-shell .chat-suggestions button {
@@ -5527,7 +5482,7 @@ button.reference-metric:hover {
     background: transparent;
     border-radius: 8px;
     color: var(--heading);
-    font-size: 14px;
+    font-size: var(--texto-controle);
     text-align: left;
 }
 
@@ -5547,7 +5502,7 @@ button.reference-metric:hover {
 
 .reference-shell .chat-disclaimer {
     padding: 8px 20px 20px;
-    font-size: 13px;
+    font-size: var(--texto-rodape);
     color: var(--muted);
 }
 
@@ -5577,7 +5532,7 @@ button.reference-metric:hover {
 }
 
 .reference-shell .chat-markdown {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.8;
     color: #c1c9c3;
     overflow-wrap: anywhere;
@@ -5606,7 +5561,7 @@ button.reference-metric:hover {
 .reference-shell .chat-markdown h1,
 .reference-shell .chat-markdown h2,
 .reference-shell .chat-markdown h3 {
-    font-size: 16px;
+    font-size: var(--titulo-analise);
     color: var(--lime);
     margin: 14px 0 8px;
 }
@@ -5652,7 +5607,7 @@ button.reference-metric:hover {
     overflow-x: auto;
     border-collapse: collapse;
     margin: 12px 0;
-    font-size: 13px;
+    font-size: var(--texto-tabela);
 }
 
 .reference-shell .chat-markdown th,
@@ -5701,7 +5656,7 @@ Evita que conteúdos extensos ultrapassem a largura da mensagem. */
     overflow-x: auto;
     border-collapse: collapse;
     margin: 12px 0;
-    font-size: 13px;
+    font-size: var(--texto-tabela);
 }
 
 /* Define espaçamento e separação visual entre células da tabela. */
@@ -5770,7 +5725,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .opportunity-matrix strong {
     display: block;
-    font-size: 13px;
+    font-size: var(--texto-tabela);
 }
 
 .opportunity-matrix small {
@@ -5800,7 +5755,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .matrix-details summary {
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--texto-evidencia);
     padding: 8px 0;
 }
 
@@ -5811,7 +5766,7 @@ elementos renderizados pelo remark-gfm.*/
 .opportunity-coverage {
     display: grid;
     gap: 16px;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 .coverage-track {
@@ -5857,7 +5812,7 @@ elementos renderizados pelo remark-gfm.*/
 .financial-movement-bars span,
 .financial-movement-bars strong {
     display: block;
-    font-size: 13px;
+    font-size: var(--texto-legenda);
 }
 
 .movement-track {
@@ -5879,7 +5834,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .movement-margin strong {
-    font-size: 22px;
+    font-size: var(--kpi-valor);
     margin-top: 6px;
 }
 
@@ -5898,7 +5853,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .overview-movement-label span,
 .overview-movement-label strong {
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 .financial-movement-bars .movement-track {
@@ -5907,7 +5862,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .financial-movement-bars h3 {
-    font-size: 17px;
+    font-size: var(--titulo-painel);
 }
 
 .financial-insight {
@@ -5920,7 +5875,7 @@ elementos renderizados pelo remark-gfm.*/
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 18px;
+    font-size: var(--titulo-analise);
     font-weight: 600;
     margin: 0 0 16px;
 }
@@ -5935,7 +5890,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .financial-insight p {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.8;
     margin: 0 0 14px;
     color: #b0bfba;
@@ -5946,16 +5901,6 @@ elementos renderizados pelo remark-gfm.*/
     flex-direction: column;
     gap: 18px;
     padding: 24px 0;
-}
-
-.priority-bar-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-    font-size: 14px;
-    color: #b0bfba;
 }
 
 .priority-bar-track {
@@ -6074,15 +6019,6 @@ elementos renderizados pelo remark-gfm.*/
     padding: 8px 0;
 }
 
-.distribution-legend-row {
-    display: grid;
-    grid-template-columns: 9px minmax(0, 1fr) auto 48px;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--muted);
-}
-
 .distribution-legend-marker {
     width: 9px;
     height: 9px;
@@ -6111,7 +6047,7 @@ elementos renderizados pelo remark-gfm.*/
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 16px;
+    font-size: var(--titulo-analise);
     font-weight: 600;
     color: var(--heading);
     margin: 0 0 14px;
@@ -6120,13 +6056,6 @@ elementos renderizados pelo remark-gfm.*/
 .strategic-insight h3 svg {
     color: var(--lime);
     flex-shrink: 0;
-}
-
-.strategic-insight p {
-    font-size: 14px;
-    line-height: 1.8;
-    color: var(--muted);
-    margin: 0 0 12px;
 }
 
 /* Cobertura das classificações */
@@ -6138,20 +6067,20 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .classification-coverage span {
-    font-size: 13px;
+    font-size: var(--kpi-label);
     color: var(--muted);
 }
 
 .classification-coverage strong {
     display: block;
-    font-size: 26px;
+    font-size: var(--kpi-valor);
     font-weight: 600;
     color: var(--value);
     margin-top: 6px;
 }
 
 .classification-coverage p {
-    font-size: 13px;
+    font-size: var(--texto-analise);
     line-height: 1.6;
     color: var(--muted);
     margin: 8px 0 0;
@@ -6168,7 +6097,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .panel-navigation .text-button {
-    font-size: 13px;
+    font-size: var(--texto-controle);
     color: var(--lime);
 }
 
@@ -6224,7 +6153,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .strategic-synthesis .strategic-insight h3 {
-    font-size: 17px;
+    font-size: var(--titulo-analise);
     font-weight: 500;
     margin-bottom: 10px;
 }
@@ -6234,7 +6163,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .strategic-synthesis .strategic-insight p {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.75;
     margin-bottom: 10px;
 }
@@ -6265,7 +6194,7 @@ elementos renderizados pelo remark-gfm.*/
     border-radius: 8px;
     color: var(--lime);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--texto-controle);
     font-weight: 500;
     cursor: pointer;
 }
@@ -6379,24 +6308,16 @@ elementos renderizados pelo remark-gfm.*/
     padding-block: 20px;
 }
 
-.history-chart-heading {
-    color: var(--heading);
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0 0 16px;
-}
-
 .financial-history-section > .history-chart-heading {
     margin: 0;
     padding: 0;
     border: none;
-    font-size: 16px;
     font-weight: 500;
 }
 
 .financial-history-section > .live-caption {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
 }
 
@@ -6436,19 +6357,19 @@ elementos renderizados pelo remark-gfm.*/
     display: flex;
     align-items: flex-start;
     min-height: 42px;
-    font-size: 13px;
+    font-size: var(--kpi-label);
     line-height: 1.5;
 }
 
 .financial-summary-plain > div > strong {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--kpi-valor);
     line-height: 1.3;
 }
 
 .financial-summary-plain strong {
     color: var(--value);
-    font-size: 25px;
+    font-size: var(--kpi-valor);
     margin-top: 8px;
 }
 
@@ -6574,15 +6495,8 @@ elementos renderizados pelo remark-gfm.*/
 
 /* Apresentação financeira */
 
-.history-chart-heading {
-    color: var(--heading);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.5;
-}
-
 .financial-history-section > .live-caption {
-    font-size: 13px;
+    font-size: var(--texto-analise);
     line-height: 1.7;
     color: var(--muted);
 }
@@ -6603,12 +6517,12 @@ elementos renderizados pelo remark-gfm.*/
 
 .overview-movement-label span {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--texto-legenda);
 }
 
 .overview-movement-label strong {
     color: var(--value);
-    font-size: 14px;
+    font-size: var(--texto-valor);
     font-weight: 600;
 }
 
@@ -6619,7 +6533,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .financial-metrics-wide .analytics-kpi-value {
-    font-size: clamp(20px, 1.6vw, 28px);
+    font-size: var(--kpi-valor);
     font-variant-numeric: tabular-nums;
 }
 
@@ -6635,7 +6549,7 @@ elementos renderizados pelo remark-gfm.*/
     }
 
     .overview-movement-label strong {
-        font-size: 13px;
+        font-size: var(--texto-valor);
     }
 
     .financial-complementary {
@@ -6648,20 +6562,20 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .panel-heading h2 {
     color: var(--heading);
-    font-size: 30px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
     letter-spacing: -0.3px;
 }
 
 .reference-shell .history-chart-heading {
     color: var(--heading);
-    font-size: 25px;
+    font-size: var(--titulo-secao);
     font-weight: 500;
 }
 
 .reference-shell .analytics-kpi-label {
     color: var(--muted);
-    font-size: 16px;
+    font-size: var(--kpi-label);
     font-weight: 400;
 }
 
@@ -6670,37 +6584,37 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .analytics-kpi-value strong {
-    font-size: clamp(13px, 1.4vw, 20px);
+    font-size: var(--kpi-valor);
     font-weight: 600;
     letter-spacing: -0.3px;
 }
 
 .reference-shell .analytics-kpi-description {
-    font-size: 12px;
+    font-size: var(--kpi-descricao);
     margin-top: 6px;
 }
 
 .reference-shell .strategic-insight h3 {
     color: var(--heading);
-    font-size: 16px;
+    font-size: var(--titulo-analise);
     font-weight: 500;
     margin-bottom: 14px;
 }
 
 .reference-shell .strategic-insight p {
-    font-size: 17px;
+    font-size: var(--texto-analise);
     line-height: 1.75;
 }
 
 .reference-shell .live-caption,
 .reference-shell .financial-history-section > .live-caption {
     color: var(--muted);
-    font-size: 18px;
+    font-size: var(--texto-analise);
     line-height: 1.65;
 }
 
 .reference-shell .overview-movement-label {
-    font-size: 13px;
+    font-size: var(--texto-legenda);
 }
 
 /* Distribuições percentuais */
@@ -6777,9 +6691,8 @@ elementos renderizados pelo remark-gfm.*/
     border: none;
 }
 
-.reference-shell .financial-complementary
-.analytics-kpi-value strong {
-    font-size: clamp(16px, 1.3vw, 22px);
+.reference-shell .financial-complementary {
+    font-size: var(--texto-analise);
 }
 
 .financial-situation-panel .financial-history-section .analytics-kpi {
@@ -6827,16 +6740,13 @@ elementos renderizados pelo remark-gfm.*/
 /* Tipografia dos gráficos financeiros */
 
 .reference-shell .financial-situation-panel .overview-movement-label span {
-    font-size: 16px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .financial-situation-panel .overview-movement-label strong {
-    font-size: 17px;
+    font-size: var(--texto-valor);
 }
 
-.reference-shell .financial-situation-panel .financial-history-section > .history-chart-heading {
-    font-size: 20px;
-}
 
 /* Tabelas interativas e paginação */
 
@@ -6893,11 +6803,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .clients-panel table td {
-    font-size: 20px;
+    font-size: var(--texto-tabela);
 }
 
 .reference-shell .clients-panel table td .table-main {
-    font-size: inherit;
+    font-size: var(--texto-tabela);
 }
 
 .clients-panel table {
@@ -6927,7 +6837,7 @@ elementos renderizados pelo remark-gfm.*/
 .admin-section-title {
     margin: 10px 0 0;
     color: var(--heading);
-    font-size: 18px;
+    font-size: var(--titulo-secao);
     font-weight: 500;
 }
 
@@ -6979,7 +6889,7 @@ elementos renderizados pelo remark-gfm.*/
     gap: 10px;
     margin: 0;
     color: var(--heading);
-    font-size: 17px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
 }
 
@@ -6990,7 +6900,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .admin-processing-card .live-caption {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--texto-analise);
     line-height: 1.65;
 }
 
@@ -7024,7 +6934,7 @@ elementos renderizados pelo remark-gfm.*/
     align-items: center;
     gap: 10px;
     color: var(--muted);
-    font-size: 16px;
+    font-size: var(--texto-legenda);
 }
 
 .admin-result {
@@ -7038,7 +6948,7 @@ elementos renderizados pelo remark-gfm.*/
 .admin-result .live-result h3 {
     margin: 0 0 20px;
     color: var(--heading);
-    font-size: 17px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
 }
 
@@ -7048,11 +6958,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .admin-result .live-facts dt {
-    font-size: 15px;
+    font-size: var(--kpi-label);
 }
 
 .admin-result .live-facts dd {
-    font-size: 22px;
+    font-size: var(--kpi-valor);
 }
 
 @media (max-width: 900px) {
@@ -7094,18 +7004,18 @@ elementos renderizados pelo remark-gfm.*/
 .admin-protection-heading h3 {
     margin: 0 0 6px;
     color: var(--heading);
-    font-size: 18px;
+    font-size: var(--titulo-painel);
     font-weight: 500;
 }
 
 .admin-protection-heading span {
     color: var(--muted);
-    font-size: 15px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .admin-protection .live-caption {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--texto-analise);
     line-height: 1.65;
 }
 
@@ -7121,7 +7031,7 @@ elementos renderizados pelo remark-gfm.*/
     padding: 0;
     background: transparent;
     border: none;
-    font-size: 16px;
+    font-size: var(--texto-controle);
     color: var(--muted);
 }
 
@@ -7134,7 +7044,7 @@ elementos renderizados pelo remark-gfm.*/
     border: 1px solid var(--border);
     border-radius: 6px;
     color: var(--heading);
-    font-size: 16px;
+    font-size: var(--texto-controle);
     box-sizing: border-box;
 }
 
@@ -7147,11 +7057,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .admin-processing-card h3 {
-    font-size: 19px;
+    font-size: var(--titulo-painel);
 }
 
 .reference-shell .admin-processing-card .live-caption {
-    font-size: 17px;
+    font-size: var(--texto-analise);
     line-height: 1.6;
 }
 
@@ -7161,7 +7071,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .admin-strategy-items span {
-    font-size: 17px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .admin-processing-card .assistant-access-button {
@@ -7170,7 +7080,7 @@ elementos renderizados pelo remark-gfm.*/
     min-height: 44px;
     padding: 12px 24px;
     align-self: center;
-    font-size: 16px;
+    font-size: var(--texto-controle);
     font-weight: 600;
     background: rgba(203, 212, 51, 0.08);
     border: 1px solid rgba(203, 212, 51, 0.55);
@@ -7182,13 +7092,13 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .admin-import-action .assistant-access-button {
-    font-size: 16px;
+    font-size: var(--texto-controle);
     min-height: 44px;
     padding: 10px 20px;
 }
 
 .admin-section-title {
-    font-size: 20px;
+    font-size: var(--titulo-secao);
 }
 
 
@@ -7199,12 +7109,12 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .admin-result .empty-state strong {
-    font-size: 20px;
+    font-size: var(--titulo-painel);
     font-weight: 700;
 }
 
 .reference-shell .admin-result .empty-state p {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     max-width: 800px;
     margin-top: 30px;
     line-height: 2;
@@ -7278,35 +7188,35 @@ elementos renderizados pelo remark-gfm.*/
 /* Tipografia dos gráficos de riscos e fraudes */
 
 .reference-shell .risk-page .priority-bar-label {
-    font-size: 16px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .risk-page .priority-bar-label strong {
-    font-size: 17px;
+    font-size: var(--texto-valor);
 }
 
 .reference-shell .risk-page .distribution-legend-row {
-    font-size: 15px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .risk-page .distribution-legend-row strong {
-    font-size: 17px;
+    font-size: var(--texto-valor);
 }
 
 .reference-shell .risk-page .distribution-legend-percent {
-    font-size: 15px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .risk-page .risk-factor-legend {
-    font-size: 15px;
+    font-size: var(--texto-legenda);
 }
 
 .reference-shell .risk-page .risk-factor-counts strong {
-    font-size: 18px;
+    font-size: var(--texto-valor);
 }
 
 .reference-shell .risk-page .risk-factor-counts span {
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 /* Exposição financeira */
@@ -7331,7 +7241,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .risk-factor-row .priority-bar-label {
-    font-size: 16px;
+    font-size: var(--texto-legenda);
     margin-bottom: 12px;
 }
 
@@ -7346,7 +7256,7 @@ elementos renderizados pelo remark-gfm.*/
     flex-wrap: wrap;
     gap: 10px 20px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--texto-legenda);
 }
 
 .risk-factor-legend span {
@@ -7375,7 +7285,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .priority-filter-buttons .assistant-access-button {
-    font-size: 15px;
+    font-size: var(--texto-controle);
     padding: 9px 14px;
     color: var(--muted);
 }
@@ -7414,19 +7324,14 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .priority-table th {
-    font-size: 16px;
     font-weight: 500;
 }
 
 .reference-shell .priority-table td {
-    font-size: 17px;
     vertical-align: top;
     padding-block: 18px;
 }
 
-.reference-shell .priority-table .client-identifier {
-    font-size: 16px;
-}
 
 .priority-table .live-details {
     width: 100%;
@@ -7434,12 +7339,10 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .priority-table .live-details summary {
-    font-size: 17px;
     cursor: pointer;
 }
 
 .priority-table .live-evidence {
-    font-size: 15px;
     line-height: 1.8;
     overflow-wrap: anywhere;
     margin-top: 16px;
@@ -7461,7 +7364,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .table-sort span {
-    font-size: 17px;
+    font-size: var(--texto-controle);
     color: var(--muted);
 }
 
@@ -7472,14 +7375,14 @@ elementos renderizados pelo remark-gfm.*/
 /* Paginação */
 
 .priority-pagination {
-    font-size: 15px;
+    font-size: var(--texto-controle);
     padding-top: 20px;
 }
 
 .priority-pagination .pagination-controls button {
     width: 38px;
     height: 38px;
-    font-size: 22px;
+    font-size: var(--texto-controle);
     padding: 0;
 }
 
@@ -7513,7 +7416,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .risk-page .risk-panel .analytics-kpi-value strong {
-    font-size: 25px;
     font-weight: 600;
 }
 
@@ -7603,13 +7505,13 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .risk-factor-name strong {
-    font-size: 17px;
+    font-size: var(--texto-legenda);
     font-weight: 500;
     color: var(--heading);
 }
 
 .risk-factor-name span {
-    font-size: 14px;
+    font-size: var(--texto-legenda);
     color: var(--muted);
 }
 
@@ -7637,12 +7539,12 @@ elementos renderizados pelo remark-gfm.*/
     align-items: center;
     gap: 6px;
     color: var(--value);
-    font-size: 17px;
+    font-size: var(--texto-valor);
     font-weight: 500;
 }
 
 .risk-factor-counts span {
-    font-size: 12px;
+    font-size: var(--texto-legenda);
     color: var(--muted);
     overflow-wrap: break-word;
 }
@@ -7673,12 +7575,12 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .risk-page .risk-compact-summary span {
     min-height: 0;
-    font-size: 14px;
+    font-size: var(--kpi-label);
     line-height: 1.5;
 }
 
 .reference-shell .risk-page .risk-compact-summary strong {
-    font-size: 22px;
+    font-size: var(--kpi-valor);
     margin: 0;
     font-weight: 500;
     text-transform: none;
@@ -7755,7 +7657,7 @@ elementos renderizados pelo remark-gfm.*/
     border: 1px solid var(--border);
     border-radius: 8px;
     font-family: inherit;
-    font-size: inherit;
+    font-size: var(--texto-controle);
     cursor: pointer;
 }
 
@@ -7790,15 +7692,6 @@ elementos renderizados pelo remark-gfm.*/
     width: auto;
 }
 
-.reference-shell .priority-fixed-table td,
-.reference-shell .priority-fixed-table th {
-    width: auto;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    vertical-align: top !important;
-    padding: 16px 12px;
-}
-
 .reference-shell .priority-fixed-table .live-details,
 .reference-shell .priority-fixed-table .live-evidence,
 .reference-shell .priority-fixed-table .live-evidence li {
@@ -7810,13 +7703,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .priority-fixed-table .live-evidence {
-    font-size: 15px;
     line-height: 1.8;
 }
 
 .reference-shell .priority-fixed-table .client-identifier {
     color: var(--heading);
-    font-size: 17px;
     font-weight: 400;
     letter-spacing: 0;
 }
@@ -7826,22 +7717,12 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .priority-fixed-table .live-details summary {
-    font-size: 18px;
     font-weight: 400;
 }
 
 .reference-shell .priority-fixed-table .live-evidence,
 .reference-shell .priority-fixed-table .live-evidence li {
-    font-size: 20px;
     line-height: 1.8;
-}
-
-.reference-shell .priority-fixed-table th {
-    font-size: 16px;
-}
-
-.reference-shell .priority-fixed-table td {
-    font-size: 18px;
 }
 
 /* Responsividade pela largura útil do conteúdo */
@@ -7907,7 +7788,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .segmentation-page .history-chart-heading {
-    font-size: 21px;
     margin: 0;
     padding: 0;
     border: none;
@@ -7929,9 +7809,6 @@ elementos renderizados pelo remark-gfm.*/
     min-height: 0;
 }
 
-.reference-shell .segmentation-metrics .analytics-kpi-value strong {
-    font-size: 20px;
-}
 
 /* Painéis e gráficos */
 
@@ -7942,7 +7819,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .segmentation-page .panel-heading h2 {
-    font-size: 21px;
     font-weight: 500;
 }
 
@@ -7965,21 +7841,9 @@ elementos renderizados pelo remark-gfm.*/
     border-radius: 50%;
 }
 
-.segmentation-grid .distribution-legend-row {
-    font-size: 16px;
-}
 
-.segmentation-grid .distribution-legend-row strong {
-    font-size: 17px;
-}
 
-.segmentation-grid .distribution-legend-percent {
-    font-size: 15px;
-}
 
-.segmentation-grid .classification-coverage .overview-movement-label span {
-    font-size: 16px;
-}
 
 .segmentation-grid .live-caption {
     margin-top: auto;
@@ -7998,7 +7862,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .segmentation-page .strategic-insight p {
-    font-size: 15px;
     line-height: 1.65;
 }
 
@@ -8012,16 +7875,6 @@ elementos renderizados pelo remark-gfm.*/
     width: 100%;
     min-width: 540px;
     table-layout: fixed;
-}
-
-.reference-shell .segment-table th,
-.reference-shell .segment-table td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: right;
-    vertical-align: middle;
-    padding: 12px 14px;
-    font-size: 18px;
 }
 
 .reference-shell .segment-table th:first-child,
@@ -8040,7 +7893,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .segment-table .analytic-coverage {
     white-space: normal;
-    font-size: 12px;
+    font-size: var(--texto-rodape);
 }
 
 /* Consulta individual */
@@ -8053,7 +7906,6 @@ elementos renderizados pelo remark-gfm.*/
     background: var(--surface);
     color: var(--text);
     font: inherit;
-    font-size: 15px;
     cursor: pointer;
 }
 
@@ -8130,13 +7982,13 @@ elementos renderizados pelo remark-gfm.*/
 
 .segment-interpretation h3 {
     margin: 0 0 12px;
-    font-size: 20px;
+    font-size: var(--titulo-analise);
     font-weight: 500;
 }
 
 .segment-interpretation p {
     margin: 0 0 10px;
-    font-size: 14px;
+    font-size: var(--texto-analise);
     line-height: 1.65;
     color: var(--muted);
 }
@@ -8157,7 +8009,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .segment-individual-result .live-result-heading h3 {
-    font-size: 23px;
+    font-size: var(--titulo-painel);
     margin: 0;
 }
 
@@ -8216,7 +8068,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .commercial-section > .history-chart-heading {
-    font-size: 21px;
     margin: 0;
     padding: 0;
     border: none;
@@ -8247,24 +8098,22 @@ elementos renderizados pelo remark-gfm.*/
 /* Tipografia da matriz comercial */
 
 .reference-shell .commercial-matrix th {
-    font-size: 16px;
     font-weight: 500;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .reference-shell .commercial-segment-name strong {
-    font-size: 16px;
+    font-size: var(--texto-tabela);
     font-weight: 600;
     line-height: 1.5;
 }
 
 .reference-shell .commercial-segment-name small {
-    font-size: 14px;
+    font-size: var(--texto-rodape);
 }
 
 .reference-shell .commercial-page .matrix-details summary {
-    font-size: 16px;
     line-height: 1.6;
     font-weight: 500;
 }
@@ -8365,9 +8214,6 @@ elementos renderizados pelo remark-gfm.*/
     min-height: 0;
 }
 
-.reference-shell .commercial-metrics .analytics-kpi-value strong {
-    font-size: 30px;
-}
 
 /* Prioridades comerciais */
 
@@ -8385,7 +8231,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .commercial-page .panel-heading h2 {
-    font-size: 25px;
     font-weight: 500;
 }
 
@@ -8399,21 +8244,12 @@ elementos renderizados pelo remark-gfm.*/
 .commercial-coverage > strong {
     display: block;
     margin: 4px 0 12px;
-    font-size: 28px;
+    font-size: var(--kpi-valor);
     color: var(--value);
 }
 
 .commercial-coverage .priority-bar-label {
     margin: 12px 0;
-}
-
-.commercial-note {
-    border-top: 1px solid var(--border);
-    padding-top: 16px;
-    margin-top: 18px;
-    color: var(--muted);
-    font-size: 17px;
-    line-height: 1.6;
 }
 
 .commercial-priority-grid .commercial-note {
@@ -8434,7 +8270,6 @@ elementos renderizados pelo remark-gfm.*/
     gap: 6px 14px;
     margin-top: 8px;
     color: var(--muted);
-    font-size: 16px;
 }
 
 .commercial-coverage-grid {
@@ -8455,12 +8290,11 @@ elementos renderizados pelo remark-gfm.*/
 
 .commercial-coverage-grid span,
 .commercial-coverage-grid small {
-    font-size: 15px;
     color: var(--muted);
 }
 
 .commercial-coverage-grid strong {
-    font-size: 23px;
+    font-size: var(--kpi-valor);
     color: var(--value);
 }
 
@@ -8498,7 +8332,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .commercial-matrix-cell strong {
-    font-size: 20px;
+    font-size: var(--texto-valor);
     color: var(--value);
 }
 
@@ -8535,13 +8369,7 @@ elementos renderizados pelo remark-gfm.*/
     }
 }
 
-.reference-shell .commercial-priority-grid .priority-bar-label {
-    font-size: 16px;
-}
 
-.reference-shell .commercial-priority-grid .priority-bar-label span:last-child {
-    font-size: 17px;
-}
 
 /* Perspectivas financeiras */
 
@@ -8572,7 +8400,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .forecast-portfolio-grid .distribution-legend-row {
-    font-size: 16px;
     grid-template-columns: 12px minmax(0, 1fr) auto 48px;
 }
 
@@ -8581,17 +8408,10 @@ elementos renderizados pelo remark-gfm.*/
     height: 12px;
 }
 
-.forecast-portfolio-grid .distribution-legend-row strong {
-    font-size: 17px;
-}
 
-.forecast-portfolio-grid .distribution-legend-percent {
-    font-size: 15px;
-}
 
 .forecast-portfolio-grid .forecast-reading-note,
 .forecast-portfolio-grid .live-caption {
-    font-size: 16px;
     line-height: 1.6;
 }
 
@@ -8605,7 +8425,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .forecast-section > .history-chart-heading {
-    font-size: 21px;
     margin: 0;
     padding: 0;
     border: none;
@@ -8637,7 +8456,6 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .forecast-metrics .analytics-kpi-value strong,
 .reference-shell .forecast-individual .analytics-kpi-value strong {
-    font-size: clamp(12px, 2.2vw, 22px);
     overflow-wrap: anywhere;
 }
 
@@ -8672,13 +8490,9 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .forecast-individual-metrics .analytics-kpi-value strong {
-    font-size: clamp(12px, 1.8vw, 16px);
     overflow-wrap: anywhere;
 }
 
-.reference-shell .forecast-individual-metrics > .analytics-kpi:last-child .analytics-kpi-value strong {
-    font-size: 17px;
-}
 
 .forecast-portfolio-grid > .reference-panel {
     min-width: 0;
@@ -8687,7 +8501,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .forecast-page .panel-heading h2 {
-    font-size: 25px;
     font-weight: 500;
 }
 
@@ -8715,13 +8528,7 @@ elementos renderizados pelo remark-gfm.*/
     margin-top: 16px;
 }
 
-.forecast-comparison h3 {
-    font-size: 22px;
-    margin: 0 0 12px;
-}
-
 .forecast-comparison .live-caption {
-    font-size: 17px;
     line-height: 1.6;
 }
 
@@ -8762,9 +8569,6 @@ elementos renderizados pelo remark-gfm.*/
         padding: 12px;
     }
 
-    .reference-shell .forecast-individual-metrics .analytics-kpi-label {
-        font-size: 13px;
-    }
 }
 
 @container (max-width: 620px) {
@@ -8805,7 +8609,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .client-intelligence-page > .history-chart-heading {
-    font-size: 21px;
     font-weight: 500;
 }
 
@@ -8824,7 +8627,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .client-intelligence-identity h2 {
     margin: 0;
-    font-size: 26px;
+    font-size: var(--titulo-painel);
     color: var(--value);
 }
 
@@ -8851,9 +8654,7 @@ elementos renderizados pelo remark-gfm.*/
     background: var(--surface);
 }
 
-.reference-shell .client-intelligence-page
-.analytics-kpi-value strong {
-    font-size: clamp(16px, 1.5vw, 23px);
+.reference-shell .client-intelligence-page {
     overflow-wrap: anywhere;
 }
 
@@ -8873,24 +8674,12 @@ elementos renderizados pelo remark-gfm.*/
     min-width: 0;
 }
 
-.client-intelligence-page .case-shares dt,
-.client-intelligence-page .case-shares dd {
-    font-size: 16px;
-}
 
 .client-intelligence-page .case-shares dd {
     text-align: right;
 }
 
-.reference-shell .client-intelligence-page
-.overview-movement-label span {
-    font-size: 16px;
-}
 
-.reference-shell .client-intelligence-page
-.overview-movement-label strong {
-    font-size: 17px;
-}
 
 .client-intelligence-page .movement-track {
     height: 10px;
@@ -8909,7 +8698,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .client-segment-result strong {
     color: var(--value);
-    font-size: 21px;
+    font-size: var(--kpi-valor);
 }
 
 /* Evidências */
@@ -9023,7 +8812,7 @@ elementos renderizados pelo remark-gfm.*/
 
 .client-profile-eyebrow {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--texto-rodape);
     margin-bottom: -10px;
 }
 
@@ -9033,7 +8822,6 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .client-intelligence-page .reference-heading {
     margin: 0;
-    font-size: 28px;
 }
 
 .reference-shell .client-intelligence-page .panel {
@@ -9047,18 +8835,17 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .client-intelligence-page .panel-heading h2 {
-    font-size: 23px;
     font-weight: 500;
 }
 
 .reference-shell .client-intelligence-page h3 {
-    font-size: 18px;
+    font-size: var(--titulo-analise);
     line-height: 1.5;
 }
 
 .reference-shell .client-intelligence-page p,
 .reference-shell .client-intelligence-page .live-caption {
-    font-size: 15px;
+    font-size: var(--texto-analise);
     line-height: 1.65;
 }
 
@@ -9078,7 +8865,7 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .client-intelligence-page .client-identifier {
-    font-size: 25px;
+    font-size: var(--texto-tabela);
     font-weight: 600;
 }
 
@@ -9125,22 +8912,13 @@ elementos renderizados pelo remark-gfm.*/
     min-height: 0;
 }
 
-.reference-shell .client-intelligence-page
-.analytics-kpi-label {
-    font-size: 15px;
-}
 
 .reference-shell .client-intelligence-page
 .analytics-kpi-value strong {
-    font-size: clamp(19px, 1.8vw, 26px);
     line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
-.reference-shell .client-intelligence-page
-.analytics-kpi-description {
-    font-size: 13px;
-}
 
 
 /* Painéis financeiros */
@@ -9159,10 +8937,6 @@ elementos renderizados pelo remark-gfm.*/
     min-width: 0;
 }
 
-.client-intelligence-page .overview-movement-label span,
-.client-intelligence-page .overview-movement-label strong {
-    font-size: 16px;
-}
 
 .client-intelligence-page .movement-track {
     height: 10px;
@@ -9181,12 +8955,12 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .client-financial-result span {
-    font-size: 15px;
+    font-size: var(--kpi-label);
     color: var(--muted);
 }
 
 .client-financial-result strong {
-    font-size: 25px;
+    font-size: var(--kpi-valor);
 }
 
 .client-intelligence-page .case-shares {
@@ -9198,21 +8972,17 @@ elementos renderizados pelo remark-gfm.*/
     padding: 10px 0;
 }
 
-.client-intelligence-page .case-shares dt,
-.client-intelligence-page .case-shares dd {
-    font-size: 15px;
-}
 
 .client-intelligence-page .case-shares dd {
     text-align: right;
 }
 
 .client-intelligence-page .account-row b {
-    font-size: 16px;
+    font-size: var(--texto-tabela);
 }
 
 .client-intelligence-page .account-row small {
-    font-size: 13px;
+    font-size: var(--texto-rodape);
 }
 
 
@@ -9244,11 +9014,11 @@ elementos renderizados pelo remark-gfm.*/
 
 .client-risk-classification span {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--kpi-label);
 }
 
 .client-risk-classification strong {
-    font-size: 23px;
+    font-size: var(--kpi-valor);
 }
 
 .client-risk-classification[data-risk="ALTO"] {
@@ -9283,7 +9053,6 @@ elementos renderizados pelo remark-gfm.*/
 
 .reference-shell .client-intelligence-page table th,
 .reference-shell .client-intelligence-page table td {
-    font-size: 15px;
     padding: 13px 10px;
 }
 
@@ -9318,7 +9087,6 @@ elementos renderizados pelo remark-gfm.*/
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
     color: var(--lime);
     white-space: nowrap;
 }
@@ -9334,7 +9102,6 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .client-evidence-panel .live-evidence {
-    font-size: 15px;
     line-height: 1.8;
     margin: 10px 0;
     padding-left: 18px;
@@ -9360,20 +9127,11 @@ elementos renderizados pelo remark-gfm.*/
 }
 
 .reference-shell .client-intelligence-page .strategic-insight p {
-    font-size: 16px;
     line-height: 1.7;
 }
 
 
 /* Histórico transacional */
-
-.client-intelligence-page .table-main {
-    font-size: 15px;
-}
-
-.client-intelligence-page .table-secondary {
-    font-size: 12px;
-}
 
 .client-intelligence-page .client-transaction-filters {
     gap: 12px;
@@ -9385,12 +9143,11 @@ elementos renderizados pelo remark-gfm.*/
     width: 100%;
     min-width: 0;
     min-height: 42px;
-    font-size: 14px;
 }
 
 .client-intelligence-page .client-transaction-pagination {
     padding-top: 16px;
-    font-size: 14px;
+    font-size: var(--texto-controle);
 }
 
 
@@ -9404,7 +9161,6 @@ elementos renderizados pelo remark-gfm.*/
 
 .client-consent-panel .button {
     width: fit-content;
-    font-size: 14px;
 }
 
 .client-intelligence-page .panel-navigation {
@@ -9431,24 +9187,13 @@ elementos renderizados pelo remark-gfm.*/
         padding: 14px;
     }
 
-    .reference-shell .client-intelligence-page .panel-heading h2 {
-        font-size: 20px;
-    }
 
     .reference-shell .client-intelligence-page
     .analytics-kpi-grid.client-profile-metrics {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .reference-shell .client-intelligence-page
-    .analytics-kpi-value strong {
-        font-size: 20px;
-    }
 
-    .client-intelligence-page .case-shares dt,
-    .client-intelligence-page .case-shares dd {
-        font-size: 14px;
-    }
 
     .client-intelligence-page .client-transaction-filters {
         grid-template-columns: minmax(0, 1fr);
@@ -9457,12 +9202,27 @@ elementos renderizados pelo remark-gfm.*/
 
 /* TIPOGRAFIA */
 
-.reference-shell {
+:root {
+    font-size: var(--texto-analise);
     --titulo-tela: 24px;
     --titulo-painel: 18px;
-    --titulo-analise: 18px;
-    --texto-analise: 12px;
-    --subtitulo-painel: 13px;
+    --titulo-secao: 18px;
+    --titulo-analise: 14px;
+
+    --texto-analise: 13px;
+    --subtitulo-painel: 12px;
+    --texto-rodape: 11px;
+
+    --kpi-valor: 22px;
+    --kpi-label: 13px;
+    --kpi-descricao: 11px;
+
+    --texto-tabela: 13px;
+    --texto-evidencia: 13px;
+    --texto-controle: 13px;
+    --texto-legenda: 12px;
+    --texto-valor: 13px;
+
     --espacamento-pagina: 18px;
     --cor-subtitulo: #899792;
 }
@@ -9523,8 +9283,6 @@ elementos renderizados pelo remark-gfm.*/
 /* Títulos dos painéis e seções */
 
 .reference-shell .panel .panel-heading h2,
-.reference-shell .reference-page .history-chart-heading,
-.reference-shell .financial-situation-panel .financial-history-section > .history-chart-heading,
 .reference-shell .admin-page h3,
 .reference-shell .chat-top h3,
 .reference-shell .financial-movement-bars h3,
@@ -9596,11 +9354,108 @@ elementos renderizados pelo remark-gfm.*/
     border-bottom: none;
 }
 
+/* Títulos de seção */
+
+.reference-shell .reference-content .history-chart-heading {
+    font-size: var(--titulo-secao);
+}
+
+/* Indicadores */
+
+.reference-shell .reference-content .analytics-kpi-label {
+    font-size: var(--kpi-label);
+}
+
+.reference-shell .reference-content .analytics-kpi-value strong {
+    font-size: var(--kpi-valor);
+    line-height: 1.35;
+}
+
+.reference-shell .reference-content .analytics-kpi-description {
+    font-size: var(--kpi-descricao);
+}
+
+/* Tabelas */
+
+.reference-shell .reference-content table th,
+.reference-shell .reference-content table td,
+.reference-shell .reference-content .table-main,
+.reference-shell .reference-content .client-identifier {
+    font-size: var(--texto-tabela);
+}
+
+.reference-shell .reference-content .table-secondary {
+    font-size: var(--texto-rodape);
+}
+
+/* Evidências */
+
+.reference-shell .reference-content .live-details summary,
+.reference-shell .reference-content .live-evidence,
+.reference-shell .reference-content .live-evidence li,
+.reference-shell .reference-content .client-evidence-toggle,
+.reference-shell .reference-content .matrix-details summary {
+    font-size: var(--texto-evidencia);
+    line-height: 1.6;
+}
+
+/* Controles */
+
+.reference-shell .reference-content button,
+.reference-shell .reference-content input,
+.reference-shell .reference-content select,
+.reference-shell .reference-content textarea,
+.reference-shell .reference-content label {
+    font-size: var(--texto-controle);
+}
+
+/* Legendas dos gráficos HTML */
+
+.reference-shell .reference-content .distribution-legend-row,
+.reference-shell .reference-content .distribution-legend-percent,
+.reference-shell .reference-content .priority-bar-label,
+.reference-shell .reference-content .overview-movement-label,
+.reference-shell .reference-content .overview-movement-label span,
+.reference-shell .reference-content .commercial-counts,
+.reference-shell .reference-content .commercial-coverage-grid span,
+.reference-shell .reference-content .commercial-coverage-grid small {
+    font-size: var(--texto-legenda);
+}
+
+/* Valores dos gráficos HTML */
+
+.reference-shell .reference-content .distribution-legend-row strong,
+.reference-shell .reference-content .priority-bar-label strong,
+.reference-shell .reference-content .priority-bar-label span:last-child,
+.reference-shell .reference-content .overview-movement-label strong {
+    font-size: var(--texto-valor);
+}
+
+/* Textos complementares */
+
+.reference-shell .reference-content .case-shares dt,
+.reference-shell .reference-content .case-shares dd,
+.reference-shell .reference-content .commercial-note,
+.reference-shell .reference-content .forecast-reading-note,
+.reference-shell .reference-content .strategic-insight p {
+    font-size: var(--texto-analise);
+    line-height: 1.6;
+}
+
+/* Rodapés das sínteses */
+
+.reference-shell .reference-content
+.reference-panel > .strategic-synthesis + p {
+    font-size: var(--texto-rodape);
+    color: var(--cor-subtitulo);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
 /* Responsividade */
 
 @media (max-width: 900px) {
     .reference-shell {
         --titulo-tela: 21px;
-        --titulo-painel: 18px;
     }
 }

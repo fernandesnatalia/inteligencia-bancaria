@@ -36,7 +36,7 @@ export function FraudTimelineChart({
 
             textStyle: {
                 fontFamily: '"DM Sans", Arial, sans-serif',
-                fontSize: 14,
+                fontSize: chartTypography.label,
                 color: chartColors.text,
             },
 
@@ -74,11 +74,12 @@ export function FraudTimelineChart({
                 minInterval: 1,
                 name: 'Alertas',
                 nameTextStyle: {
+                    fontSize: chartTypography.axis,
                     color: chartColors.muted,
                 },
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 13,
+                    fontSize: chartTypography.axis,
                 },
                 splitLine: {
                     lineStyle: {
@@ -99,6 +100,7 @@ export function FraudTimelineChart({
                     showDetail: false,
                     borderColor: chartColors.grid,
                     textStyle: {
+                        fontSize: chartTypography.label,
                         color: chartColors.muted,
                     },
                 },
@@ -119,7 +121,7 @@ export function FraudTimelineChart({
                         show: true,
                         position: 'top',
                         color: chartColors.text,
-                        fontSize: chartTypography.axis,
+                        fontSize: chartTypography.value,
                     },
                 },
             ],

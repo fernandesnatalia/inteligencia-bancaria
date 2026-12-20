@@ -85,10 +85,12 @@ export const chartSizes = {
 };
 
 export const chartTypography = {
-    axis: 15,
-    label: 15,
-    legend: 14,
-    value: 16,
+    axis: 12,
+    label: 12,
+    legend: 12,
+    value: 13,
+    tooltip: 13,
+    highlight: 22,
 };
 
 type BaseChartProps = {
@@ -116,6 +118,21 @@ export function BaseChart({option, height = chartSizes.standard, loading = false
                 },
                 animationDuration: 450,
                 ...option,
+                tooltip: Array.isArray(option.tooltip)
+                    ? option.tooltip.map(item => ({
+                        ...item,
+                        textStyle: {
+                            ...item.textStyle,
+                            fontSize: chartTypography.tooltip,
+                        },
+                    }))
+                    : option.tooltip && {
+                    ...option.tooltip,
+                    textStyle: {
+                        ...option.tooltip.textStyle,
+                        fontSize: chartTypography.tooltip,
+                    },
+                },
             }}
             style={{
                 width: '100%',

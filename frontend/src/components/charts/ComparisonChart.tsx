@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 
 type ComparisonChartProps = {
     values?: Record<string, number> | null;
@@ -66,7 +66,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                 max: unit === 'percent' ? 100 : undefined,
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 12,
+                    fontSize: chartTypography.axis,
                     formatter: value => format(Number(value)),
                 },
                 splitLine: {
@@ -89,7 +89,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                 },
                 axisLabel: {
                     color: chartColors.text,
-                    fontSize: 13,
+                    fontSize: chartTypography.axis,
                     width: 160,
                     overflow: 'break',
                 },
@@ -110,7 +110,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                         show: true,
                         position: 'right',
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: chartTypography.value,
                         fontWeight: 600,
                         formatter: params => format(Number(params.value)),
                     },

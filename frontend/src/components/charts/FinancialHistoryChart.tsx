@@ -261,7 +261,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
 
                             textStyle: {
                                 fontFamily: '"DM Sans", Arial, sans-serif',
-                                fontSize: 14,
+                                fontSize: chartTypography.label,
                                 color: chartColors.text,
                             },
 
@@ -384,7 +384,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
 
                         textStyle: {
                             fontFamily: '"DM Sans", Arial, sans-serif',
-                            fontSize: 14,
+                            fontSize: chartTypography.label,
                             color: chartColors.text,
                         },
 
@@ -452,9 +452,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
                                     : {
                                         value: point.saldo,
                                         itemStyle: {
-                                            color: point.saldo < 0
-                                                ? chartColors.danger
-                                                : chartColors.mint,
+                                            color: chartColors.mint,
                                         },
                                     }
                             ),
@@ -507,7 +505,7 @@ export function FinancialHistoryChart({date, origin, wallet, clientId}: Financia
 
                     textStyle: {
                         fontFamily: '"DM Sans", Arial, sans-serif',
-                        fontSize: 14,
+                        fontSize: chartTypography.label,
                         color: chartColors.text,
                     },
 

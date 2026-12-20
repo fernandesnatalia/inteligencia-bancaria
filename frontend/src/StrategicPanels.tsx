@@ -5,7 +5,7 @@ import {strategicApi, type CategoriaRisco, type Oportunidade, type Priorizacao, 
 import { ApiNotice, Icon, PageHeading, Panel, StatusPill, money, percent } from './ui';
 import { useQuery, type QueryResult } from './useQuery';
 import { DistributionChart } from './components/charts/DistributionChart';
-import { BaseChart, categoryColor, chartColors, priorityColors, financialColors, institutionColors, evidenceColors, segmentationColors,}
+import { BaseChart, chartTypography, categoryColor, chartColors, priorityColors, financialColors, institutionColors, evidenceColors, segmentationColors,}
   from './components/charts/BaseChart';
 import { ComparisonChart } from './components/charts/ComparisonChart';
 import { FraudTimelineChart } from './components/charts/FraudTimelineChart';
@@ -2434,7 +2434,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
             },
             textStyle: {
                 fontFamily: '"DM Sans", Arial, sans-serif',
-                fontSize: 14,
+                fontSize: chartTypography.label,
                 color: chartColors.text,
             },
             tooltip: {
@@ -2465,7 +2465,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
             data: movements.map(item => item.name),
             axisLabel: {
               color: chartColors.text,
-              fontSize: 14,
+              fontSize: chartTypography.axis,
               interval: 0,
               margin: 16,
             },
@@ -2475,7 +2475,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
             type: 'value',
             axisLabel: {
               color: chartColors.muted,
-              fontSize: 14,
+              fontSize: chartTypography.axis,
               formatter: value => money(Number(value), true),
             },
             splitLine: {
@@ -2549,7 +2549,7 @@ export function MovementComparison({entradas, saidas, showSummary = true,}: { en
                       text: money(movement.value),
                       fill: chartColors.text,
                       fontFamily: '"DM Sans", Arial, sans-serif',
-                      fontSize: 11,
+                      fontSize: chartTypography.value,
                       fontWeight: 600,
                       align: 'center',
                       verticalAlign: 'bottom',

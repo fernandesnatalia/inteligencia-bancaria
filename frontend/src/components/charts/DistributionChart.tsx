@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 
 type DistributionChartProps = {
     values?: Record<string, number> | null;
@@ -44,7 +44,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
 
                     textStyle: {
                         fontFamily: '"DM Sans", Arial, sans-serif',
-                        fontSize: 14,
+                        fontSize: chartTypography.label,
                         color: chartColors.text,
                     },
 
@@ -63,7 +63,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                             style: {
                                 text: total.toLocaleString('pt-BR'),
                                 fill: chartColors.text,
-                                fontSize: showPercentLabels ? 40 : 30,
+                                fontSize: chartTypography.highlight,
                                 fontFamily: '"DM Sans", Arial, sans-serif',
                                 fontWeight: 700,
                             },
@@ -76,7 +76,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                                 text: unit,
                                 fill: chartColors.muted,
                                 fontFamily: '"DM Sans", Arial, sans-serif',
-                                fontSize: 13,
+                                fontSize: chartTypography.label,
                             },
                         },
                     ],
@@ -99,7 +99,7 @@ export function DistributionChart({values, colors, height = 240, unit = 'cliente
                                 position: 'outside',
                                 formatter: '{d}%',
                                 color: chartColors.text,
-                                fontSize: 15,
+                                fontSize: chartTypography.value,
                                 fontWeight: 500,
                             },
 

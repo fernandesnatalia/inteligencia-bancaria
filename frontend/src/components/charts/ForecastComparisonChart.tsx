@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 import { money } from '../../ui';
 
 export function ForecastComparisonChart({observed, predicted,}: {
@@ -22,7 +22,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                 textStyle: {
                     fontFamily: '"DM Sans", Arial, sans-serif',
-                    fontSize: 14,
+                    fontSize: chartTypography.label,
                     color: chartColors.text,
                 },
 
@@ -48,7 +48,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: chartTypography.axis,
                         margin: 18,
                     },
                 },
@@ -58,7 +58,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                     axisLabel: {
                         color: chartColors.muted,
-                        fontSize: 13,
+                        fontSize: chartTypography.axis,
                         formatter: value => money(Number(value), true),
                     },
 
@@ -85,7 +85,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
                             },
                             label: {
                                 position: observed < 0 ? 'bottom' : 'top',
-                                fontSize: 16,
+                                fontSize: chartTypography.value,
                                 fontWeight: 600,
                                 distance: 10,
                             },
@@ -103,7 +103,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
                             },
                             label: {
                                 position: predicted < 0 ? 'bottom' : 'top',
-                                fontSize: 16,
+                                fontSize: chartTypography.value,
                                 fontWeight: 600,
                                 distance: 10,
                             },
@@ -114,7 +114,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
                         show: true,
                         position: 'inside',
                         color: chartColors.text,
-                        fontSize: 16,
+                        fontSize: chartTypography.value,
                         fontWeight: 600,
                         distance: 8,
 

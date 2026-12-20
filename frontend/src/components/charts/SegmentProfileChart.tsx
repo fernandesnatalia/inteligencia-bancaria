@@ -1,4 +1,4 @@
-import { BaseChart, chartColors, segmentationColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors, segmentationColors } from './BaseChart';
 import type { SegmentAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
@@ -79,7 +79,7 @@ export function SegmentProfileChart({ data, view }: Props) {
 
                 textStyle: {
                     fontFamily: '"DM Sans", Arial, sans-serif',
-                    fontSize: 14,
+                    fontSize: chartTypography.label,
                     color: chartColors.text,
                 },
 
@@ -95,7 +95,7 @@ export function SegmentProfileChart({ data, view }: Props) {
                     formatter: (name: string) => segmentLabels[name] ?? name,
                     textStyle: {
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: chartTypography.legend,
                     },
                 },
 
@@ -112,7 +112,7 @@ export function SegmentProfileChart({ data, view }: Props) {
 
                     axisName: {
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: chartTypography.label,
                     },
 
                     splitLine: {

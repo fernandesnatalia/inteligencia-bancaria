@@ -44,7 +44,7 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
 
                 textStyle: {
                     fontFamily: '"DM Sans", Arial, sans-serif',
-                    fontSize: 14,
+                    fontSize: chartTypography.label,
                     color: chartColors.text,
                 },
 
@@ -60,7 +60,7 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                     top: 0,
                     textStyle: {
                         color: chartColors.text,
-                        fontSize: chartTypography.axis,
+                        fontSize: chartTypography.legend,
                     },
                 },
 
@@ -92,6 +92,7 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                         min: 0,
                         max: 100,
                         axisLabel: {
+                            fontSize: chartTypography.axis,
                             color: chartColors.muted,
                             formatter: '{value}%',
                         },
@@ -107,6 +108,7 @@ export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoC
                         min: 0,
                         max: Math.max(100, cumulative),
                         axisLabel: {
+                            fontSize: chartTypography.axis,
                             color: chartColors.lime,
                             formatter: '{value}%',
                         },
