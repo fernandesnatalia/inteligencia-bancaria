@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, alias_generators, model_valid
 
 from deteccao_fraudes import avaliar_transacao
 from deteccao_fraudes import carregar_modelo as carregar_modelo_fraude
-from indicadores_financeiros import calcular_variacoes
+from indicadores_financeiros import calcular_indicadores, calcular_variacoes
 from processamento_dados import preparar_natureza_economica
 from previsao_financeira import prever_resultado_financeiro
 from previsao_financeira import carregar_modelo as carregar_modelo_previsao
@@ -360,22 +360,36 @@ def calcular_indicadores_endpoint(
     ):
         return _resposta_indisponivel(requisicao)
 
-    if requisicao.periodo_dias > 0:
-        inicio_necessario = (
-                requisicao.data_referencia
-                - timedelta(days=2 * requisicao.periodo_dias - 1)
-        )
+    referencia = requisicao.data_referencia
+    periodo = requisicao.periodo_dias
 
-        if requisicao.inicio_historico_disponivel > inicio_necessario:
+    if periodo > 0:
+        inicio_periodo = referencia - timedelta(days=periodo - 1)
+
+        if requisicao.inicio_historico_disponivel > inicio_periodo:
             return _resposta_indisponivel(requisicao)
 
     preparado = _preparar_transacoes(requisicao)
 
-    resultado = calcular_variacoes(
-        preparado,
-        pd.Timestamp(requisicao.data_referencia),
-        requisicao.periodo_dias,
-    )
+    if (
+            periodo > 0
+            and requisicao.inicio_historico_disponivel
+            > referencia - timedelta(days=2 * periodo - 1)
+    ):
+        resultado = calcular_indicadores(
+            preparado,
+            pd.Timestamp(referencia),
+            periodo,
+        )
+
+        resultado["variacao_entradas"] = None
+        resultado["variacao_saidas"] = None
+    else:
+        resultado = calcular_variacoes(
+            preparado,
+            pd.Timestamp(referencia),
+            periodo,
+        )
 
     if resultado.empty:
         return _resposta_indisponivel(requisicao)

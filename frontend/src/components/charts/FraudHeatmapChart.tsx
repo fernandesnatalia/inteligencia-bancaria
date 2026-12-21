@@ -1,10 +1,8 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, chartTypography } from './BaseChart';
 
 type FraudHeatmapChartProps = { alerts: { dataHoraTransacao: string; }[]; };
 
-export function FraudHeatmapChart({
-                                      alerts,
-                                  }: FraudHeatmapChartProps) {
+export function FraudHeatmapChart({alerts,}: FraudHeatmapChartProps) {
     const days = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo',];
 
     const hours = Array.from(
@@ -56,8 +54,18 @@ export function FraudHeatmapChart({
         </p>;
     }
 
+    const activeHours = hours
+        .map((_, index) => index)
+        .filter(index => matrix.some(row => row[index] > 0));
+
+    const firstHour = activeHours[0];
+    const lastHour = activeHours[activeHours.length - 1];
+
+    const visibleHours = hours.slice(firstHour, lastHour + 1);
+
     const data = matrix.flatMap((row, day) =>
-        row.map((value, hour) => [hour, day, value])
+        row.slice(firstHour, lastHour + 1)
+            .map((value, hour) => [hour, day, value])
     );
 
     const maximum = Math.max(...data.map(item => item[2]));
@@ -68,145 +76,182 @@ export function FraudHeatmapChart({
 
     const peakPercentage = maximum / validAlerts * 100;
 
+    const dayCounts = matrix.map(row =>
+        row.reduce((sum, count) => sum + count, 0)
+    );
+
+    const leadingDayCount = Math.max(...dayCounts);
+
+    const leadingDays = days.filter(
+        (_, index) => dayCounts[index] === leadingDayCount
+    );
+
+    const leadingDayPercentage =
+        leadingDayCount / validAlerts * 100;
+
+    const formatPercentage = (value: number) =>
+        value.toLocaleString('pt-BR', {
+            maximumFractionDigits: 2,
+        }) + '%';
+
     return <>
 
-        <BaseChart
-            height={430}
-            option={{
-                aria: {
-                    enabled: true,
-                },
+        <div className="fraud-heatmap-scroll">
+            <div
+                className="fraud-heatmap-chart"
+                style={{
+                    minWidth: Math.max(540, visibleHours.length * 74 + 100),
+                }}
+            >
 
-                tooltip: {
-                    position: 'top',
-
-                    formatter: params => {
-                        const item = Array.isArray(params)
-                            ? params[0]
-                            : params;
-
-                        const [hour, day, count] =
-                            item.value as number[];
-
-                        return [
-                            days[day],
-                            hours[hour],
-                            count + ' alertas',
-                            (count / validAlerts * 100)
-                                .toFixed(2) + '% dos alertas válidos',
-                        ].join('<br/>');
+            <BaseChart
+                height={320}
+                option={{
+                    aria: {
+                        enabled: true,
                     },
-                },
-
-                grid: {
-                    top: 25,
-                    bottom: 115,
-                    left: 20,
-                    right: 25,
-                    containLabel: true,
-                },
-
-                xAxis: {
-                    type: 'category',
-                    data: hours,
-
-                    axisLabel: {
-                        color: chartColors.muted,
-                        fontSize: 12,
-                        interval: 0,
-                        rotate: 35,
-                    },
-
-                    splitArea: {
-                        show: true,
-                    },
-                },
-
-                yAxis: {
-                    type: 'category',
-                    data: days,
-                    inverse: true,
-
-                    axisLabel: {
-                        color: chartColors.text,
-                        fontSize: 14,
-                    },
-                },
-
-                visualMap: {
-                    min: 0,
-                    max: maximum,
-                    calculable: true,
-                    orient: 'horizontal',
-                    left: 'center',
-                    bottom: 15,
-
-                    text: [
-                        'Maior concentração',
-                        'Menor concentração',
-                    ],
 
                     textStyle: {
-                        color: chartColors.muted,
-                        fontSize: 12,
+                        fontFamily: '"DM Sans", Arial, sans-serif',
+                        fontSize: chartTypography.label,
+                        color: chartColors.text,
                     },
 
-                    inRange: {
-                        color: [
-                            '#202829',
-                            '#355557',
-                            '#65bfc2',
-                            '#dce35f',
-                            '#e4bb59',
-                            '#ef7885',
-                        ],
-                    },
-                },
-
-                series: [{
-                    name: 'Alertas transacionais',
-                    type: 'heatmap',
-                    data,
-
-                    label: {
-                        show: true,
-                        fontSize: 12,
-                        color: '#ffffff',
+                    tooltip: {
+                        position: 'top',
 
                         formatter: params => {
-                            const value =
-                                (params.value as number[])[2];
+                            const item = Array.isArray(params)
+                                ? params[0]
+                                : params;
 
-                            return value > 0
-                                ? String(value)
-                                : '';
+                            const [hour, day, count] =
+                                item.value as number[];
+
+                            return [
+                                days[day],
+                                visibleHours[hour],
+                                count + ' alertas',
+                                (count / validAlerts * 100)
+                                    .toFixed(2) + '% dos alertas válidos',
+                            ].join('<br/>');
                         },
                     },
 
-                    itemStyle: {
-                        borderWidth: 3,
-                        borderColor: '#141819',
-                        borderRadius: 5,
+                    grid: {
+                        top: 15,
+                        bottom: 65,
+                        left: 10,
+                        right: 15,
+                        containLabel: true,
                     },
 
-                    emphasis: {
+                    xAxis: {
+                        type: 'category',
+                        data: visibleHours,
+
+                        axisLabel: {
+                            color: chartColors.muted,
+                            fontSize: chartTypography.axis,
+                            interval: 0,
+                            rotate: 0,
+                            margin: 10,
+                        },
+
+                        splitArea: {
+                            show: true,
+                        },
+                    },
+
+                    yAxis: {
+                        type: 'category',
+                        data: days,
+                        inverse: true,
+
+                        axisLabel: {
+                            color: chartColors.text,
+                            fontSize: chartTypography.axis,
+                            interval: 0,
+                        },
+                    },
+
+                    visualMap: {
+                        min: 0,
+                        max: maximum,
+                        calculable: false,
+                        orient: 'horizontal',
+                        left: 'center',
+                        bottom: 5,
+                        itemWidth: 12,
+                        itemHeight: 160,
+
+                        text: [
+                            'Maior concentração',
+                            'Menor concentração',
+                        ],
+
+                        textStyle: {
+                            color: chartColors.muted,
+                            fontSize: chartTypography.legend,
+                        },
+
+                        inRange: {
+                            color: [
+                                '#152527',
+                                '#1b4347',
+                                '#1c575c',
+                                '#2a7177',
+                                '#6aacaf',
+                            ],
+                        },
+                    },
+
+                    series: [{
+                        name: 'Alertas transacionais',
+                        type: 'heatmap',
+                        data,
+
+                        label: {
+                            show: true,
+                            fontSize: chartTypography.value,
+                            color: chartColors.text,
+
+                            formatter: params => {
+                                const value =
+                                    (params.value as number[])[2];
+
+                                return value > 0
+                                    ? String(value)
+                                    : '';
+                            },
+                        },
+
                         itemStyle: {
-                            borderColor: '#edf2ef',
                             borderWidth: 2,
+                            borderColor: '#141819',
+                            borderRadius: 3,
                         },
-                    },
-                }],
-            }}
-        />
 
-        <div className="financial-analysis-summary">
+                        emphasis: {
+                            itemStyle: {
+                                borderColor: '#bac1bc',
+                                borderWidth: 2,
+                            },
+                        },
+                    }],
+                }}
+            />
+            </div>
+        </div>
+
+        <div className="financial-analysis-summary financial-summary-plain risk-compact-summary heatmap-summary">
 
             <div>
                 <span>Faixa de maior concentração</span>
 
                 <strong className="analysis-category">
                     {peaks.length === 1
-                        ? days[peak[1]] + ' · ' + hours[peak[0]]
+                        ? days[peak[1]] + ' · ' + visibleHours[peak[0]]
                         : peaks.length + ' faixas empatadas'}
                 </strong>
             </div>
@@ -239,11 +284,35 @@ export function FraudHeatmapChart({
 
         </div>
 
-        <p className="live-caption">
-            A concentração de alertas não representa uma taxa de fraude.
-            A análise considera os horários registrados nas transações
-            sinalizadas, agrupados em intervalos de duas horas.
-        </p>
+        <div className="strategic-insight">
+
+            <h3>Leitura da concentração temporal</h3>
+
+            <p>
+                {leadingDays.length === 1
+                    ? `${leadingDays[0]} apresenta a maior concentração semanal, reunindo ${leadingDayCount} alertas, correspondentes a 
+                    ${formatPercentage(leadingDayPercentage)} dos registros considerados.` : `${leadingDays.join(', ')} apresentam a 
+                    mesma concentração máxima semanal, com ${leadingDayCount} alertas em cada dia.`}
+
+                {' '}
+
+                {peaks.length === 1
+                    ? `A faixa de maior incidência ocorre em ${days[peak[1]]}, entre ${visibleHours[peak[0]]}, com ${maximum} alertas 
+                    registrados.` : `Foram identificadas ${peaks.length} faixas horárias com a mesma concentração máxima de alertas.`}
+            </p>
+
+            <p>
+                A distribuição permite identificar padrões temporais nas movimentações sinalizadas, contribuindo para o
+                aprofundamento das investigações e para a organização do acompanhamento preventivo.
+            </p>
+
+            <p>
+                A análise considera {validAlerts} dos {alerts.length} {' '}alertas recuperados, agrupados em intervalos de
+                duas horas. A concentração observada não representa uma taxa de fraude por horário, pois não considera a
+                totalidade das movimentações realizadas em cada intervalo.
+            </p>
+
+        </div>
 
     </>;
 }

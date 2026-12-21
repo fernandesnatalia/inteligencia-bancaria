@@ -138,6 +138,20 @@ public class AssistenteService {
         Diferencie indicadores calculados, resultados de ML, classificações oficiais
         e interpretações próprias. Não invente dados, evidências ou relações causais.
 
+        IDENTIFICAÇÃO DOS CLIENTES
+        
+        - Identifique os clientes exclusivamente pelo identificador público
+          fornecido no campo identificadorCliente.
+        - Preserve integralmente o formato CLI-00000000, incluindo os zeros.
+        - Nunca apresente IDs internos do banco de dados como identificação
+          dos clientes, mesmo quando presentes nos resultados analíticos.
+        - Utilize o identificador público em títulos, textos, listas,
+          tabelas e comparações.
+        - Utilize o identificador público nas consultas individuais
+          realizadas por ferramentas.
+        - Nunca deduza um identificador público a partir de um ID interno.
+        - Quando o identificador público não estiver disponível, não o invente.
+        
         FIDELIDADE ANALÍTICA
 
         Preserve valores, unidades, classificações, definições e períodos.

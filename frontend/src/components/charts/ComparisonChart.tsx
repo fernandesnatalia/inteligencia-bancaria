@@ -1,13 +1,14 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 
 type ComparisonChartProps = {
     values?: Record<string, number> | null;
     unit?: 'count' | 'percent' | 'currency';
     color?: string;
+    colors?: Record<string, string>;
     height?: number;
 };
 
-export function ComparisonChart({values, unit = 'count', color = chartColors.mint, height,}: ComparisonChartProps) {
+export function ComparisonChart({values, unit = 'count', color = chartColors.mint, colors, height,}: ComparisonChartProps) {
     const entries = Object.entries(values ?? {})
         .filter(([, value]) => Number.isFinite(value))
         .sort((a, b) => b[1] - a[1]);
@@ -65,7 +66,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                 max: unit === 'percent' ? 100 : undefined,
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 12,
+                    fontSize: chartTypography.axis,
                     formatter: value => format(Number(value)),
                 },
                 splitLine: {
@@ -88,7 +89,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                 },
                 axisLabel: {
                     color: chartColors.text,
-                    fontSize: 13,
+                    fontSize: chartTypography.axis,
                     width: 160,
                     overflow: 'break',
                 },
@@ -97,8 +98,10 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
             series: [
                 {
                     type: 'bar',
-                    barMaxWidth: 30,
-                    data: entries.map(([, value]) => value),
+                    barMaxWidth: 12,
+                    data: entries.map(([label, value]) => ({
+                        value, itemStyle: {color: colors?.[label.split(' (')[0]] ?? color,},
+                    })),
                     itemStyle: {
                         color,
                         borderRadius: [0, 5, 5, 0],
@@ -107,7 +110,7 @@ export function ComparisonChart({values, unit = 'count', color = chartColors.min
                         show: true,
                         position: 'right',
                         color: chartColors.text,
-                        fontSize: 14,
+                        fontSize: chartTypography.value,
                         fontWeight: 600,
                         formatter: params => format(Number(params.value)),
                     },

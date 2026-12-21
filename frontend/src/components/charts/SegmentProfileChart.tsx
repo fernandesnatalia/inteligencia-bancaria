@@ -1,9 +1,10 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors, segmentationColors } from './BaseChart';
 import type { SegmentAnalysis } from '../../strategicApi';
 import { money, percent } from '../../ui';
 
 type Props = {
     data: SegmentAnalysis;
+    view: 'radar' | 'table';
 };
 
 const dimensions = [
@@ -24,9 +25,16 @@ const financialMetrics = [
     { key: 'poupanca', label: 'Capacidade de poupança média', currency: false },
 ];
 
-export function SegmentProfileChart({ data }: Props) {
+const segmentLabels: Record<string, string> = {
+    'Baixa movimentação financeira': 'Baixa movimentação',
+    'Alta atividade transacional': 'Alta atividade',
+    'Pressão financeira elevada': 'Pressão financeira',
+};
 
-    const segments = data.segmentos;
+
+export function SegmentProfileChart({ data, view }: Props) {
+
+    const segments = [...data.segmentos].sort((a, b) => b.clientes - a.clientes);
 
     if (!segments.length) {
         return <p className="breakdown-empty">
@@ -52,14 +60,6 @@ export function SegmentProfileChart({ data }: Props) {
         };
     });
 
-    const palette = [
-        chartColors.mint,
-        chartColors.yellow,
-        chartColors.neutral,
-        chartColors.lime,
-        chartColors.danger,
-    ];
-
     function normalize(value: number, index: number) {
         const { min, max } = ranges[index];
 
@@ -68,13 +68,19 @@ export function SegmentProfileChart({ data }: Props) {
             : (value - min) / (max - min) * 100;
     }
 
-    return <>
+    if (view === 'radar') return <>
 
         {complete.length >= 2 ? <BaseChart
-            height={480}
+            height={420}
             option={{
                 aria: {
                     enabled: true,
+                },
+
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: chartTypography.label,
+                    color: chartColors.text,
                 },
 
                 tooltip: {
@@ -82,17 +88,20 @@ export function SegmentProfileChart({ data }: Props) {
                 },
 
                 legend: {
-                    bottom: 0,
-                    orient: 'vertical',
+                    bottom: 8,
+                    left: 'center',
+                    orient: 'horizontal',
+                    icon: 'roundRect',
+                    formatter: (name: string) => segmentLabels[name] ?? name,
                     textStyle: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: chartTypography.legend,
                     },
                 },
 
                 radar: {
-                    center: ['50%', '43%'],
-                    radius: '62%',
+                    center: ['50%', '42%'],
+                    radius: '58%',
                     splitNumber: 5,
 
                     indicator: dimensions.map(dimension => ({
@@ -103,7 +112,7 @@ export function SegmentProfileChart({ data }: Props) {
 
                     axisName: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: chartTypography.label,
                     },
 
                     splitLine: {
@@ -128,7 +137,7 @@ export function SegmentProfileChart({ data }: Props) {
                 series: [{
                     type: 'radar',
 
-                    data: complete.map((segment, index) => ({
+                    data: complete.map(segment => ({
                         name: segment.segmento,
 
                         value: dimensions.map((dimension, axis) =>
@@ -141,38 +150,36 @@ export function SegmentProfileChart({ data }: Props) {
                         symbolSize: 7,
 
                         lineStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                             width: 2.5,
                         },
 
                         itemStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                         },
 
                         areaStyle: {
-                            color: palette[index % palette.length],
+                            color: segmentationColors[segment.segmento] ?? chartColors.neutral,
                             opacity: 0.09,
                         },
                     })),
                 }],
             }}
         /> : <p className="breakdown-empty">
-            O radar exige pelo menos dois segmentos com todas
-            as dimensões disponíveis.
+            O radar exige pelo menos dois segmentos com todas as dimensões disponíveis.
         </p>}
 
         <p className="live-caption">
-            Escala relativa de 0 a 100, normalizada entre os segmentos
-            com dados completos. Não representa percentual financeiro,
-            probabilidade ou classificação de qualidade.
-            Dimensões sem variação recebem valor intermediário de 50.
+            Escala relativa de 0 a 100, normalizada entre os segmentos com dados completos. Não representa percentual
+            financeiro, probabilidade ou classificação de qualidade. Dimensões sem variação recebem valor intermediário
+            de 50.
         </p>
 
-        <h3 className="history-chart-heading">
-            Comparação financeira dos segmentos
-        </h3>
+    </>;
 
-        <div className="table-scroll">
+    return <>
+
+        <div className="table-scroll segment-table">
             <table>
                 <thead>
                 <tr>
@@ -180,9 +187,19 @@ export function SegmentProfileChart({ data }: Props) {
 
                     {segments.map(segment =>
                         <th key={segment.segmento}>
-                            {segment.segmento}
+                            <span
+                                className="segment-table-marker"
+                                style={{
+                                    backgroundColor:
+                                        segmentationColors[segment.segmento]
+                                        ?? chartColors.neutral,
+                                }}
+                            />
+
+                            {segmentLabels[segment.segmento] ?? segment.segmento}
+
                         </th>
-                    )}
+                   )}
                 </tr>
                 </thead>
 
@@ -191,8 +208,7 @@ export function SegmentProfileChart({ data }: Props) {
                     <td>Clientes segmentados</td>
 
                     {segments.map(segment =>
-                        <td key={segment.segmento}>
-                            {segment.clientes}
+                        <td key={segment.segmento}>{segment.clientes}
                         </td>
                     )}
                 </tr>
@@ -226,7 +242,8 @@ export function SegmentProfileChart({ data }: Props) {
         </div>
 
         <p className="live-caption">
-            As médias consideram somente observações disponíveis.
+            As médias consideram somente as observações disponíveis. Os indicadores percentuais são médias dos
+            índices individuais, podendo apresentar valores elevados quando as entradas financeiras são reduzidas.
             Clientes sem segmentação não integram esta comparação.
         </p>
     </>;

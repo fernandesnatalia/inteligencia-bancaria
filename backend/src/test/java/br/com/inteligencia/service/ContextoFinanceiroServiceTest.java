@@ -3,9 +3,11 @@ package br.com.inteligencia.service;
 import br.com.inteligencia.dto.CarteiraSegmentacaoResponse;
 import br.com.inteligencia.dto.PriorizacaoResponse;
 import br.com.inteligencia.exception.NaoEncontradoException;
+import br.com.inteligencia.model.Cliente;
 import br.com.inteligencia.model.OrigemDados;
 import br.com.inteligencia.model.PerfilAcesso;
 import br.com.inteligencia.model.Usuario;
+import br.com.inteligencia.repository.ClienteRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,10 +57,13 @@ class ContextoFinanceiroServiceTest {
     private final ConsultaEstrategicaService avaliacoes =
             mock(ConsultaEstrategicaService.class);
 
+    private final ClienteRepository clienteRepository =
+            mock(ClienteRepository.class);
+
     private final ContextoFinanceiroService service =
             new ContextoFinanceiroService(
                     indicadores, fraudes, riscos, segmentacao, previsoes,
-                    oportunidades, prioridades, avaliacoes);
+                    oportunidades, prioridades, avaliacoes, clienteRepository);
 
     private final LocalDate referencia = LocalDate.of(2026, 11, 30);
 
@@ -64,31 +71,23 @@ class ContextoFinanceiroServiceTest {
     void configurar() {
         autenticar(PerfilAcesso.ADMINISTRADOR);
 
+        Cliente cliente = mock(Cliente.class);
+
+        when(cliente.getId()).thenReturn(543L);
+        when(cliente.getIdCliente()).thenReturn(1002L);
+
+        when(clienteRepository.findById(543L)).thenReturn(Optional.of(cliente));
+
+        when(clienteRepository.findByIdCliente(1002L)).thenReturn(Optional.of(cliente));
+
         when(prioridades.consultarPreventiva(referencia)).thenReturn(
-                new PriorizacaoResponse(
-                        referencia,
-                        30,
-                        List.of(),
-                        List.of(),
-                        Map.of()));
+                new PriorizacaoResponse(referencia, 30, List.of(), List.of(), Map.of()));
 
         when(prioridades.consultarComercial(referencia)).thenReturn(
-                new PriorizacaoResponse(
-                        referencia,
-                        30,
-                        List.of(),
-                        List.of(),
-                        Map.of()));
+                new PriorizacaoResponse(referencia, 30, List.of(), List.of(), Map.of()));
 
         when(segmentacao.consultarCarteira(referencia)).thenReturn(
-                new CarteiraSegmentacaoResponse(
-                        referencia,
-                        90,
-                        OrigemDados.PAGBANK,
-                        0,
-                        0,
-                        0,
-                        Map.of()));
+                new CarteiraSegmentacaoResponse(referencia, 90, OrigemDados.PAGBANK, 0, 0, 0, Map.of()));
     }
 
     @AfterEach
@@ -110,12 +109,23 @@ class ContextoFinanceiroServiceTest {
     }
 
     @Test
-    void preservaClienteEDataDeReferencia() {
+    void preservaIdentificadorPublicoEDataDeReferencia() {
         var resultado = service.consultar(543L, referencia);
 
-        assertEquals(543L, resultado.get("clienteId"));
+        assertEquals("CLI-00001002", resultado.get("identificadorCliente"));
+        assertFalse(resultado.containsKey("clienteId"));
         assertEquals(referencia, resultado.get("dataReferencia"));
         assertEquals(OrigemDados.PAGBANK, resultado.get("origemDadosPrincipal"));
+    }
+
+    @Test
+    void consultaClientePeloIdentificadorPublico() {
+        var resultado = service.consultarContextoCliente("CLI-00001002", "2026-11-30");
+
+        assertEquals("CLI-00001002", resultado.get("identificadorCliente"));
+        assertFalse(resultado.containsKey("clienteId"));
+
+        verify(clienteRepository).findByIdCliente(1002L);
     }
 
     @Test
@@ -133,12 +143,7 @@ class ContextoFinanceiroServiceTest {
     void calculaPercentuaisDosSegmentosSobreTotalProcessado() {
         when(segmentacao.consultarCarteira(referencia)).thenReturn(
                 new CarteiraSegmentacaoResponse(
-                        referencia,
-                        90,
-                        OrigemDados.PAGBANK,
-                        200,
-                        200,
-                        0,
+                        referencia, 90, OrigemDados.PAGBANK, 200, 200, 0,
                         Map.of(
                                 "Baixa movimentação financeira", 102L,
                                 "Alta atividade transacional", 58L,
@@ -170,14 +175,7 @@ class ContextoFinanceiroServiceTest {
     @Test
     void retornaPercentualIndefinidoQuandoNaoExistemClientesProcessados() {
         when(segmentacao.consultarCarteira(referencia)).thenReturn(
-                new CarteiraSegmentacaoResponse(
-                        referencia,
-                        90,
-                        OrigemDados.PAGBANK,
-                        0,
-                        0,
-                        0,
-                        Map.of()));
+                new CarteiraSegmentacaoResponse(referencia, 90, OrigemDados.PAGBANK, 0, 0, 0, Map.of()));
 
         var resultado = service.consultar(null, referencia);
 
@@ -188,8 +186,7 @@ class ContextoFinanceiroServiceTest {
 
     @Test
     void naoInterpretaListaVaziaDeAlertasComoAusenciaDeFraude() {
-        when(fraudes.listarAlertas(
-                referencia.minusDays(29), referencia)).thenReturn(List.of());
+        when(fraudes.listarAlertas(referencia.minusDays(29), referencia)).thenReturn(List.of());
 
         var resultado = service.consultar(543L, referencia);
 
@@ -199,19 +196,13 @@ class ContextoFinanceiroServiceTest {
 
         assertEquals("Não verificada nesta consulta.", alertas.get("coberturaProcessamento"));
 
-        assertEquals("Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.",
-                alertas.get("situacao"));
+        assertEquals("Nenhum alerta recuperado. Não comprova ausência de transações suspeitas.", alertas.get("situacao"));
     }
 
     @Test
     void retornaPercentuaisIndefinidosQuandoNaoExistemPrioridades() {
         when(prioridades.consultarPreventiva(referencia)).thenReturn(
-                new PriorizacaoResponse(
-                        referencia,
-                        30,
-                        List.of(),
-                        List.of(),
-                        Map.of()));
+                new PriorizacaoResponse(referencia, 30, List.of(), List.of(), Map.of()));
 
         var resultado = service.consultar(null, referencia);
 
@@ -306,24 +297,22 @@ class ContextoFinanceiroServiceTest {
     void consultaSemAutenticacaoDeveSerBloqueada() {
         SecurityContextHolder.clearContext();
 
-        assertThrows(AccessDeniedException.class,
-                () -> service.consultar(543L, referencia));
+        assertThrows(AccessDeniedException.class, () -> service.consultar(543L, referencia));
 
         verifyNoInteractions(
                 indicadores, fraudes, riscos, segmentacao, previsoes,
-                oportunidades, prioridades, avaliacoes);
+                oportunidades, prioridades, avaliacoes, clienteRepository);
     }
 
     @Test
     void ferramentaSemAutenticacaoDeveSerBloqueada() {
         SecurityContextHolder.clearContext();
 
-        assertThrows(AccessDeniedException.class,
-                () -> service.consultarContextoCarteira("2026-11-30"));
+        assertThrows(AccessDeniedException.class, () -> service.consultarContextoCarteira("2026-11-30"));
 
         verifyNoInteractions(
                 indicadores, fraudes, riscos, segmentacao, previsoes,
-                oportunidades, prioridades, avaliacoes);
+                oportunidades, prioridades, avaliacoes, clienteRepository);
     }
 
     private void autenticar(PerfilAcesso perfil) {

@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartTypography, chartColors } from './BaseChart';
 import { money } from '../../ui';
 
 export function ForecastComparisonChart({observed, predicted,}: {
@@ -13,14 +13,18 @@ export function ForecastComparisonChart({observed, predicted,}: {
         </p>;
     }
 
-    const variation = predicted - observed;
-
     return <>
 
         <BaseChart
-            height={340}
+            height={460}
             option={{
                 aria: { enabled: true },
+
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: chartTypography.label,
+                    color: chartColors.text,
+                },
 
                 tooltip: {
                     trigger: 'item',
@@ -28,23 +32,24 @@ export function ForecastComparisonChart({observed, predicted,}: {
                 },
 
                 grid: {
-                    top: 45,
-                    bottom: 45,
-                    left: 20,
-                    right: 20,
+                    top: 35,
+                    bottom: 40,
+                    left: 10,
+                    right: 15,
                     containLabel: true,
                 },
 
                 xAxis: {
                     type: 'category',
                     data: [
-                        'Últimos 30 dias',
-                        'Próximos 30 dias',
+                        'Observado',
+                        'Previsto',
                     ],
 
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: chartTypography.axis,
+                        margin: 18,
                     },
                 },
 
@@ -53,6 +58,7 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                     axisLabel: {
                         color: chartColors.muted,
+                        fontSize: chartTypography.axis,
                         formatter: value => money(Number(value), true),
                     },
 
@@ -66,30 +72,40 @@ export function ForecastComparisonChart({observed, predicted,}: {
 
                 series: [{
                     type: 'bar',
-                    barMaxWidth: 100,
+                    barWidth: '35%',
+                    barMaxWidth: 110,
 
                     data: [
                         {
                             value: observed,
-
                             itemStyle: {
                                 color: observed < 0
                                     ? chartColors.danger
                                     : chartColors.mint,
                             },
+                            label: {
+                                position: observed < 0 ? 'bottom' : 'top',
+                                fontSize: chartTypography.value,
+                                fontWeight: 600,
+                                distance: 10,
+                            },
                         },
                         {
                             value: predicted,
-
                             itemStyle: {
                                 color: predicted < 0
                                     ? chartColors.danger
                                     : chartColors.mint,
-
-                                opacity: 0.55,
+                                opacity: 0.85,
                                 borderColor: chartColors.text,
-                                borderWidth: 2,
+                                borderWidth: 1,
                                 borderType: 'dashed',
+                            },
+                            label: {
+                                position: predicted < 0 ? 'bottom' : 'top',
+                                fontSize: chartTypography.value,
+                                fontWeight: 600,
+                                distance: 10,
                             },
                         },
                     ],
@@ -98,47 +114,19 @@ export function ForecastComparisonChart({observed, predicted,}: {
                         show: true,
                         position: 'inside',
                         color: chartColors.text,
+                        fontSize: chartTypography.value,
                         fontWeight: 600,
+                        distance: 8,
 
-                        formatter: params =>
-                            money(Number(params.value)),
+                        formatter: params => money(Number(params.value)),
                     },
                 }],
             }}
         />
 
-        <div className="financial-analysis-summary">
-
-            <div>
-                <span>Variação financeira estimada</span>
-
-                <strong className={
-                    variation < 0
-                        ? 'financial-negative'
-                        : 'financial-positive'
-                }>
-                    {money(variation)}
-                </strong>
-            </div>
-
-            <div>
-                <span>Perspectiva em relação ao resultado observado</span>
-
-                <strong className="analysis-category">
-                    {variation < 0
-                        ? 'Redução estimada'
-                        : variation > 0
-                            ? 'Crescimento estimado'
-                            : 'Sem variação estimada'}
-                </strong>
-            </div>
-
-        </div>
-
         <p className="live-caption">
-            A barra tracejada representa uma estimativa do modelo.
-            A comparação não constitui uma avaliação da acurácia
-            preditiva, pois o resultado futuro ainda não foi observado.
+            A barra tracejada representa uma estimativa do modelo. A comparação não constitui uma avaliação
+            da acurácia preditiva, pois o resultado futuro ainda não foi observado.
         </p>
 
     </>;
