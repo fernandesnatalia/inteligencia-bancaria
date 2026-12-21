@@ -4,6 +4,7 @@ import br.com.inteligencia.exception.NaoEncontradoException;
 import br.com.inteligencia.model.PerfilAcesso;
 import br.com.inteligencia.model.Usuario;
 import br.com.inteligencia.model.OrigemDados;
+import br.com.inteligencia.repository.ClienteRepository;
 import br.com.inteligencia.dto.PriorizacaoResponse;
 import br.com.inteligencia.dto.ClienteEstrategicoResponse;
 import br.com.inteligencia.dto.CarteiraSegmentacaoResponse;
@@ -36,6 +37,7 @@ public class ContextoFinanceiroService {
     private final IdentificacaoOportunidadeService oportunidades;
     private final PriorizacaoEstrategicaService prioridades;
     private final ConsultaEstrategicaService avaliacoes;
+    private final ClienteRepository clienteRepository;
 
     public ContextoFinanceiroService(
             IndicadorFinanceiroService indicadores,
@@ -45,7 +47,7 @@ public class ContextoFinanceiroService {
             PrevisaoFinanceiraService previsoes,
             IdentificacaoOportunidadeService oportunidades,
             PriorizacaoEstrategicaService prioridades,
-            ConsultaEstrategicaService avaliacoes
+            ConsultaEstrategicaService avaliacoes, ClienteRepository clienteRepository
     ) {
         this.indicadores = indicadores;
         this.fraudes = fraudes;
@@ -55,20 +57,21 @@ public class ContextoFinanceiroService {
         this.oportunidades = oportunidades;
         this.prioridades = prioridades;
         this.avaliacoes = avaliacoes;
+        this.clienteRepository = clienteRepository;
     }
 
     @Tool(description = "Consulta os resultados financeiros e estratégicos persistidos de um cliente.")
     public Map<String, Object> consultarContextoCliente(
-            @ToolParam(description = "Identificador do cliente") Long clienteId,
-            @ToolParam(description = "Data de referência no formato yyyy-MM-dd") String dataReferencia
+            @ToolParam(description = "Identificador público do cliente no formato CLI-00001001")
+            String identificadorCliente,
+            @ToolParam(description = "Data de referência no formato yyyy-MM-dd")
+            String dataReferencia
     ) {
-        logger.info("Tool Calling: consultarContextoCliente iniciada.");
+        Long idCliente = Long.valueOf(identificadorCliente.replace("CLI-", ""));
 
-        Map<String, Object> contexto = consultar(clienteId, LocalDate.parse(dataReferencia));
+        var cliente = clienteRepository.findByIdCliente(idCliente).orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado."));
 
-        logger.info("Tool Calling: consultarContextoCliente concluída.");
-
-        return contexto;
+        return consultar(cliente.getId(), LocalDate.parse(dataReferencia));
     }
 
     @Tool(description = "Consulta os resultados financeiros e estratégicos consolidados da carteira.")
@@ -89,14 +92,11 @@ public class ContextoFinanceiroService {
 
         PerfilAcesso perfil = perfilAtual();
 
-        boolean acessoIntegral = perfil == PerfilAcesso.ADMINISTRADOR
-                || perfil == PerfilAcesso.GESTOR_ESTRATEGICO;
+        boolean acessoIntegral = perfil == PerfilAcesso.ADMINISTRADOR || perfil == PerfilAcesso.GESTOR_ESTRATEGICO;
 
-        boolean acessoRiscos = acessoIntegral
-                || perfil == PerfilAcesso.ANALISTA_DE_RISCOS;
+        boolean acessoRiscos = acessoIntegral || perfil == PerfilAcesso.ANALISTA_DE_RISCOS;
 
-        boolean acessoNegocios = acessoIntegral
-                || perfil == PerfilAcesso.ANALISTA_DE_NEGOCIOS;
+        boolean acessoNegocios = acessoIntegral || perfil == PerfilAcesso.ANALISTA_DE_NEGOCIOS;
 
         if (referencia == null) {
             contexto.put("situacao", "Nenhum contexto financeiro selecionado.");
@@ -140,26 +140,23 @@ public class ContextoFinanceiroService {
         ));
 
         if (clienteId != null) {
-            contexto.put("clienteId", clienteId);
+            var cliente = clienteRepository.findById(clienteId).orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado."));
 
-            contexto.put("indicadores", consultar(() ->
-                    indicadores.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
+            contexto.put("identificadorCliente", String.format("CLI-%08d", cliente.getIdCliente()));
+
+            contexto.put("indicadores", consultar(() -> indicadores.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
 
             if (acessoRiscos) {
-                contexto.put("riscoFinanceiro", consultar(() ->
-                        riscos.consultar(clienteId, referencia)));
+                contexto.put("riscoFinanceiro", consultar(() -> riscos.consultar(clienteId, referencia)));
             }
 
             if (acessoNegocios) {
-                contexto.put("segmentacao", consultar(() ->
-                        segmentacao.consultarCliente(clienteId, referencia)));
+                contexto.put("segmentacao", consultar(() -> segmentacao.consultarCliente(clienteId, referencia)));
 
-                contexto.put("oportunidades", consultar(() ->
-                        oportunidades.consultar(clienteId, referencia)));
+                contexto.put("oportunidades", consultar(() -> oportunidades.consultar(clienteId, referencia)));
             }
 
-            contexto.put("previsao", consultar(() ->
-                    previsoes.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
+            contexto.put("previsao", consultar(() -> previsoes.consultar(clienteId, referencia, 30, OrigemDados.PAGBANK)));
 
             if (acessoRiscos) {
                 contexto.put("alertasFraude", consultar(() -> {
@@ -194,19 +191,16 @@ public class ContextoFinanceiroService {
             contexto.put("escopo", "Carteira");
 
             if (acessoIntegral) {
-                contexto.put("indicadores", consultar(() ->
-                        indicadores.consultarCarteira(referencia, 30, OrigemDados.PAGBANK)));
+                contexto.put("indicadores", consultar(() -> indicadores.consultarCarteira(referencia, 30, OrigemDados.PAGBANK)));
             }
 
             if (acessoNegocios) {
-                contexto.put("segmentacao", consultar(() ->
-                        resumirSegmentacao(segmentacao.consultarCarteira(referencia))));
+                contexto.put("segmentacao", consultar(() -> resumirSegmentacao(segmentacao.consultarCarteira(referencia))));
             }
 
             if (acessoIntegral) {
                 contexto.put("avaliacoes", consultar(() -> {
-                    List<ClienteEstrategicoResponse> carteira =
-                            avaliacoes.consultar(referencia, null, null, null);
+                    List<ClienteEstrategicoResponse> carteira = avaliacoes.consultar(referencia, null, null, null);
 
                     Map<String, Object> resumo = new LinkedHashMap<>();
 
@@ -228,11 +222,9 @@ public class ContextoFinanceiroService {
                     resumo.put("quantidadeClientesPorNivelRisco", quantidadeClientesPorNivelRisco);
 
                     resumo.put("percentualClientesPorNivelRiscoSobreTotalAvaliado",
-                            calcularDistribuicaoPercentual(
-                                    quantidadeClientesPorNivelRisco, totalClientesAvaliados));
+                            calcularDistribuicaoPercentual(quantidadeClientesPorNivelRisco, totalClientesAvaliados));
 
-                    resumo.put("quantidadeOcorrenciasPorOportunidade",
-                            quantidadeOcorrenciasPorOportunidade);
+                    resumo.put("quantidadeOcorrenciasPorOportunidade", quantidadeOcorrenciasPorOportunidade);
 
                     resumo.put("interpretacaoOportunidades",
                             "As contagens representam ocorrências de oportunidades, não clientes únicos.");
@@ -260,19 +252,16 @@ public class ContextoFinanceiroService {
                     return resumo;
                 }));
 
-                contexto.put("prioridadePreventiva", consultar(() ->
-                        resumirPrioridades(prioridades.consultarPreventiva(referencia))));
+                contexto.put("prioridadePreventiva", consultar(() -> resumirPrioridades(prioridades.consultarPreventiva(referencia))));
             }
 
             if (acessoNegocios) {
-                contexto.put("prioridadeComercial", consultar(() ->
-                        resumirPrioridades(prioridades.consultarComercial(referencia))));
+                contexto.put("prioridadeComercial", consultar(() -> resumirPrioridades(prioridades.consultarComercial(referencia))));
             }
         }
 
         if (acessoNegocios) {
-            contexto.put("caracteristicasSegmentos",
-                    segmentacao.consultarCaracteristicasSegmentos());
+            contexto.put("caracteristicasSegmentos", segmentacao.consultarCaracteristicasSegmentos());
         }
 
         return contexto;
@@ -321,8 +310,7 @@ public class ContextoFinanceiroService {
                         resposta.indeterminados().stream())
                 .filter(prioridade -> clienteId.equals(prioridade.clienteId()))
                 .findFirst()
-                .orElseThrow(() ->
-                        new NaoEncontradoException("Prioridade do cliente não encontrada."));
+                .orElseThrow(() -> new NaoEncontradoException("Prioridade do cliente não encontrada."));
 
         Map<String, Object> resumo = new LinkedHashMap<>();
 

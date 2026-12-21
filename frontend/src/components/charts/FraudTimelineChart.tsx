@@ -1,4 +1,4 @@
-import { BaseChart, chartColors } from './BaseChart';
+import { BaseChart, chartColors, chartTypography } from './BaseChart';
 
 type FraudAlert = {
     dataHoraTransacao: string;
@@ -28,10 +28,16 @@ export function FraudTimelineChart({
     }
 
     return <BaseChart
-        height={350}
+        height={340}
         option={{
             aria: {
                 enabled: true,
+            },
+
+            textStyle: {
+                fontFamily: '"DM Sans", Arial, sans-serif',
+                fontSize: chartTypography.label,
+                color: chartColors.text,
             },
 
             tooltip: {
@@ -44,10 +50,10 @@ export function FraudTimelineChart({
             },
 
             grid: {
-                top: 25,
-                bottom: 75,
-                left: 20,
-                right: 25,
+                top: 30,
+                bottom: 25,
+                left: 10,
+                right: 15,
                 containLabel: true,
             },
 
@@ -58,7 +64,7 @@ export function FraudTimelineChart({
                 ),
                 axisLabel: {
                     color: chartColors.muted,
-                    fontSize: 12,
+                    fontSize: chartTypography.axis,
                 },
             },
 
@@ -68,10 +74,12 @@ export function FraudTimelineChart({
                 minInterval: 1,
                 name: 'Alertas',
                 nameTextStyle: {
+                    fontSize: chartTypography.axis,
                     color: chartColors.muted,
                 },
                 axisLabel: {
                     color: chartColors.muted,
+                    fontSize: chartTypography.axis,
                 },
                 splitLine: {
                     lineStyle: {
@@ -87,10 +95,12 @@ export function FraudTimelineChart({
                 },
                 {
                     type: 'slider',
-                    height: 20,
-                    bottom: 10,
+                    height: 10,
+                    bottom: 5,
+                    showDetail: false,
                     borderColor: chartColors.grid,
                     textStyle: {
+                        fontSize: chartTypography.label,
                         color: chartColors.muted,
                     },
                 },
@@ -101,11 +111,17 @@ export function FraudTimelineChart({
                     name: 'Alertas transacionais',
                     type: 'bar',
                     data: dates.map(date => distribution[date]),
-                    barMaxWidth: 35,
+                    barMaxWidth: 24,
 
                     itemStyle: {
                         color: chartColors.danger,
-                        borderRadius: [4, 4, 0, 0],
+                        borderRadius: [2, 2, 0, 0],
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: chartColors.text,
+                        fontSize: chartTypography.value,
                     },
                 },
             ],

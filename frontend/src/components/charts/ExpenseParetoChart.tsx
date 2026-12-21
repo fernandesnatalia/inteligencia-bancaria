@@ -1,14 +1,13 @@
-import { BaseChart, chartColors } from './BaseChart';
+import {BaseChart, categoryColor, chartColors, linePresentation, chartSizes, chartTypography } from './BaseChart';
 
 type ExpenseParetoChartProps = {
     values?: Record<string, number> | null;
+    showSummary?: boolean;
 };
 
-export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
+export function ExpenseParetoChart({values, showSummary = true,}: ExpenseParetoChartProps) {
     const entries = Object.entries(values ?? {})
-        .filter(([, value]) =>
-            Number.isFinite(value) && value > 0
-        )
+        .filter(([, value]) => Number.isFinite(value) && value > 0)
         .sort((a, b) => b[1] - a[1]);
 
     if (!entries.length) {
@@ -37,10 +36,16 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
     return <>
 
         <BaseChart
-            height={420}
+            height={chartSizes.standard}
             option={{
                 aria: {
                     enabled: true,
+                },
+
+                textStyle: {
+                    fontFamily: '"DM Sans", Arial, sans-serif',
+                    fontSize: chartTypography.label,
+                    color: chartColors.text,
                 },
 
                 tooltip: {
@@ -55,15 +60,15 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                     top: 0,
                     textStyle: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: chartTypography.legend,
                     },
                 },
 
                 grid: {
-                    top: 55,
-                    bottom: 90,
-                    left: 20,
-                    right: 25,
+                    top: 45,
+                    bottom: 10,
+                    left: 10,
+                    right: 10,
                     containLabel: true,
                 },
 
@@ -74,9 +79,10 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                     ),
                     axisLabel: {
                         color: chartColors.text,
-                        fontSize: 13,
+                        fontSize: chartTypography.axis,
                         interval: 0,
-                        rotate: 35,
+                        rotate: 30,
+                        margin: 12,
                     },
                 },
 
@@ -86,6 +92,7 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                         min: 0,
                         max: 100,
                         axisLabel: {
+                            fontSize: chartTypography.axis,
                             color: chartColors.muted,
                             formatter: '{value}%',
                         },
@@ -101,6 +108,7 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                         min: 0,
                         max: Math.max(100, cumulative),
                         axisLabel: {
+                            fontSize: chartTypography.axis,
                             color: chartColors.lime,
                             formatter: '{value}%',
                         },
@@ -114,8 +122,13 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                     {
                         name: 'Participação',
                         type: 'bar',
-                        barMaxWidth: 45,
-                        data: entries.map(([, value]) => value),
+                        barMaxWidth: 36,
+                        data: entries.map(([name, value]) => ({
+                            value,
+                            itemStyle: {
+                                color: categoryColor(name),
+                            },
+                        })),
                         itemStyle: {
                             color: chartColors.mint,
                             borderRadius: [4, 4, 0, 0],
@@ -124,7 +137,7 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                             show: true,
                             position: 'top',
                             color: chartColors.text,
-                            fontSize: 12,
+                            fontSize: chartTypography.value,
                             formatter: params => format(Number(params.value)),
                         },
                     },
@@ -133,12 +146,13 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
                         type: 'line',
                         yAxisIndex: 1,
                         data: accumulated,
-                        symbol: 'circle',
-                        symbolSize: 7,
+                        ...linePresentation,
+
                         lineStyle: {
-                            width: 3,
+                            ...linePresentation.lineStyle,
                             color: chartColors.lime,
                         },
+
                         itemStyle: {
                             color: chartColors.lime,
                         },
@@ -147,21 +161,24 @@ export function ExpenseParetoChart({values,}: ExpenseParetoChartProps) {
             }}
         />
 
-        <div className="financial-analysis-summary">
+        {showSummary && (
+            <div className="financial-analysis-summary">
+                <div>
+                    <span>Concentração nas maiores categorias</span>
+                    <strong>{format(concentration)}</strong>
+                </div>
 
-            <div>
-                <span>Concentração nas maiores categorias</span>
-                <strong>{format(concentration)}</strong>
+                <div>
+                    <span>Categorias predominantes</span>
+
+                    <strong className="analysis-category">
+                        {entries.slice(0, 2)
+                            .map(([name]) => name)
+                            .join(' e ')}
+                    </strong>
+                </div>
             </div>
-
-            <div>
-                <span>Categorias predominantes</span>
-                <strong className="analysis-category">
-                    {entries.slice(0, 2).map(([name]) => name).join(' e ')}
-                </strong>
-            </div>
-
-        </div>
+        )}
 
     </>;
 }

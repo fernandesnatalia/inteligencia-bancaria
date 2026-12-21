@@ -31,6 +31,7 @@ htmlcov/
 node_modules/
 dist/
 .next/
+.tsbuildinfo
 
 # Environment variables and secrets
 .env

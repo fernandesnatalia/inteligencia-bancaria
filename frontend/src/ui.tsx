@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'home' | 'settings' | 'grid' | 'chart' | 'users' | 'user' | 'shield' | 'trend' | 'spark' | 'chat' | 'search' | 'bell' | 'arrow' | 'download' | 'refresh' | 'clock' | 'wallet' | 'card' | 'check' | 'warning' | 'send' | 'filter' | 'bank' | 'calendar' | 'logout';
+export type IconName = 'home' | 'settings' | 'grid' | 'chart' | 'users' | 'user' | 'shield' | 'trend' | 'spark' | 'chat' | 'search' | 'bell' | 'arrow' | 'download' | 'refresh' | 'clock' | 'wallet' | 'card' | 'check' | 'warning' | 'send' | 'filter' | 'bank' | 'calendar' | 'logout' | 'lightbulb';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true as const };
@@ -30,6 +30,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     bank: <><path d="m3 10 9-7 9 7M5 10v9m5-9v9m4-9v9m5-9v9M3 21h18M2 10h20" /></>,
     calendar: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>),
     logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5m5 5H9" /></>,
+    lightbulb: <><path d="M9 18h6M10 22h4" /><path d="M9 18c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9" /></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
